@@ -112,19 +112,19 @@
 
   // Real Iconic Ashgabat Landmark Beacons (projected via exact GPS!)
   const LANDMARKS = [
-    { icon: "✈️", en: "ASB Airport", ru: "Аэропорт ASB", lat: 37.9869, lon: 58.3608 },
-    { icon: "🏟️", en: "Olympic Complex", ru: "Олимп. городок", lat: 37.9055, lon: 58.3712 },
-    { icon: "🏛️", en: "Independence Park", ru: "Парк Независимости", lat: 37.8878, lon: 58.3822 },
-    { icon: "🎪", en: "Circus · 30 mkr", ru: "Цирк · 30 мкр", lat: 37.9544, lon: 58.3663 },
+    { icon: "✈️", en: "ASB Airport", ru: "Аэропорт ASB", tm: "ASB Aeroporty", lat: 37.9869, lon: 58.3608 },
+    { icon: "🏟️", en: "Olympic Complex", ru: "Олимп. городок", tm: "Olimpiýa şäherçesi", lat: 37.9055, lon: 58.3712 },
+    { icon: "🏛️", en: "Independence Park", ru: "Парк Независимости", tm: "Garaşsyzlyk seýilgähi", lat: 37.8878, lon: 58.3822 },
+    { icon: "🎪", en: "Circus · 30 mkr", ru: "Цирк · 30 мкр", tm: "Sirk · 30 mkr", lat: 37.9544, lon: 58.3663 },
   ].map((lm) => ({ ...lm, ...project(lm.lat, lm.lon) }));
 
   // Real Avenue Labels at verified OSM coordinates
   const ROAD_LABELS = [
-    { en: "Arçabil şaýoly", ru: "пр. Арчабиль", lat: 37.893, lon: 58.285, rot: 14, color: "rgba(52,211,153,0.68)" },
-    { en: "Karakum Canal", ru: "Каракумский канал", lat: 37.994, lon: 58.435, rot: 12, color: "rgba(125,211,252,0.72)" },
-    { en: "Magtymguly şaýoly", ru: "пр. Магтымгулы", lat: 37.947, lon: 58.376, rot: 18, color: "rgba(148,163,184,0.62)" },
-    { en: "10 ýyl Abadançylyk", ru: "ул. Московская", lat: 37.903, lon: 58.404, rot: 0, color: "rgba(148,163,184,0.58)" },
-    { en: "Aýlaw ýoly (Ring)", ru: "Объездная", lat: 38.015, lon: 58.362, rot: -6, color: "rgba(148,163,184,0.52)" },
+    { en: "Arçabil şaýoly", ru: "пр. Арчабиль", tm: "Arçabil şaýoly", lat: 37.893, lon: 58.285, rot: 14, color: "rgba(52,211,153,0.68)" },
+    { en: "Karakum Canal", ru: "Каракумский канал", tm: "Garagum derýasy", lat: 37.994, lon: 58.435, rot: 12, color: "rgba(125,211,252,0.72)" },
+    { en: "Magtymguly şaýoly", ru: "пр. Магтымгулы", tm: "Magtymguly şaýoly", lat: 37.947, lon: 58.376, rot: 18, color: "rgba(148,163,184,0.62)" },
+    { en: "10 ýyl Abadançylyk", ru: "ул. Московская", tm: "10 ýyl Abadançylyk", lat: 37.903, lon: 58.404, rot: 0, color: "rgba(148,163,184,0.58)" },
+    { en: "Aýlaw ýoly (Ring)", ru: "Объездная", tm: "Aýlaw ýoly", lat: 38.015, lon: 58.362, rot: -6, color: "rgba(148,163,184,0.52)" },
   ].map((rl) => ({ ...rl, ...project(rl.lat, rl.lon) }));
 
   // 1-Tap Tactical Camera Presets (smooth instant focus on real Ashgabat zones!)
@@ -327,7 +327,7 @@
             (lm) => `
             <g transform="translate(${lm.x}, ${lm.y}) scale(${invS})" pointer-events="none" opacity="0.72">
               <text x="0" y="0" text-anchor="middle" font-size="10">${lm.icon}</text>
-              <text x="0" y="9.5" text-anchor="middle" fill="rgba(148,163,184,0.75)" font-size="6.8" font-weight="600" class="map-label-shadow">${lang === "ru" ? lm.ru : lm.en}</text>
+              <text x="0" y="9.5" text-anchor="middle" fill="rgba(148,163,184,0.75)" font-size="6.8" font-weight="600" class="map-label-shadow">${lm[lang] || lm.en}</text>
             </g>`
           ).join("")
         : "";
@@ -335,10 +335,15 @@
     const roadLabelsSvg = ROAD_LABELS.map(
       (rl) => `
       <text x="${rl.x}" y="${rl.y}" fill="${rl.color}" font-size="${(7.5 * invS).toFixed(1)}" font-weight="650" letter-spacing="0.4"
-            transform="rotate(${rl.rot} ${rl.x} ${rl.y})" pointer-events="none" class="map-label-shadow">${lang === "ru" ? rl.ru : rl.en}</text>`
+            transform="rotate(${rl.rot} ${rl.x} ${rl.y})" pointer-events="none" class="map-label-shadow">${rl[lang] || rl.en}</text>`
     ).join("");
 
-    const mtnLabel = lang === "ru" ? "▲  КЁПЕТДАГ  ·  KOPETDAG FOOTHILLS  ▲" : "▲  KOPETDAG MOUNTAIN FOOTHILLS  ▲";
+    const mtnLabel =
+      lang === "ru"
+        ? "▲  КЁПЕТДАГ  ·  KOPETDAG FOOTHILLS  ▲"
+        : lang === "tm"
+        ? "▲  KÖPETDAG ETEKLERI  ▲"
+        : "▲  KOPETDAG MOUNTAIN FOOTHILLS  ▲";
     const roadStrokeScale = Math.max(0.45, invS);
 
     container.innerHTML = `
@@ -535,7 +540,12 @@
           return;
         }
         inspector.classList.remove("hidden");
-        const title = lang === "ru" ? `${node.labelRu} (${node.key.split(" (")[0]})` : `${node.key} · ${node.labelRu}`;
+        const title =
+          lang === "ru"
+            ? `${node.labelRu} (${node.key.split(" (")[0]})`
+            : lang === "tm"
+            ? node.key
+            : `${node.key} · ${node.labelRu}`;
         const medPrice = st ? fmtCurr(st.median_usd, st.median_tmt) : "—";
         const medPpm2 = st && st.median_usd_per_m2 ? fmtCurr(st.median_usd_per_m2, st.median_tmt_per_m2, "/m²") : "—";
         const rangeLo = st && (st.p25_usd || st.min_usd);
@@ -544,8 +554,9 @@
         const adsCount = st ? st.count : 0;
         const budgetPct = st && st.budget_40_55_pct !== undefined ? `${st.budget_40_55_pct}%` : null;
         const roomEntries = st && st.median_by_rooms ? Object.entries(st.median_by_rooms) : [];
+        const rmUnit = lang === "ru" ? "к" : lang === "tm" ? "ot" : "r";
         const roomsLine = roomEntries.length
-          ? roomEntries.map(([rk, rv]) => `${rk === "4" ? "4+" : rk}${lang === "ru" ? "к" : "r"}: <b>$${Math.round(rv / 1000)}k</b>`).join(" · ")
+          ? roomEntries.map(([rk, rv]) => `${rk === "4" ? "4+" : rk}${rmUnit}: <b>$${Math.round(rv / 1000)}k</b>`).join(" · ")
           : "";
         const trend = st && st.trend ? st.trend : "stable";
         const chgPct = st && st.price_change_pct !== null && st.price_change_pct !== undefined ? st.price_change_pct : null;
@@ -553,47 +564,55 @@
           chgPct !== null
             ? `${chgPct > 0 ? "↗ +" : chgPct < 0 ? "↘ " : "→ "}${chgPct}%`
             : trend === "cooling"
-            ? (lang === "ru" ? "↘ Охлаждение" : "↘ Cooling")
+            ? (lang === "ru" ? "↘ Охлаждение" : lang === "tm" ? "↘ Arzanlaýar" : "↘ Cooling")
             : trend === "heating"
-            ? (lang === "ru" ? "↗ Рост" : "↗ Heating")
-            : (lang === "ru" ? "→ Стабильно" : "→ Stable");
+            ? (lang === "ru" ? "↗ Рост" : lang === "tm" ? "↗ Gymmatlaýar" : "↗ Heating")
+            : (lang === "ru" ? "→ Стабильно" : lang === "tm" ? "→ Durnukly" : "→ Stable");
         const liq = st && st.liquidity ? st.liquidity : "medium";
         const liqLabel =
           liq === "high"
-            ? (lang === "ru" ? "⚡ Высокая ликвидность" : "⚡ High liquidity")
+            ? (lang === "ru" ? "⚡ Высокая ликвидность" : lang === "tm" ? "⚡ Ýokary likwidlik" : "⚡ High liquidity")
             : liq === "slow"
-            ? (lang === "ru" ? "🐢 Медленный рынок" : "🐢 Slow market")
-            : (lang === "ru" ? "⚖️ Средняя ликвидность" : "⚖️ Medium liquidity");
+            ? (lang === "ru" ? "🐢 Медленный рынок" : lang === "tm" ? "🐢 Haýal bazar" : "🐢 Slow market")
+            : (lang === "ru" ? "⚖️ Средняя ликвидность" : lang === "tm" ? "⚖️ Orta likwidlik" : "⚖️ Medium liquidity");
+        const ownersLbl = lang === "ru" ? "Хозяева" : lang === "tm" ? "Eýeleri" : "Owners";
+        const dayUnit = lang === "ru" ? "д" : lang === "tm" ? "g" : "d";
         const extraMeta = [
           budgetPct !== null ? `🎯 $40k–$55k: <b style="color:#34d399">${budgetPct}</b>` : "",
-          st && st.owner_pct ? `👤 ${lang === "ru" ? "Хозяева" : "Owners"}: ${st.owner_pct}%` : "",
-          st && st.avg_days_on_market ? `⏳ ~${st.avg_days_on_market}${lang === "ru" ? "д" : "d"}` : "",
+          st && st.owner_pct ? `👤 ${ownersLbl}: ${st.owner_pct}%` : "",
+          st && st.avg_days_on_market ? `⏳ ~${st.avg_days_on_market}${dayUnit}` : "",
           `<span class="trend-pill trend-${trend}">${trendLabel}</span>`,
           `<span class="liq-pill liq-${liq}">${liqLabel}</span>`,
         ].filter(Boolean).join(" · ");
-        const watchBtnLabel = lang === "ru" ? "📡 Следить за районом" : "📡 Watch This District";
-        const viewBtnLabel = lang === "ru" ? `🏠 В ленте` : `🏠 In Feed`;
+        const watchBtnLabel =
+          lang === "ru" ? "📡 Следить за районом" : lang === "tm" ? "📡 Etraby yzarla" : "📡 Watch This District";
+        const viewBtnLabel =
+          lang === "ru" ? "🏠 В ленте" : lang === "tm" ? "🏠 Lentada gör" : "🏠 In Feed";
+        const zoneLbl = lang === "ru" ? "Зона" : lang === "tm" ? "Zolak" : "Zone";
+        const medPpm2Lbl = lang === "ru" ? "Медиана /м²" : lang === "tm" ? "Ortaça /m²" : "Median /m²";
+        const medPriceLbl = lang === "ru" ? "Медиана цены" : lang === "tm" ? "Ortaça baha" : "Median Price";
+        const typLbl = lang === "ru" ? "Типично (P25–P75)" : lang === "tm" ? "Adaty (P25–P75)" : "Typical (P25–P75)";
 
         inspector.innerHTML = `
           <div class="map-insp-top">
             <div>
               <div class="map-insp-title">📍 ${title}</div>
-              <div class="muted small">${lang === "ru" ? "Зона" : "Zone"}: <strong>${node.zone}</strong> · <code>${node.lat.toFixed(4)}°N, ${node.lon.toFixed(4)}°E</code></div>
+              <div class="muted small">${zoneLbl}: <strong>${node.zone}</strong> · <code>${node.lat.toFixed(4)}°N, ${node.lon.toFixed(4)}°E</code></div>
             </div>
             <button type="button" class="icon-btn" id="btnCloseMapInsp" aria-label="Close">✕</button>
           </div>
           <div class="map-insp-stats">
             <div class="stat-box">
               <div class="stat-val" style="color:#34d399">${medPpm2}</div>
-              <div class="stat-lbl">${lang === "ru" ? "Медиана /м²" : "Median /m²"}</div>
+              <div class="stat-lbl">${medPpm2Lbl}</div>
             </div>
             <div class="stat-box">
               <div class="stat-val">${medPrice}</div>
-              <div class="stat-lbl">${lang === "ru" ? "Медиана цены" : "Median Price"}</div>
+              <div class="stat-lbl">${medPriceLbl}</div>
             </div>
             <div class="stat-box">
               <div class="stat-val">${rangeStr}</div>
-              <div class="stat-lbl">${lang === "ru" ? "Типично (P25–P75)" : "Typical (P25–P75)"} · ${adsCount}</div>
+              <div class="stat-lbl">${typLbl} · ${adsCount}</div>
             </div>
           </div>
           ${extraMeta ? `<div class="small" style="margin-bottom:6px;color:#cbd5e1;line-height:1.6">${extraMeta}</div>` : ""}

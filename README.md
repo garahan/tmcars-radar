@@ -13,7 +13,7 @@ Built with FastAPI, SQLite / Postgres (or Vercel Blob), vanilla JS PWA frontend,
 - **Fair Value AVM, Duplicate Shield & Turnkey ROI**: Estimates fair market value per listing against district/room/`$/m²` benchmarks, clusters multi-agency duplicate postings to surface the cheapest/owner copy, scores seller negotiation leverage from days-on-market and price cuts, and calculates all-in renovation cost + estimated rental yield.
 - **Deal Pipeline & Inspection Checklist**: Track shortlisted properties across stages (`Watching → Called → Visited → Negotiating → Rejected`), score a 6-point viewing checklist, and compare finalists side-by-side.
 - **Anti-Spam Telegram Alerts**: Cross-radar deduplication, smart quality filtering (`smart` / `deals` / `all`), priority district alerts, multi-match bundling, Quiet Hours + Morning Digest, weekly macro briefing (`/macro`), and interactive commands (`/status`, `/radars`, `/pulse`, `/deals`, `/alerts`, `/scan`, `/pause`, `/resume`, `/digest`).
-- **Mobile-Ready PWA (EN / RU)**: Responsive web UI designed to be added to an iPhone or Android home screen, with compact cheapest-first list view, grouping, and personal notes per listing.
+- **Mobile-Ready PWA (TM / RU / EN)**: Responsive web UI designed to be added to an iPhone or Android home screen, with compact cheapest-first list view, grouping, and personal notes per listing.
 
 ## Quick Start (Local)
 

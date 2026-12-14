@@ -1,4 +1,4 @@
-/* TmCars Real Estate Radar — iPhone Pro Native PWA & Desktop Dashboard (EN / RU) */
+/* TmCars Real Estate Radar — iPhone Pro Native PWA & Desktop Dashboard (EN / RU / TM) */
 
 const I18N = {
   en: {
@@ -753,6 +753,381 @@ const I18N = {
     toastSavedPipe: "Этап сделки обновлён",
     toastSavedInspect: "Чек-лист осмотра сохранён",
   },
+  tm: {
+    logoSub: "Emläk · Jaýlar",
+    connecting: "Birikdirilýär…",
+    scanAllShort: "Ählisini barla",
+    newRadar: "+ Täze radar",
+    tabRadars: "Radarlar",
+    tabFeed: "Lenta",
+    tabPulse: "Bazar pulsy",
+    tabSaved: "Saýlananlar",
+    tabSettings: "Sazlamalar",
+    navFeed: "Lenta",
+    navPulse: "Puls",
+    navRadars: "Radarlar",
+    navAdd: "Täze",
+    navSaved: "Saýl.",
+    navSetup: "Sazl.",
+    clearDistrict: "✕ Ähli etraplar",
+    pulseDistrictsTitle: "🏙️ Etraplaryň baha reýtingi",
+    pulseDistrictsSub: "Lentada bildirişlerini görmek üçin islendik etraba basyň.",
+    sortPerM2: "$/m²",
+    sortMedian: "Baha",
+    sortCount: "Sany",
+    pulseDealsTitle: "🏆 Ortaçadan arzan iň gowy teklipler",
+    pulseDropsTitle: "📉 Soňky arzanlamalar",
+    pulseSittingTitle: "⏳ Bazarda iň uzak duranlar (Söwda ediň!)",
+    pulseSittingSub: "Uzak wagt satylman duran jaýlarda bahadan has gowy düşürmek bolýar.",
+    usdRateLabel: "USD → TMT hümmeti (Bazar pulsy üçin)",
+    displayCurrencyLabel: "Pulsyň esasy pul birligi",
+    kpiTracked: "Jemi bildiriş",
+    kpiMedianPrice: "Ortaça baha",
+    kpiMedianPerM2: "Ortaça / m²",
+    kpiHotDeals: "A+ teklipler we arzanlama",
+    kpiPricedSub: "{n} bahaly · {a} m² görkezilen",
+    kpiDealsSub: "{drops} arzanlama · ort. {dom}g",
+    noPulseData: "Bazar pulsy we etraplaryň grafigi üçin azyndan 1 radary işlediň.",
+    noDealsYet: "Häzirlikçe ortaça bahadan arzan teklip ýok (azyndan 5 bahaly bildiriş gerek).",
+    noDropsYet: "Häzirlikçe arzanlama ýok — her 30 minutlyk barlag bahalary awtomatiki yzarlaýar.",
+    noSittingYet: "3 günden köp duran bildiriş heniz ýok.",
+    daysOnMarket: "⏳ {d}g bazarda",
+    adsCount: "{n} bild.",
+    mapTitle: "🗺️ Aşgabadyň 2D Radar Kartasy",
+    mapSubtitle: "Bahalary görmek ýa-da 1 basyşda radar açmak üçin islendik etraba basyň.",
+    mapModeHeat: "🔥 Ýylylyk",
+    mapModeTags: "🏷️ Bahalar",
+    mapModeAll: "📍 Ählisi",
+    legendLow: "Arzan",
+    legendHigh: "Gymmat",
+    loginSubtitle: "Emläk Radaryny açmak üçin giriş parolyny giriziň.",
+    loginPlaceholder: "Giriş paroly",
+    loginButton: "Içeri gir",
+    invalidPassword: "Parol nädogry",
+    ephemeralWarning: "⚠️ Vercel-de hemişelik bazasyz işleýär — maglumatlar saklanar ýaly Private Blob ýa-da Postgres birikdiriň.",
+    radarsTitle: "Siziň Emläk Radarlaryňyz",
+    radarsSubtitle: "Ilkinji barlag bar bolan bildirişleri sessiz ýazýar. Ondan soň her täze jaý we arzanlama Telegram-a gelýär.",
+    savedTitle: "Saýlanan jaýlar",
+    savedSubtitle: "Deňeşdirmek, jaň etmek ýa-da görmek üçin saýlap alan jaýlaryňyz.",
+    allRadars: "Ähli radarlar",
+    pillAllActive: "Ählisi",
+    pillUnread: "Täze",
+    pillDrops: "📉 Arzanlamalar",
+    pillBaseline: "Ählisi + Baza",
+    pillHidden: "🙈 Gizlenen",
+    refresh: "↻ Täzele",
+    iosInstallTitle: "iPhone baş ekranyna goşuň",
+    iosInstallDesc: "Safari-de <strong>Paýlaş (⬆️)</strong> → <strong>Baş ekrana goş</strong> basyň — TmCars Radar edil programma ýaly doly ekranda açylar.",
+    tgCardTitle: "✈️ Telegram-bot habarnamalary",
+    tgCardDesc: "Habarnamalar üçin <strong>@BotFather</strong> arkaly Telegram botuňyzy we Chat ID-ňizi birikdiriň.",
+    tgEnableLabel: "Telegram habarnamalaryny we buýruklaryny aç",
+    tgAdvancedCreds: "🔑 Bot Token we Chat ID",
+    openBot: "BotFather ↗",
+    tgTokenLabel: "Bot Token",
+    tgChatIdLabel: "Chat ID",
+    saveSettings: "Açarlary ýatda sakla",
+    sendTestAlert: "✈️ Telegram-a synag ugrat",
+    registerWebhook: "🔗 Webhook täzele",
+    dndCardTitle: "🌙 Ümsüm sagatlar (DND) we ýagdaý",
+    dndCardDesc: "Gije skaner sessiz işleýär, ertir bolsa bir tertipli <strong>Ertirki jemleme</strong> ugradýar.",
+    dndEnableLabel: "Ümsüm sagatlary + Ertirki jemlemäni aç",
+    dndStartLabel: "Başlanýan wagty",
+    dndEndLabel: "Gutarýan / Jemleme",
+    timezoneLabel: "Wagt zolagy",
+    healthThresholdLabel: "N näsazlykdan soň duýduryş",
+    saveSchedule: "Tertibi sakla",
+    flushDigest: "☀️ Häzir ugrat",
+    recentRunsTitle: "🩺 Soňky barlag taryhy",
+    colTime: "Wagt",
+    colRadar: "Radar",
+    colStatus: "Ýagdaý",
+    colLatency: "Tizlik",
+    colFetched: "Bild.",
+    colNew: "Täze",
+    colDrops: "Arzan.",
+    colDetails: "Maglumat",
+    modalNewTitle: "Täze Emläk Radary",
+    modalEditTitle: "Radary üýtget #{id}",
+    quickPresetsLabel: "Taýyn şablonlar ($40k – $55k)",
+    preset30mkr: "🎯 30 mkr ($40k–$55k)",
+    preset30Nearby: "🧭 30 mkr + golaýy",
+    presetAshBudget: "🏢 Aşgabat $40k–$55k",
+    presetHouses: "🏡 Plan jaý ($40k–$55k)",
+    fNameLabel: "Radaryň ady *",
+    fNamePlaceholder: "mysal: Aşgabat 2-3 otag Eýesinden",
+    fIntervalLabel: "Barlag aralygy",
+    int15m: "Her 15 minut",
+    int30m: "Her 30 minut (maslahat)",
+    int1h: "Her 1 sagat",
+    int2h: "Her 2 sagat",
+    int6h: "Her 6 sagat",
+    fSubcatLabel: "Emläk bölümi",
+    fCityLabel: "Welaýat / Şäher",
+    fDistrictsLabel: "Etraplar / Mikroraýonlar",
+    subCitySearchPlaceholder: "Gözle: Parahat, 30 mkr, 11 mkr…",
+    fPriceStartLabel: "Bahasy (başlap)",
+    fPriceEndLabel: "Bahasy (çenli)",
+    fSellerLabel: "Satyjy görnüşi",
+    sellerAll: "Ählisi (Eýesi + Rieltor)",
+    sellerOwner: "Diňe eýesinden",
+    sellerBusiness: "Diňe biznes / rieltor",
+    fPubRangeLabel: "TmCars goýlan wagty",
+    pubAny: "Islendik wagt (Arzanlamalar üçin iň gowy)",
+    pub1h: "Soňky 1 sagat",
+    pub5h: "Soňky 5 sagat",
+    pub1d: "Soňky 1 gün",
+    pub3d: "Soňky 3 gün",
+    fSortLabel: "Tertip",
+    sortDefault: "Adaty (Täzeler öňde)",
+    sortPriceAsc: "Baha: Arzan → Gymmat",
+    sortPriceDesc: "Baha: Gymmat → Arzan",
+    toggleUnpriced: "🛟 Bahasyz bildirişleri hem sakla (tekstden bahany oka)",
+    togglePhoto: "📷 Diňe suratly",
+    toggleIgnoreVip: "🚫 VIP bildirişleri görkezme",
+    urlPreviewLabel: "Taýýar TmCars salgysy",
+    openOnTmCars: "TmCars-da aç ↗",
+    cancel: "Ýatyr",
+    saveArmRadar: "Sakla we işlet",
+    savingScanning: "Saklanýar we barlanýar…",
+    modeVercel: "☁️ Bulut",
+    modeLocal: "💻 Lokal",
+    dbBlob: "Blob Baza",
+    stActive: "● 30m Awto",
+    stStopped: "● Duruzylan",
+    stTgReady: "✈️ Telegram AÇYK",
+    stTgNotSet: "✈️ Telegram ýapyk",
+    stQuietHours: "🌙 Ümsüm ({n} nobatda)",
+    stUnhealthy: "⚠️ {n} näsazlyk",
+    allRealEstate: "Ähli emläk (Jaýlar)",
+    allTurkmenistan: "Ähli Türkmenistan",
+    allRegions: "Ähli welaýatlar",
+    subSelected: "({n} saýlanan)",
+    subOptional: "(hökmany däl)",
+    noRadarsTitle: "Ilkinji radaryňyzy açyň",
+    noRadarsDesc: "Aşakdaky taýyn şablonlardan saýlaň ýa-da <strong>＋</strong> basyp TmCars süzgüçlerini sazlaň.",
+    noSavedTitle: "Saýlanan jaý heniz ýok",
+    noSavedDesc: "Lentada islendik jaýyň ýanyndaky <strong>☆ Sakla</strong> düwmesine basyň.",
+    lastScan: "Barlandy",
+    never: "entek ýok",
+    baselinePending: "· Taýýarlanýar",
+    watching: "● Her {m}m",
+    paused: "⏸ Duruzylan",
+    errCount: "⚠️ Ýalňyş ({n}x)",
+    onTmCars: "TmCars-da",
+    foundMatches: "Täze tapylan",
+    radarMedian: "Ortaça",
+    newShort: "täze",
+    scanNow: "↻ Barla",
+    btnPause: "⏸ Duruz",
+    btnResume: "▶ Dowam et",
+    btnEdit: "✏️ Üýtget",
+    btnFeed: "🏠 Lenta",
+    pillOwner: "Eýesi",
+    pillAgency: "Rieltor",
+    pillRescue: "🛟 Bahasyz",
+    pillNoVip: "VIP-siz",
+    pillDistricts: "{n} etrap",
+    pillAttrs: "{n} süzgüç",
+    noMatchesTitle: "Täze bildiriş heniz ýok",
+    noMatchesDesc: "Täze TmCars bildirişleri we arzanlamalar şu ýerde awtomatiki peýda bolar.<br/>Maslahat: Häzir bar bolan jaýlary görmek üçin ýokarda <strong>Ählisi + Baza</strong> basyň.",
+    priceNotListed: "Bahasy görkezilmedik",
+    priceFromText: "(tekstden)",
+    belowMedian: "💚 ortaça bahadan {pct}% arzan{basis}",
+    aboveMedian: "🔴 ortaça bahadan +{pct}%{basis}",
+    priceDropped: "📉 <strong>Baha düşdi {pct}%</strong>",
+    badgeNew: "TÄZE",
+    badgeBaseline: "Baza",
+    noPhoto: "Suratsyz",
+    btnSaved: "★ Saýlanan",
+    btnSave: "☆ Sakla",
+    btnSeen: "✓ Görüldi",
+    btnShare: "📤",
+    btnOpen: "TmCars ↗",
+    noScansYet: "Heniz barlag geçirilmedi.",
+    deleteConfirm: "\"{name}\" radaryny we taryhyny öçürmelimi?",
+    toastBaselineArmed: "Baza ýygnaldy ({n} bildiriş sessiz ýazyldy)",
+    toastScanOk: "Barlag OK: {new} täze, {drops} arzanlama",
+    toastScanFail: "Barlag şowsuz: {err}",
+    toastResumed: "Radar işledildi",
+    toastPaused: "Radar duruzyldy",
+    toastDeleted: "Radar öçürildi",
+    toastUpdated: "Radar täzelendi!",
+    toastCreatedArmed: "Radar işledi! {n} bildiriş ýazyldy (TmCars-da {total}).",
+    toastCreated: "Radar döredildi!",
+    toastCreatedScanRetry: "Radar saklandy! TmCars birikmesi wagtlaýyn kesildi — ↻ Barla basyň.",
+    zoneAll: "✅ Ählisi",
+    zoneClear: "✕ Arassala",
+    zoneOther: "Başga",
+    sortNewest: "🕒 Iň täze",
+    sortBestScore: "⚡ Iň ýokary bal",
+    sortPriceLow: "⬆️ Baha: Arzan → Gymmat",
+    sortPriceHigh: "⬇️ Baha: Gymmat → Arzan",
+    sortPpm2: "📐 Iň amatly $/m²",
+    sortBestDeal: "🔥 Iň peýdaly",
+    sortAreaBig: "📏 Iň uly m²",
+    sortSotokBig: "🌿 Iň uly ýer (sot)",
+    sortOldest: "⏳ Iň uzak duran",
+    feedSearchPlaceholder: "Gözle: etrap, sotok, eýesinden, otag…",
+    feedPriceMinPh: "Min $",
+    feedPriceMaxPh: "Maks $",
+    feedTypeLabel: "Görnüş:",
+    typeAll: "Ählisi",
+    typeHouse: "🏡 Plan jaýlar",
+    typeFlat: "🏢 Kwartira",
+    typeElitka: "✨ Elitka",
+    feedRoomsLabel: "Otag:",
+    roomsAny: "Islendik",
+    sigOwner: "👤 Eýesinden",
+    sigUrgent: "🔥 Gyssagly",
+    sigPhoto: "📷 Suratly",
+    sigPriced: "💰 Bahaly",
+    sigHideVip: "🚫 VIP-siz",
+    sigHideRisks: "🛡️ Ipoteka/Snos-syz",
+    resetFilters: "✕ Arassala",
+    showingCount: "Görkezilýär: {shown} / {total}",
+    badgeHouse: "🏡 Plan jaý",
+    badgeDacha: "🌿 Daça",
+    badgeElitka: "✨ Elitka",
+    badgeOwnerText: "👤 Eýesi",
+    badgeUrgent: "🔥 Gyssagly",
+    badgeDocs: "📄 Dokument taýyn",
+    badgeIpoteka: "🏦 Ipoteka",
+    badgeKarobka: "🧱 Karobka",
+    badgeDemolition: "⚠️ Döwülmeli",
+    sotokShort: "sot",
+    roomsShort: "ot",
+    jumpOpp: "⚡ Ilki jaň et",
+    jumpMap: "🗺️ 2D Karta",
+    jumpCharts: "📈 Grafik",
+    jumpRooms: "🚪 Otaglar",
+    jumpSignals: "🛡️ Signallar",
+    jumpDistricts: "🏙️ Etraplar",
+    oppBoardTitle: "⚡ Iň gowy mümkinçilikler — Ilki jaň ediň",
+    oppBoardSub: "Ortaça bahadan arzanlygy, eýesi, gyssaglylygy, dokumenti we töwekgelçilikleri boýunça 0–99 bal.",
+    histTitle: "📊 Bahalaryň paýlanyşy we maksat zolagy",
+    histSub: "Ýaşyl sütünler = $40k–$55k maksat zolagy. Lentada görmek üçin sütünlere basyň.",
+    scatterTitle: "🎯 Baha vs Meýdan (m²) kartasy",
+    scatterSub: "Çyzykdan aşakdaky nokatlar — puluňyza has köp m². Barlamak üçin nokada basyň.",
+    roomsMatrixTitle: "🚪 Otag sanyna görä bahalar",
+    roomsMatrixSub: "Otag sany boýunça süzmek üçin setire basyň.",
+    typeMatrixTitle: "🏡 Plan jaý vs Kwartira vs Elitka",
+    typeMatrixSub: "Emläk görnüşleri boýunça bazar deňeşdirmesi.",
+    signalsTitle: "🛡️ Alyjy signallary we töwekgelçilikler",
+    signalsSub: "Eýesinden we gyssagly teklipleri tapyň, ipoteka we döwülmeli jaýlary öňünden görüň.",
+    activityTitle: "📅 Günlik täze bildiriş akymy",
+    activitySub: "Soňky günlerde radarlaryňyzda tapylan täze bildirişleriň sany.",
+    compareTitle: "⚖️ Finalistleri deňeşdirmek tablisasy",
+    compareSub: "Iň arzan baha, iň gowy $/m², iň uly meýdan we iň ýokary bal ýaşyl reňkde.",
+    qBargain: "P25 Arzan",
+    qMedian: "P50 Ortaça",
+    qHigh: "P75 Ýokary",
+    fairValueLine: "Adalatly baha",
+    noScatterData: "Kartany çyzmak üçin bahasy we m² görkezilen azyndan 2 bildiriş gerek.",
+    noMatrixData: "Otag/görnüş boýunça maglumat heniz ýok.",
+    bench30VsCity: "🎯 30 mkr vs Aşgabat ortaça",
+    benchCheaper: "💚 şäher ortaça bahasyndan {pct}% arzan",
+    benchPricier: "🔴 şäher ortaça bahasyndan +{pct}% gymmat",
+    rsnDeepDiscount: "🔥 Örän arzan",
+    rsnBelowMedian: "💚 Ortaçadan arzan",
+    rsnGoodValue: "💚 Amatly baha",
+    rsnPriceDrop: "📉 Baha düşdi",
+    rsnOwner: "👤 Eýesi",
+    rsnUrgent: "🔥 Gyssagly",
+    rsnDocs: "📄 Dokument",
+    rsnNegLong: "⏳ 14g+ söwda",
+    rsnNeg: "⏳ 7g+ söwda",
+    rsnIpoteka: "🏦 Ipoteka",
+    rsnDemolition: "⚠️ Döwülmeli",
+    rsnKarobka: "🧱 Karobka",
+    rsnOverpriced: "🔴 Gymmat",
+    cmpMetric: "Görkeziji",
+    cmpScore: "⚡ Bal",
+    cmpPrice: "💰 Baha",
+    cmpArea: "📐 Meýdan",
+    cmpPpm2: "📊 $/m²",
+    cmpDistrict: "📍 Etrap",
+    cmpDom: "⏳ Gün",
+    cmpSignals: "🛡️ Signallar",
+    pviewOverview: "⚡ Gysgaça",
+    pviewMap: "🗺️ Karta we Etrap",
+    pviewAnalytics: "📈 Bazar magl.",
+    quickLaunchLbl: "Çalt aç:",
+    sysStatusTitle: "⚡ Ulgam we bulut ýagdaýy",
+    camCore: "🎯 Merkez",
+    cam30mkr: "⭐ 30 mkr",
+    camMir: "🏙️ Parahat 1–8",
+    camHouses: "🏡 Plan jaýlar",
+    camMetro: "🌐 Ähli Aşgabat",
+    viewList: "📋 Sanaw",
+    viewCards: "🃏 Kartoçka",
+    grpFlat: "↕️ Ählisi",
+    grpArea: "📍 Etrap",
+    grpTier: "💰 Baha",
+    btnNote: "📝 Bellik",
+    notePrompt: "Bu jaý üçin şahsy bellik ýazyň (boş goýsaňyz öçüriler):",
+    noteSaved: "Bellik saklandy!",
+    fromPrice: "{p}-dan",
+    tierUnpriced: "Bahasyz / Jaň etmeli",
+    cmpNote: "📝 Bellik",
+    alertModeLabel: "Habarnama hili (Spam-syz)",
+    modeSmart: "Akylly: gowy + esasy etrap",
+    modeDeals: "🔥 Diňe A+ we arzanlamalar",
+    modeAll: "📢 Ähli täzeler (birleşdirilen)",
+    alertScoreLabel: "Min bal (⚡)",
+    alertPrioLabel: "Esasy etrap (arassa teklipler hökman gelsin)",
+    alertBundleLabel: "📦 2+ täze jaýy 1 habara birleşdir",
+    alertSkipVipLabel: "🚫 VIP / rieltor gaýtalanmalaryny geç",
+    alertSkipRisksLabel: "🛡️ Ipoteka we döwülmeli jaýlary geç",
+    saveAlertRules: "Düzgünleri sakla",
+    scopeMarket: "🌍 Ähli bazar",
+    scopeRadars: "📡 Radarlarym",
+    zonesMatrixTitle: "🧭 Aşgabadyň 5 zolagynyň baha deňeşdirmesi",
+    zonesMatrixSub: "5 zolak boýunça hakyky ortaça baha, $/m² we $40k–$55k aralygyndaky paýy.",
+    scopeBannerMarket: "Garaşsyz TmCars seljermesi: Aşgabatda {total} bildiriş · {dists} etrap · {sampled} barlandy (ipotekasyz)",
+    scopeBannerRadars: "Diňe işjeň radarlaryňyzyň statistikasy görkezilýär.",
+    toastScannedAll: "Barlanan radar sany: {n}",
+    toastSettingsSaved: "Sazlamalar saklandy!",
+    toastTestSent: "Synag habary Telegram-a ugradyldy! ✈️",
+    toastWebhookOk: "Telegram Webhook birikdirildi!",
+    toastDigestSent: "Ertirki jemleme ugradyldy ({n})",
+    toastNoQueued: "Nobatda habar ýok",
+    toastLinkCopied: "Salgy göçürildi!",
+    toastPresetLoaded: "Şablon ýüklendi — üýtgediň ýa-da Sakla basyň!",
+    histTrendTitle: "📈 Etraplar boýunça baha taryhy we trendler",
+    histTrendSub: "Aşgabadyň ähli 58 etraby boýunça gündelik baha maglumatlary awtomatiki ýygnalýar.",
+    histCityAll: "🌍 Ähli Aşgabat (ortaça)",
+    btnUpdateCensus: "🔄 Maglumaty täzele",
+    sendWeeklyMacro: "📈 Makro-hasabat",
+    toastMacroSent: "Hepdelik makro-hasabat Telegram-a ugradyldy! 📈",
+    toastCensusDone: "Täzelenen etrap: {n} (şu gün galan: {rem})",
+    pipeAll: "Ählisi",
+    pipeWatching: "👀 Seredýän",
+    pipeCalled: "📞 Jaň etdim",
+    pipeVisited: "🏠 Gördüm",
+    pipeNegotiating: "🤝 Söwda",
+    pipeRejected: "❌ Aýyrdym",
+    fairValueLbl: "Adalatly baha (AVM)",
+    negotiationLbl: "Söwda güýji",
+    turnkeyLbl: "Taýýar baha we ROI",
+    dupClusterLbl: "Meňzeş / rieltor nusgalary",
+    roiAsIs: "Remontsyz",
+    roiCosmetic: "Kosmetika",
+    roiFull: "Doly remont",
+    inspectTitle: "🏠 Jaý barlag sanawy we baha",
+    chkDocs: "Dokument / propiska",
+    chkStructure: "Burç däl / üçek gowy",
+    chkUtilities: "Suw we ýyladyş gowy",
+    chkBuilding: "Lift we girelge arassa",
+    chkYard: "Howly we awtoduralga",
+    chkDebt: "Bergisiz / arassa",
+    cmpFair: "Adalatlydan Δ",
+    cmpAllIn: "Jemi (remontly)",
+    cmpYield: "Kireýine ROI",
+    cmpStage: "Tapgyr",
+    cmpInspect: "Barlag",
+    toastSavedPipe: "Geleşik tapgyry täzelendi",
+    toastSavedInspect: "Barlag sanawy saklandy",
+  },
 };
 
 // All 68 Ashgabat TmCars subCityIds grouped into 5 intuitive 1-tap geographic zones
@@ -761,6 +1136,7 @@ const ASHGABAT_ZONES = [
     id: "center",
     labelEn: "🏛️ Center",
     labelRu: "🏛️ Центр",
+    labelTm: "🏛️ Merkez",
     ids: [
       "2497626275", // 30 mkr
       "2497626265", // 1 mkr
@@ -785,6 +1161,7 @@ const ASHGABAT_ZONES = [
     id: "south",
     labelEn: "✨ South",
     labelRu: "✨ Юг (Элитки)",
+    labelTm: "✨ Günorta (Elitka)",
     ids: [
       "2497626276", // Howdan A
       "2497626277", // Howdan B
@@ -807,6 +1184,7 @@ const ASHGABAT_ZONES = [
     id: "east",
     labelEn: "🏙️ East (Mir)",
     labelRu: "🏙️ Восток (Мир)",
+    labelTm: "🏙️ Gündogar (Parahat)",
     ids: [
       "2497626296", // Parahat 1 / Мир 1
       "2497626297", // Parahat 2 / Мир 2
@@ -827,6 +1205,7 @@ const ASHGABAT_ZONES = [
     id: "west",
     labelEn: "🌅 West",
     labelRu: "🌅 Запад",
+    labelTm: "🌅 Günbatar",
     ids: [
       "2497626295", // Köşi
       "2497626292", // Dosaaf
@@ -846,6 +1225,7 @@ const ASHGABAT_ZONES = [
     id: "north",
     labelEn: "🧭 North",
     labelRu: "🧭 Север",
+    labelTm: "🧭 Demirgazyk",
     ids: [
       "2497626312", // Çoganly
       "2497626313", // Hitrowka
@@ -866,6 +1246,7 @@ const QUICK_PRESETS = {
   mkr30_budget: {
     nameEn: "30 mkr · $40k–$55k",
     nameRu: "30 мкр · $40k–$55k",
+    nameTm: "30 mkr · $40k–$55k",
     subcategory_id: "1446384988",
     city: "AG",
     subCityIds: ["2497626275"], // 30 mkr
@@ -880,6 +1261,7 @@ const QUICK_PRESETS = {
   mkr30_nearby: {
     nameEn: "30 mkr + Nearby · $40k–$55k",
     nameRu: "30 мкр + рядом · $40k–$55k",
+    nameTm: "30 mkr + golaýy · $40k–$55k",
     subcategory_id: "1446384988",
     city: "AG",
     // 30 mkr, 8 mkr, 9 mkr, 4 mkr, Kim, Köşi, Dosaaf
@@ -895,6 +1277,7 @@ const QUICK_PRESETS = {
   ashgabat_budget_owners: {
     nameEn: "Ashgabat $40k–$55k (Owners)",
     nameRu: "Ашхабад $40k–$55k (Владелец)",
+    nameTm: "Aşgabat $40k–$55k (Eýesinden)",
     subcategory_id: "1446384988",
     city: "AG",
     subCityIds: [],
@@ -909,6 +1292,7 @@ const QUICK_PRESETS = {
   houses_budget: {
     nameEn: "Plan Jaý / House · $40k–$55k",
     nameRu: "План дом / Коттедж · $40k–$55k",
+    nameTm: "Plan jaý / Kottež · $40k–$55k",
     subcategory_id: "1446384988",
     city: "AG",
     subCityIds: [],
@@ -922,8 +1306,9 @@ const QUICK_PRESETS = {
   },
 };
 
+const _savedLang = localStorage.getItem("tmcars_radar_lang");
 const state = {
-  lang: localStorage.getItem("tmcars_radar_lang") === "ru" ? "ru" : "en",
+  lang: _savedLang === "ru" || _savedLang === "tm" ? _savedLang : "en",
   activeTab: "radars",
   pulseScope: localStorage.getItem("tmcars_pulse_scope") || "market", // market | radars
   pulseSubView: localStorage.getItem("tmcars_pulse_subview") || "overview",
@@ -994,7 +1379,7 @@ function applyStaticTranslations() {
 }
 
 function setLanguage(lang) {
-  state.lang = lang === "ru" ? "ru" : "en";
+  state.lang = lang === "ru" || lang === "tm" ? lang : "en";
   localStorage.setItem("tmcars_radar_lang", state.lang);
   applyStaticTranslations();
   if (state.catalog) {
@@ -1050,6 +1435,12 @@ function relTime(iso) {
     if (diffSec < 60) return `${diffSec}с назад`;
     if (diffSec < 3600) return `${Math.floor(diffSec / 60)}м назад`;
     if (diffSec < 86400) return `${Math.floor(diffSec / 3600)}ч назад`;
+    return dt.toLocaleDateString("ru-RU");
+  }
+  if (state.lang === "tm") {
+    if (diffSec < 60) return `${diffSec}s öň`;
+    if (diffSec < 3600) return `${Math.floor(diffSec / 60)}m öň`;
+    if (diffSec < 86400) return `${Math.floor(diffSec / 3600)}s öň`;
     return dt.toLocaleDateString("ru-RU");
   }
   if (diffSec < 60) return `${diffSec}s ago`;
@@ -1313,10 +1704,10 @@ async function loadSettings() {
   if (tgBadge) {
     if (tgEnabled && tgChat) {
       tgBadge.className = "pill pill-green";
-      tgBadge.textContent = state.lang === "ru" ? "● Подключено" : "● Connected";
+      tgBadge.textContent = state.lang === "ru" ? "● Подключено" : state.lang === "tm" ? "● Birikdirilen" : "● Connected";
     } else {
       tgBadge.className = "pill pill-muted";
-      tgBadge.textContent = state.lang === "ru" ? "○ Выключено" : "○ Off";
+      tgBadge.textContent = state.lang === "ru" ? "○ Выключено" : state.lang === "tm" ? "○ Öçük" : "○ Off";
     }
   }
   $("setDndEnabled").checked = state.settings.dnd_enabled === "true";
@@ -1352,7 +1743,7 @@ function renderStatusStrip() {
     } else if (h.quiet_hours_active) {
       parts.push(t("stQuietHours", { n: h.queued_notifications }));
     } else {
-      parts.push(`${h.radars_enabled}/${h.radars_total} ${state.lang === "ru" ? "актив." : "active"}`);
+      parts.push(`${h.radars_enabled}/${h.radars_total} ${state.lang === "ru" ? "актив." : state.lang === "tm" ? "işjeň" : "active"}`);
     }
     if (h.telegram_configured) parts.push("✈️ Telegram");
     subEl.textContent = parts.join(" · ");
@@ -1811,11 +2202,11 @@ function renderPulse() {
     } else {
       zonesCard.classList.remove("hidden");
       const zLabels = {
-        Center: state.lang === "ru" ? "🏛️ Центр" : "🏛️ Center",
-        South: state.lang === "ru" ? "✨ Юг (Элитки)" : "✨ South (Elitki)",
-        East: state.lang === "ru" ? "🏙️ Восток (Мир)" : "🏙️ East (Mir)",
-        West: state.lang === "ru" ? "🌅 Запад (Дома)" : "🌅 West (Houses)",
-        North: state.lang === "ru" ? "🧭 Север (Чоганлы)" : "🧭 North (Çoganly)",
+        Center: state.lang === "ru" ? "🏛️ Центр" : state.lang === "tm" ? "🏛️ Merkez" : "🏛️ Center",
+        South: state.lang === "ru" ? "✨ Юг (Элитки)" : state.lang === "tm" ? "✨ Günorta (Elitka)" : "✨ South (Elitki)",
+        East: state.lang === "ru" ? "🏙️ Восток (Мир)" : state.lang === "tm" ? "🏙️ Gündogar (Parahat)" : "🏙️ East (Mir)",
+        West: state.lang === "ru" ? "🌅 Запад (Дома)" : state.lang === "tm" ? "🌅 Günbatar (Plan jaý)" : "🌅 West (Houses)",
+        North: state.lang === "ru" ? "🧭 Север (Чоганлы)" : state.lang === "tm" ? "🧭 Demirgazyk (Çoganly)" : "🧭 North (Çoganly)",
       };
       const rate = s.usd_to_tmt_rate || 19.5;
       zonesBox.innerHTML = `<div class="matrix-list">${zonesList
@@ -2961,7 +3352,7 @@ function populateModalCatalogSelectors() {
     `<option value="">${t("allRealEstate")}</option>` +
     subcats
       .map((s) => {
-        const label = state.lang === "ru" ? s.categoryNameRu : `${s.categoryName} — ${s.categoryNameRu}`;
+        const label = state.lang === "ru" ? s.categoryNameRu : state.lang === "tm" ? s.categoryName : `${s.categoryName} — ${s.categoryNameRu}`;
         return `<option value="${s.id}">${esc(label)}</option>`;
       })
       .join("");
@@ -2971,7 +3362,7 @@ function populateModalCatalogSelectors() {
     `<option value="all">${t("allTurkmenistan")}</option>` +
     regions
       .map((r) => {
-        const label = state.lang === "ru" ? r.name_ru : `${r.name} / ${r.name_ru}`;
+        const label = state.lang === "ru" ? r.name_ru : state.lang === "tm" ? r.name : `${r.name} / ${r.name_ru}`;
         return `<option value="${r.code}">${esc(label)}</option>`;
       })
       .join("");
@@ -3009,7 +3400,7 @@ function renderSubCities() {
         const isFull = selCount === validIds.length;
         const isPartial = selCount > 0 && !isFull;
         const cls = isFull ? "active" : isPartial ? "partial" : "";
-        const label = state.lang === "ru" ? z.labelRu : z.labelEn;
+        const label = state.lang === "ru" ? z.labelRu : state.lang === "tm" ? z.labelTm : z.labelEn;
         const cntText = selCount > 0 ? `${selCount}/${validIds.length}` : `${validIds.length}`;
         pills.push(
           `<button type="button" class="zone-pill ${cls}" data-zone-id="${z.id}">${label} <span class="zone-cnt">${cntText}</span></button>`
@@ -3078,7 +3469,7 @@ function renderSubCities() {
       const items = z.ids.map((id) => byId.get(id)).filter(Boolean);
       if (!items.length) continue;
       items.forEach((c) => used.add(String(c.id)));
-      const label = state.lang === "ru" ? z.labelRu : z.labelEn;
+      const label = state.lang === "ru" ? z.labelRu : state.lang === "tm" ? z.labelTm : z.labelEn;
       htmlParts.push(`<div class="zone-group-header">${label} (${items.length})</div>`);
       htmlParts.push(items.map(renderChip).join(""));
     }
@@ -3117,7 +3508,7 @@ function renderDynamicOptions() {
   block.innerHTML = options
     .map((opt) => {
       const chosen = state.selectedOpts[opt.code] || new Set();
-      const title = state.lang === "ru" ? opt.nameRu : `${opt.name} / ${opt.nameRu}`;
+      const title = state.lang === "ru" ? opt.nameRu : state.lang === "tm" ? opt.name : `${opt.name} / ${opt.nameRu}`;
       const isOpen = defaultOpen.has(opt.code) || chosen.size > 0;
       const countBadge = chosen.size > 0 ? `<span class="pill pill-green" style="margin-left:6px">${chosen.size}</span>` : "";
       return `
@@ -3153,7 +3544,7 @@ function renderDynamicOptions() {
 function applyPreset(key) {
   const p = QUICK_PRESETS[key];
   if (!p) return;
-  $("fName").value = state.lang === "ru" ? p.nameRu : p.nameEn;
+  $("fName").value = state.lang === "ru" ? p.nameRu : state.lang === "tm" ? p.nameTm : p.nameEn;
   $("fSubcategory").value = p.subcategory_id;
   $("fCity").value = p.city;
   $("fPriceStart").value = p.priceStart ?? "";
@@ -3729,6 +4120,8 @@ function populateHistorySelector(pulse) {
     freshEl.textContent =
       state.lang === "ru"
         ? `Срезов в истории: ${cs.history_days} дн. · Обновлено сегодня: ${cs.districts_updated_today}/${cs.districts_total} районов`
+        : state.lang === "tm"
+        ? `Taryh çuňlugy: ${cs.history_days} gün · Şu gün täzelendi: ${cs.districts_updated_today}/${cs.districts_total} etrap`
         : `History depth: ${cs.history_days} day(s) · Refreshed today: ${cs.districts_updated_today}/${cs.districts_total} districts`;
   }
 }
@@ -3776,20 +4169,21 @@ async function renderMarketHistoryView() {
 
     if (meta) {
       const chips = [];
-      chips.push(`<span>📅 ${points.length} ${state.lang === "ru" ? "точек" : "snapshots"}</span>`);
+      chips.push(`<span>📅 ${points.length} ${state.lang === "ru" ? "точек" : state.lang === "tm" ? "nokat" : "snapshots"}</span>`);
       if (summary) {
         if (summary.trend) {
           const tl =
             summary.trend === "cooling"
-              ? (state.lang === "ru" ? "↘ Охлаждение" : "↘ Cooling")
+              ? (state.lang === "ru" ? "↘ Охлаждение" : state.lang === "tm" ? "↘ Arzanlaýar" : "↘ Cooling")
               : summary.trend === "heating"
-              ? (state.lang === "ru" ? "↗ Рост" : "↗ Heating")
-              : (state.lang === "ru" ? "→ Стабильно" : "→ Stable");
+              ? (state.lang === "ru" ? "↗ Рост" : state.lang === "tm" ? "↗ Gymmatlaýar" : "↗ Heating")
+              : (state.lang === "ru" ? "→ Стабильно" : state.lang === "tm" ? "→ Durnukly" : "→ Stable");
           chips.push(`<span class="trend-pill trend-${summary.trend}">${tl}</span>`);
         }
         if (summary.rent_yield && summary.rent_yield.gross_yield_pct) {
+          const rentLbl = state.lang === "ru" ? "Аренда" : state.lang === "tm" ? "Kireýine" : "Est. Rent";
           chips.push(
-            `<span>🏠 ${state.lang === "ru" ? "Аренда" : "Est. Rent"}: ~$${summary.rent_yield.est_rent_usd_mo}/mo · <b>${summary.rent_yield.gross_yield_pct}%/yr</b> (${summary.rent_yield.payback_years}y)</span>`
+            `<span>🏠 ${rentLbl}: ~$${summary.rent_yield.est_rent_usd_mo}/mo · <b>${summary.rent_yield.gross_yield_pct}%/yr</b> (${summary.rent_yield.payback_years}y)</span>`
           );
         }
       }
@@ -3803,18 +4197,21 @@ async function renderMarketHistoryView() {
 window.loadDistrictInspectorHistory = async function (districtName) {
   const slot = $("mapInspHistorySlot");
   if (!slot || !districtName) return;
-  slot.innerHTML = `<div class="muted small">${state.lang === "ru" ? "Загрузка истории…" : "Loading history…"}</div>`;
+  slot.innerHTML = `<div class="muted small">${state.lang === "ru" ? "Загрузка истории…" : state.lang === "tm" ? "Taryh ýüklenýär…" : "Loading history…"}</div>`;
   try {
     const res = await api(`/api/districts/${encodeURIComponent(districtName)}/history?days=90`);
     const pts = res.points || [];
     const s = res.summary || {};
     const svg = buildTrendSvg(pts, "median_usd", (v) => `$${fmtNum(Math.round(v))}`, "#10b981", 68);
+    const rent2Lbl = state.lang === "ru" ? "Оценка аренды (2к)" : state.lang === "tm" ? "Kireýine çaklama (2ot)" : "Est. 2r Rent";
+    const yrsLbl = state.lang === "ru" ? "лет" : state.lang === "tm" ? "ýyl" : "yrs";
+    const trendHdr = state.lang === "ru" ? "Динамика медианы цены" : state.lang === "tm" ? "Ortaça baha dinamikasy" : "Median Price Trend";
     const yieldHtml =
       s.rent_yield && s.rent_yield.gross_yield_pct
-        ? `<div class="small muted" style="margin-top:4px">💹 ${state.lang === "ru" ? "Оценка аренды (2к)" : "Est. 2r Rent"}: <b>~$${s.rent_yield.est_rent_usd_mo}/mo</b> · <b style="color:#34d399">${s.rent_yield.gross_yield_pct}%/yr</b> (${s.rent_yield.payback_years} ${state.lang === "ru" ? "лет" : "yrs"})</div>`
+        ? `<div class="small muted" style="margin-top:4px">💹 ${rent2Lbl}: <b>~$${s.rent_yield.est_rent_usd_mo}/mo</b> · <b style="color:#34d399">${s.rent_yield.gross_yield_pct}%/yr</b> (${s.rent_yield.payback_years} ${yrsLbl})</div>`
         : "";
     slot.innerHTML = `
-      <div class="small" style="font-weight:700;margin-bottom:4px;color:#cbd5e1">📈 ${state.lang === "ru" ? "Динамика медианы цены" : "Median Price Trend"} (${pts.length})</div>
+      <div class="small" style="font-weight:700;margin-bottom:4px;color:#cbd5e1">📈 ${trendHdr} (${pts.length})</div>
       ${svg}
       ${yieldHtml}
     `;
@@ -3837,10 +4234,10 @@ function buildProExpandHtml(m, isSaved) {
     const color = fv.diff_pct <= -5 ? "#34d399" : fv.diff_pct >= 10 ? "#fb7185" : "#e2e8f0";
     const diffUsdStr =
       fv.diff_usd < 0
-        ? (state.lang === "ru" ? `Выгода ~$${fmtNum(Math.abs(fv.diff_usd))}` : `Save ~$${fmtNum(Math.abs(fv.diff_usd))}`)
+        ? (state.lang === "ru" ? `Выгода ~$${fmtNum(Math.abs(fv.diff_usd))}` : state.lang === "tm" ? `Arzan ~$${fmtNum(Math.abs(fv.diff_usd))}` : `Save ~$${fmtNum(Math.abs(fv.diff_usd))}`)
         : fv.diff_usd > 0
-        ? (state.lang === "ru" ? `Выше рынка +$${fmtNum(fv.diff_usd)}` : `+$${fmtNum(fv.diff_usd)} above fair`)
-        : (state.lang === "ru" ? "По рынку" : "At fair value");
+        ? (state.lang === "ru" ? `Выше рынка +$${fmtNum(fv.diff_usd)}` : state.lang === "tm" ? `Bazardan ýokary +$${fmtNum(fv.diff_usd)}` : `+$${fmtNum(fv.diff_usd)} above fair`)
+        : (state.lang === "ru" ? "По рынку" : state.lang === "tm" ? "Bazar bahasy" : "At fair value");
     cards.push(`
       <div class="pro-mini-card">
         <div class="pro-mini-label">💎 ${t("fairValueLbl")}</div>
@@ -3859,7 +4256,7 @@ function buildProExpandHtml(m, isSaved) {
       <div class="pro-mini-card">
         <div class="pro-mini-label">🤝 ${t("negotiationLbl")}</div>
         <div class="pro-mini-val" style="color:${lvlColor}">−${neg.discount_min_pct}%..−${neg.discount_max_pct}% (${neg.score}/95)</div>
-        <div class="pro-mini-sub">${state.lang === "ru" ? "Цель торга" : "Target offer"}: ${offerStr}</div>
+        <div class="pro-mini-sub">${state.lang === "ru" ? "Цель торга" : state.lang === "tm" ? "Söwda maksady" : "Target offer"}: ${offerStr}</div>
       </div>`);
   }
 
@@ -3891,7 +4288,7 @@ function buildProExpandHtml(m, isSaved) {
 
   // 2. Duplicate / Makler Cluster Inspector
   if (dup && dup.cluster_size >= 2 && (dup.peers || []).length >= 2) {
-    const sav = dup.savings_vs_highest_usd > 0 ? ` · ${state.lang === "ru" ? "Разница" : "Spread"}: $${fmtNum(dup.savings_vs_highest_usd)}` : "";
+    const sav = dup.savings_vs_highest_usd > 0 ? ` · ${state.lang === "ru" ? "Разница" : state.lang === "tm" ? "Tapawut" : "Spread"}: $${fmtNum(dup.savings_vs_highest_usd)}` : "";
     parts.push(`
       <div class="dup-cluster-box">
         <div class="pro-mini-label" style="color:#c4b5fd">👥 ${t("dupClusterLbl")} (${dup.cluster_size}${sav})</div>
