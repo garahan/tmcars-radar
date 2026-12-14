@@ -4959,11 +4959,88 @@ $("btnOpenFullHistory")?.addEventListener("click", () => {
   $("pulseHistoryCard")?.scrollIntoView({ behavior: "smooth", block: "start" });
 });
 
+function computeImageDhashInBrowser(url, timeoutMs = 4500) {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    let done = false;
+    const finish = (val) => {
+      if (done) return;
+      done = true;
+      clearTimeout(timer);
+      resolve(val);
+    };
+    const timer = setTimeout(() => finish(null), timeoutMs);
+    img.onload = () => {
+      try {
+        const cv = document.createElement("canvas");
+        cv.width = 9;
+        cv.height = 8;
+        const ctx = cv.getContext("2d", { willReadFrequently: true });
+        if (!ctx) return finish(null);
+        ctx.drawImage(img, 0, 0, 9, 8);
+        const data = ctx.getImageData(0, 0, 9, 8).data;
+        const lum = new Float32Array(72);
+        for (let i = 0; i < 72; i++) {
+          const o = i * 4;
+          lum[i] = 0.299 * data[o] + 0.587 * data[o + 1] + 0.114 * data[o + 2];
+        }
+        let hi = 0;
+        let lo = 0;
+        let bitIdx = 0;
+        for (let r = 0; r < 8; r++) {
+          const rs = r * 9;
+          for (let c = 0; c < 8; c++) {
+            const b = lum[rs + c] > lum[rs + c + 1] ? 1 : 0;
+            if (bitIdx < 32) hi = ((hi << 1) | b) >>> 0;
+            else lo = ((lo << 1) | b) >>> 0;
+            bitIdx++;
+          }
+        }
+        const hex = hi.toString(16).padStart(8, "0") + lo.toString(16).padStart(8, "0");
+        if (hex === "0000000000000000" || hex === "ffffffffffffffff") return finish(null);
+        finish(hex);
+      } catch {
+        finish(null);
+      }
+    };
+    img.onerror = () => finish(null);
+    img.src = url;
+  });
+}
+
+async function runBrowserPhotoHashFallback(limit = 60) {
+  const unhashed = await api(`/api/listings/unhashed-photos?limit=${limit}`);
+  const items = unhashed.items || [];
+  if (!items.length) return { hashed: 0, remaining: unhashed.remaining || 0 };
+  const hashes = {};
+  const batchSize = 10;
+  for (let i = 0; i < items.length; i += batchSize) {
+    const chunk = items.slice(i, i + batchSize);
+    const res = await Promise.all(
+      chunk.map(async (it) => ({ id: it.id, h: await computeImageDhashInBrowser(it.image_url) }))
+    );
+    for (const r of res) {
+      if (r.h) hashes[String(r.id)] = r.h;
+    }
+  }
+  if (!Object.keys(hashes).length) return { hashed: 0, remaining: unhashed.remaining || 0 };
+  const savedRes = await api("/api/listings/save-photo-hashes", {
+    method: "POST",
+    body: JSON.stringify({ hashes }),
+  });
+  return { hashed: savedRes.saved || 0, remaining: savedRes.remaining || 0 };
+}
+
 $("btnScanPhotoHashes")?.addEventListener("click", async () => {
   const btn = $("btnScanPhotoHashes");
   if (btn) btn.disabled = true;
   try {
-    const res = await api("/api/listings/hash-photos?limit=50", { method: "POST" });
+    let res = await api("/api/listings/hash-photos?limit=50", { method: "POST" });
+    // If cloud server CDN fetch was blocked, fall back seamlessly to direct browser Canvas dHash (CORS-enabled!)
+    if ((res.hashed || 0) === 0 && (res.remaining || 0) > 0) {
+      res = await runBrowserPhotoHashFallback(60);
+    }
     toast(t("toastPhotosHashed", { n: res.hashed || 0, rem: res.remaining || 0 }));
     await Promise.all([loadMatches(), loadPulse()]);
   } catch (e) {

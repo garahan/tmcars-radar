@@ -6,6 +6,7 @@ export const config = {
 const ALLOWED_PREFIXES = [
   "https://tmcars.info/",
   "https://www.tmcars.info/",
+  "https://media.tapgo.biz/",
 ];
 
 export default async function handler(req) {
@@ -30,22 +31,32 @@ export default async function handler(req) {
     return new Response("Forbidden URL", { status: 403 });
   }
 
+  const isImage = targetUrl.startsWith("https://media.tapgo.biz/");
+
   try {
     const upstream = await fetch(targetUrl, {
       method: "GET",
       redirect: "follow",
-      headers: {
-        "User-Agent":
-          "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36",
-        Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
-        "Accept-Language": "ru-RU,ru;q=0.9,tk;q=0.8,en;q=0.7",
-      },
+      headers: isImage
+        ? {
+            "User-Agent":
+              "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36",
+            Accept: "image/webp,image/jpeg,image/png,image/*,*/*;q=0.8",
+            Referer: "https://tmcars.info/",
+          }
+        : {
+            "User-Agent":
+              "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36",
+            Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+            "Accept-Language": "ru-RU,ru;q=0.9,tk;q=0.8,en;q=0.7",
+          },
     });
-    const html = await upstream.text();
-    return new Response(html, {
+    const buf = await upstream.arrayBuffer();
+    const ct = upstream.headers.get("content-type") || (isImage ? "image/webp" : "text/html; charset=utf-8");
+    return new Response(buf, {
       status: upstream.status,
       headers: {
-        "Content-Type": "text/html; charset=utf-8",
+        "Content-Type": ct,
         "Cache-Control": "no-store",
       },
     });

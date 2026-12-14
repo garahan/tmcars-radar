@@ -4,10 +4,14 @@ import asyncio
 import hashlib
 import io
 import logging
+import os
 import re
+import time
 from typing import Any, Dict, List, Optional
 
 import httpx
+
+from app.config import CRON_SECRET, IS_VERCEL
 
 try:
     from PIL import Image
@@ -17,6 +21,7 @@ except ImportError:
 logger = logging.getLogger("tmcars_radar.photo_hash")
 
 _DHASH_HEX_RE = re.compile(r"^[0-9a-f]{16}$")
+_PREFER_EDGE_IMG_UNTIL: float = 0.0
 
 
 def normalize_image_url(url: Optional[str]) -> str:
@@ -100,8 +105,11 @@ async def fetch_and_hash_thumbnails(
 ) -> Dict[int, str]:
     """
     Download small listing thumbnails concurrently and compute 64-bit dHashes.
+    Uses direct HTTP first and automatically fails over to our EU Vercel Edge relay
+    (`/api/edge_fetch`) when running on Vercel if direct CDN fetches are blocked.
     Returns {listing_id: dhash_hex}. Silently skips failed/missing thumbnails.
     """
+    global _PREFER_EDGE_IMG_UNTIL
     targets = [
         (int(it["id"]), str(it["image_url"]).strip())
         for it in items
@@ -117,6 +125,20 @@ async def fetch_and_hash_thumbnails(
         "Accept": "image/webp,image/jpeg,image/png,image/*,*/*;q=0.8",
         "Referer": "https://tmcars.info/",
     }
+    edge_ready = IS_VERCEL and bool(CRON_SECRET)
+    edge_endpoint = ""
+    if edge_ready:
+        host = (
+            os.getenv("VERCEL_PROJECT_PRODUCTION_URL")
+            or os.getenv("VERCEL_URL")
+            or ""
+        ).strip()
+        if host:
+            if not host.startswith("http"):
+                host = f"https://{host}"
+            edge_endpoint = f"{host.rstrip('/')}/api/edge_fetch"
+        else:
+            edge_ready = False
 
     async with httpx.AsyncClient(
         timeout=httpx.Timeout(timeout_seconds),
@@ -124,20 +146,38 @@ async def fetch_and_hash_thumbnails(
         headers=headers,
     ) as client:
 
-        async def _worker(lid: int, url: str) -> None:
-            async with sem:
+        async def _download(url: str) -> Optional[bytes]:
+            global _PREFER_EDGE_IMG_UNTIL
+            prefer_edge = edge_ready and (time.monotonic() < _PREFER_EDGE_IMG_UNTIL)
+            if not prefer_edge:
                 try:
                     resp = await client.get(url)
-                    if resp.status_code != 200:
-                        return
-                    raw = resp.content
-                    if not raw or len(raw) > 2_000_000:
-                        return
-                    h = compute_dhash_from_bytes(raw)
-                    if h:
-                        results[lid] = h
+                    if resp.status_code == 200 and resp.content and len(resp.content) <= 2_000_000:
+                        return resp.content
                 except Exception:
+                    pass
+            if edge_ready and url.startswith("https://media.tapgo.biz/"):
+                try:
+                    resp = await client.post(
+                        edge_endpoint,
+                        json={"url": url},
+                        headers={"x-cron-secret": CRON_SECRET},
+                    )
+                    if resp.status_code == 200 and resp.content and len(resp.content) <= 2_000_000:
+                        _PREFER_EDGE_IMG_UNTIL = time.monotonic() + 300.0
+                        return resp.content
+                except Exception:
+                    pass
+            return None
+
+        async def _worker(lid: int, url: str) -> None:
+            async with sem:
+                raw = await _download(url)
+                if not raw:
                     return
+                h = compute_dhash_from_bytes(raw)
+                if h:
+                    results[lid] = h
 
         await asyncio.gather(*(_worker(lid, url) for lid, url in targets))
 

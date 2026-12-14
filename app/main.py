@@ -243,6 +243,10 @@ class AiCompareRequest(BaseModel):
     force: bool = False
 
 
+class SavePhotoHashesRequest(BaseModel):
+    hashes: Dict[str, str] = Field(default_factory=dict)
+
+
 class AiTestRequest(BaseModel):
     gemini_api_key: Optional[str] = None
 
@@ -577,6 +581,31 @@ async def api_hash_listing_photos(
 ):
     """Perceptually fingerprint tracked listing photos (64-bit dHash) to catch same-photo different-price reposts."""
     return await scanner.backfill_photo_hashes(limit=limit)
+
+
+@app.get("/api/listings/unhashed-photos", dependencies=[Depends(require_auth)])
+async def api_unhashed_listing_photos(
+    limit: int = Query(default=60, ge=1, le=120),
+):
+    """List tracked listings missing a photo fingerprint (for zero-block browser-assisted Canvas dHash)."""
+    items = db.get_listings_missing_image_hash(limit=limit)
+    return {"items": items, "remaining": db.count_listings_missing_image_hash()}
+
+
+@app.post("/api/listings/save-photo-hashes", dependencies=[Depends(require_auth)])
+async def api_save_photo_hashes(body: SavePhotoHashesRequest):
+    """Save validated 64-bit hex dHashes computed by the user's browser directly into the DB."""
+    import re
+    hex_re = re.compile(r"^[0-9a-f]{16}$")
+    clean: Dict[int, str] = {}
+    for k, v in (body.hashes or {}).items():
+        if not str(k).isdigit():
+            continue
+        hv = str(v or "").strip().lower()
+        if hex_re.match(hv) and hv not in ("0000000000000000", "ffffffffffffffff"):
+            clean[int(k)] = hv
+    saved = db.update_listing_image_hashes(clean) if clean else 0
+    return {"saved": saved, "remaining": db.count_listings_missing_image_hash()}
 
 
 @app.patch("/api/matches/{match_id}", dependencies=[Depends(require_auth)])
