@@ -20,7 +20,7 @@
       }
     } catch (e) {}
   </script>
-  <link rel="stylesheet" href="/static/styles.css?v=20261214ph2" />
+  <link rel="stylesheet" href="/static/styles.css?v=20261214geo" />
 </head>
 <body>
   <!-- LOGIN OVERLAY (shown only when APP_PASSWORD is set) -->
@@ -120,10 +120,10 @@
       <!-- 1-Tap Quick-Launch Preset Rail -->
       <div class="quick-launch-rail">
         <span class="ql-label" data-i18n="quickLaunchLbl">Quick Arm:</span>
+        <button type="button" class="ql-chip" onclick="openModalWithPreset('ideal_3r_target')" data-i18n="presetIdeal3r">🎯 3r · $45k–$55k (30mkr/Center/Mir)</button>
         <button type="button" class="ql-chip" onclick="openModalWithPreset('mkr30_budget')" data-i18n="preset30mkr">🎯 30 mkr ($40k–$55k)</button>
         <button type="button" class="ql-chip" onclick="openModalWithPreset('houses_budget')" data-i18n="presetHouses">🏡 Plan Jaý ($40k–$55k)</button>
         <button type="button" class="ql-chip" onclick="openModalWithPreset('mkr30_nearby')" data-i18n="preset30Nearby">🧭 30 mkr + Nearby</button>
-        <button type="button" class="ql-chip" onclick="openModalWithPreset('ashgabat_budget_owners')" data-i18n="presetAshBudget">🏢 Ashgabat $40k–$55k</button>
       </div>
 
       <div class="radars-grid" id="radarsList"></div>
@@ -198,6 +198,7 @@
             </div>
           </div>
           <div class="feed-signal-toggles">
+            <label class="mini-toggle"><input type="checkbox" id="feedOnlyIdeal" /> <span data-i18n="sigIdeal">🎯 Ideal 3r ($45–55k)</span></label>
             <label class="mini-toggle"><input type="checkbox" id="feedOnlyOwner" /> <span data-i18n="sigOwner">👤 Owner</span></label>
             <label class="mini-toggle"><input type="checkbox" id="feedOnlyUrgent" /> <span data-i18n="sigUrgent">🔥 Urgent</span></label>
             <label class="mini-toggle"><input type="checkbox" id="feedOnlyPhoto" /> <span data-i18n="sigPhoto">📷 Photo</span></label>
@@ -676,7 +677,8 @@
               <div class="form-row" style="margin-bottom:8px">
                 <label data-i18n="alertModeLabel">Alert Quality Mode</label>
                 <select id="setAlertMode" class="input">
-                  <option value="smart" data-i18n="modeSmart">🎯 Smart Deals + 30 mkr (Best)</option>
+                  <option value="sniper" data-i18n="modeSniper">🎯 Ideal Match Sniper (Zero Spam)</option>
+                  <option value="smart" data-i18n="modeSmart">⚡ Smart Deals + 30 mkr</option>
                   <option value="deals" data-i18n="modeDeals">🔥 A+ Bargains Only</option>
                   <option value="all" data-i18n="modeAll">📢 All New (Bundled)</option>
                 </select>
@@ -688,6 +690,40 @@
                   <option value="70" selected>⚡ 70+ (Recommended)</option>
                   <option value="76">⚡ 76+ (A+ Only)</option>
                   <option value="82">⚡ 82+ (Sniper)</option>
+                </select>
+              </div>
+            </div>
+            <div class="form-grid-3" style="margin-bottom:4px">
+              <div class="form-row" style="margin-bottom:6px">
+                <label data-i18n="idealRoomsLbl">🎯 Target Rooms</label>
+                <select id="setIdealRooms" class="input">
+                  <option value="3" selected>3 rooms</option>
+                  <option value="2,3">2–3 rooms</option>
+                  <option value="2">2 rooms</option>
+                  <option value="any">Any</option>
+                </select>
+              </div>
+              <div class="form-row" style="margin-bottom:6px">
+                <label data-i18n="idealMinLbl">Min $</label>
+                <input type="number" id="setIdealMinUsd" class="input" value="45000" step="1000" inputmode="numeric" />
+              </div>
+              <div class="form-row" style="margin-bottom:6px">
+                <label data-i18n="idealMaxLbl">Max $</label>
+                <input type="number" id="setIdealMaxUsd" class="input" value="55000" step="1000" inputmode="numeric" />
+              </div>
+            </div>
+            <div class="form-grid-2">
+              <div class="form-row" style="margin-bottom:8px">
+                <label data-i18n="idealAreasLbl">🎯 Target Areas (for Sniper)</label>
+                <input type="text" id="setIdealAreas" class="input" value="30 mkr,center,mir" placeholder="30 mkr,center,mir" />
+              </div>
+              <div class="form-row" style="margin-bottom:8px">
+                <label data-i18n="alertMaxScanLbl">Max Alerts / Scan</label>
+                <select id="setAlertMaxPerScan" class="input">
+                  <option value="1">1 (Ultra quiet)</option>
+                  <option value="2" selected>2 (Recommended)</option>
+                  <option value="3">3</option>
+                  <option value="5">5</option>
                 </select>
               </div>
             </div>
@@ -871,9 +907,9 @@
           <div class="preset-bar" id="modalPresets">
             <div class="preset-label" data-i18n="quickPresetsLabel">Quick Shortcuts ($40k – $55k)</div>
             <div class="preset-chips">
+              <button type="button" class="preset-chip" data-preset="ideal_3r_target" data-i18n="presetIdeal3r">🎯 3r · $45k–$55k (30mkr/Center/Mir)</button>
               <button type="button" class="preset-chip" data-preset="mkr30_budget" data-i18n="preset30mkr">🎯 30 mkr ($40k–$55k)</button>
               <button type="button" class="preset-chip" data-preset="mkr30_nearby" data-i18n="preset30Nearby">🧭 30 mkr + Nearby</button>
-              <button type="button" class="preset-chip" data-preset="ashgabat_budget_owners" data-i18n="presetAshBudget">🏢 Ashgabat $40k–$55k</button>
               <button type="button" class="preset-chip" data-preset="houses_budget" data-i18n="presetHouses">🏡 Plan Jaý ($40k–$55k)</button>
             </div>
           </div>
@@ -995,7 +1031,7 @@
 
   <div class="toast-container" id="toastContainer"></div>
 
-  <script src="/static/ashgabat-map.js?v=20261214ph2" defer></script>
-  <script src="/static/app.js?v=20261214ph2" defer></script>
+  <script src="/static/ashgabat-map.js?v=20261214geo" defer></script>
+  <script src="/static/app.js?v=20261214geo" defer></script>
 </body>
 </html>

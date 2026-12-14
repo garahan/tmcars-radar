@@ -423,6 +423,26 @@ const I18N = {
     toastPhotosHashed: "Fingerprinted {n} listing photos ({rem} remaining)",
     cohortsLabel: "Observed listing-date monthly medians:",
     historyWindowNote: "{d}d window · {n} daily snapshot(s)",
+    presetIdeal3r: "🎯 3r · $45k–$55k (30mkr/Center/Mir)",
+    sigIdeal: "🎯 Ideal 3r ($45–55k)",
+    modeSniper: "🎯 Ideal Match Sniper (Zero Spam)",
+    idealRoomsLbl: "🎯 Target Rooms",
+    idealMinLbl: "Min $",
+    idealMaxLbl: "Max $",
+    idealAreasLbl: "🎯 Target Areas (for Sniper)",
+    alertMaxScanLbl: "Max Alerts / Scan",
+    decoderTitle: "🧠 Smart Listing Decoder (Plain Meaning)",
+    idealPerfectPill: "🎯 Ideal Match",
+    idealNearPill: "👀 Near Match",
+    photoAuthReal: "✓ Real Photo",
+    photoAuthWide: "📐 Wide-Angle Lens",
+    photoAuthRender: "⚠️ Render / Stock",
+    photoAuthExt: "🏢 Exterior Only",
+    photoWhatMeans: "What this photo really means for you:",
+    photoAskLbl: "📞 Ask on the phone",
+    photoGreenLbl: "✅ Good signs in photo",
+    photoRedLbl: "🚩 Hidden risks in photo",
+    photoIncludedLbl: "🛋️ Seen in photo",
     boxPlotTitle: "📦 District Price Range (P25 — Median — P75)",
     boxPlotSub: "Shaded band = $40k–$55k budget zone. See instantly where typical market prices actually sit.",
     quadTitle: "🎯 Value vs. Availability Quadrant",
@@ -852,6 +872,26 @@ const I18N = {
     toastPhotosHashed: "Проверено {n} фото объявлений (осталось {rem})",
     cohortsLabel: "Наблюдаемые медианы по месяцам публикации:",
     historyWindowNote: "Окно {d} дн. · {n} срезов",
+    presetIdeal3r: "🎯 3к · $45k–$55k (30мкр/Центр/Мир)",
+    sigIdeal: "🎯 Идеал 3к ($45–55k)",
+    modeSniper: "🎯 Снайпер идеала (Без спама)",
+    idealRoomsLbl: "🎯 Комнат",
+    idealMinLbl: "От $",
+    idealMaxLbl: "До $",
+    idealAreasLbl: "🎯 Целевые районы (Снайпер)",
+    alertMaxScanLbl: "Макс. алертов / скан",
+    decoderTitle: "🧠 Расшифровка объявления (простым языком)",
+    idealPerfectPill: "🎯 Идеальный вариант",
+    idealNearPill: "👀 Близко к цели",
+    photoAuthReal: "✓ Реальное фото",
+    photoAuthWide: "📐 Широкий угол",
+    photoAuthRender: "⚠️ Рендер / Сток",
+    photoAuthExt: "🏢 Только фасад",
+    photoWhatMeans: "Что это фото реально значит для вас:",
+    photoAskLbl: "📞 Что спросить по телефону",
+    photoGreenLbl: "✅ Плюсы на фото",
+    photoRedLbl: "🚩 Скрытые риски на фото",
+    photoIncludedLbl: "🛋️ Видно на фото",
     boxPlotTitle: "📦 Разброс цен по районам (P25 — Медиана — P75)",
     boxPlotSub: "Зелёная полоса = ваш бюджет $40k–$55k. Сразу видно, где реальный рынок попадает в цель.",
     quadTitle: "🎯 Квадрант: Выгода ($/м²) vs Выбор ($40k–$55k)",
@@ -1280,6 +1320,26 @@ const I18N = {
     toastPhotosHashed: "{n} bildiriş suraty barlandy ({rem} galdy)",
     cohortsLabel: "Goýlan aýy boýunça hakyky ortaça bahalar:",
     historyWindowNote: "{d} gün · {n} gündelik bellik",
+    presetIdeal3r: "🎯 3ot · $45k–$55k (30mkr/Merkez/Parahat)",
+    sigIdeal: "🎯 Ideal 3ot ($45–55k)",
+    modeSniper: "🎯 Ideal Snaýper (Spamsyz)",
+    idealRoomsLbl: "🎯 Otag sany",
+    idealMinLbl: "Min $",
+    idealMaxLbl: "Max $",
+    idealAreasLbl: "🎯 Maksat etraplar (Snaýper)",
+    alertMaxScanLbl: "Max habar / barlag",
+    decoderTitle: "🧠 Bildirişiň akylly düşündirişi (ýönekeý dilde)",
+    idealPerfectPill: "🎯 Ideal laýyklyk",
+    idealNearPill: "👀 Ýakyn teklip",
+    photoAuthReal: "✓ Hakyky surat",
+    photoAuthWide: "📐 Giň burçly surat",
+    photoAuthRender: "⚠️ Render / Stok",
+    photoAuthExt: "🏢 Diňe daşy",
+    photoWhatMeans: "Bu surat siziň üçin hakykatda näme aňladýar:",
+    photoAskLbl: "📞 Telefonda soraň",
+    photoGreenLbl: "✅ Suratdaky gowy taraplar",
+    photoRedLbl: "🚩 Suratdaky gizlin töwekgelçilikler",
+    photoIncludedLbl: "🛋️ Suratda görünýän zatlar",
     boxPlotTitle: "📦 Etraplaryň baha aralygy (P25 — Ortaça — P75)",
     boxPlotSub: "Ýaşyl zolak = $40k–$55k býujet zolagy. Hakyky bazar bahalarynyň nirede ýerleşýändigini görüň.",
     quadTitle: "🎯 Peýda ($/m²) vs Saýlaw ($40k–$55k) kwadranty",
@@ -1402,6 +1462,29 @@ const ASHGABAT_ZONES = [
 ];
 
 const QUICK_PRESETS = {
+  ideal_3r_target: {
+    nameEn: "🎯 3r · $45k–$55k (30mkr / Center / Mir)",
+    nameRu: "🎯 3к · $45k–$55k (30мкр / Центр / Мир)",
+    nameTm: "🎯 3ot · $45k–$55k (30mkr / Merkez / Parahat)",
+    subcategory_id: "1446384988",
+    city: "AG",
+    // 30 mkr + Center (1-11 mkr, Kim, Podwoýski, Sowetskiý, Türkmenbaşy) + Mir 1-8
+    subCityIds: [
+      "2497626275",
+      "2497626265", "2497626266", "2497626267", "2497626268", "2497626270",
+      "2497626269", "2497626271", "2497626272", "2497626273", "2497626274",
+      "2497626293", "2497626260", "2497626286", "2497626279",
+      "2497626296", "2497626297", "2497626299", "2497626300",
+      "2497626303", "2497626301", "2497626304", "2497626305",
+    ],
+    opts: { otagsany: ["ks3"] },
+    priceStart: 45000,
+    priceEnd: 55000,
+    businessAd: "",
+    includeUnpriced: true,
+    includePhoto: true,
+    ignoreVip: true,
+  },
   mkr30_budget: {
     nameEn: "30 mkr · $40k–$55k",
     nameRu: "30 мкр · $40k–$55k",
@@ -1496,6 +1579,7 @@ const state = {
     maxPrice: null,
     ptype: "all", // all | house | flat | elitka
     rooms: "all", // all | 1 | 2 | 3 | 4
+    onlyIdeal: false,
     onlyOwner: false,
     onlyUrgent: false,
     onlyPhoto: false,
@@ -1948,9 +2032,14 @@ function applySettingsToUi(settingsObj) {
   $("setTelegramEnabled").checked = tgEnabled;
   $("setTelegramToken").value = state.settings.telegram_bot_token || "";
   $("setTelegramChatId").value = tgChat;
-  $("setAlertMode").value = state.settings.alert_mode || "smart";
+  $("setAlertMode").value = state.settings.alert_mode || "sniper";
   $("setAlertMinScore").value = String(state.settings.alert_min_score || "70");
   $("setAlertPriorityDistrict").value = state.settings.alert_priority_district ?? "30 mkr";
+  if ($("setIdealRooms")) $("setIdealRooms").value = state.settings.ideal_rooms || "3";
+  if ($("setIdealMinUsd")) $("setIdealMinUsd").value = String(state.settings.ideal_min_usd || "45000");
+  if ($("setIdealMaxUsd")) $("setIdealMaxUsd").value = String(state.settings.ideal_max_usd || "55000");
+  if ($("setIdealAreas")) $("setIdealAreas").value = state.settings.ideal_areas || "30 mkr,center,mir";
+  if ($("setAlertMaxPerScan")) $("setAlertMaxPerScan").value = String(state.settings.alert_max_per_scan || "2");
   $("setAlertBundleMulti").checked = (state.settings.alert_bundle_multi ?? "true") === "true";
   $("setAlertSkipVip").checked = (state.settings.alert_skip_vip ?? "true") === "true";
   $("setAlertSkipRisks").checked = (state.settings.alert_skip_risks ?? "true") === "true";
@@ -2715,6 +2804,7 @@ function resetFeedFilterStateOnly() {
     maxPrice: null,
     ptype: "all",
     rooms: "all",
+    onlyIdeal: false,
     onlyOwner: false,
     onlyUrgent: false,
     onlyPhoto: false,
@@ -2725,7 +2815,7 @@ function resetFeedFilterStateOnly() {
   $("feedSearch").value = "";
   $("feedPriceMin").value = "";
   $("feedPriceMax").value = "";
-  ["feedOnlyOwner", "feedOnlyUrgent", "feedOnlyPhoto", "feedOnlyPriced", "feedHideVip", "feedHideRisks"].forEach(
+  ["feedOnlyIdeal", "feedOnlyOwner", "feedOnlyUrgent", "feedOnlyPhoto", "feedOnlyPriced", "feedHideVip", "feedHideRisks"].forEach(
     (id) => ($(id).checked = false)
   );
   document.querySelectorAll("#feedTypePills .filter-pill").forEach((b) =>
@@ -2844,6 +2934,7 @@ function countActiveFeedFilters() {
   if (f.maxPrice !== null && f.maxPrice !== "") c++;
   if (f.ptype !== "all") c++;
   if (f.rooms !== "all") c++;
+  if (f.onlyIdeal) c++;
   if (f.onlyOwner) c++;
   if (f.onlyUrgent) c++;
   if (f.onlyPhoto) c++;
@@ -2897,6 +2988,7 @@ function applyFeedSortAndFilters(rawList, sortKey, useFilters) {
         if (!r) return false;
         if (want >= 4 ? r < 4 : r !== want) return false;
       }
+      if (f.onlyIdeal && (!m.ideal_match || m.ideal_match.tier === "other")) return false;
       if (f.onlyOwner && !tags.is_owner_text) return false;
       if (f.onlyUrgent && !tags.is_urgent) return false;
       if (f.onlyPhoto && !m.image_url) return false;
@@ -2961,6 +3053,7 @@ function renderActiveFeedChips() {
     chips.push({ key: "ptype", label: map[f.ptype] || f.ptype });
   }
   if (f.rooms !== "all") chips.push({ key: "rooms", label: `🚪 ${f.rooms === "4" ? "4+" : f.rooms}${t("roomsShort")}` });
+  if (f.onlyIdeal) chips.push({ key: "onlyIdeal", label: t("sigIdeal") });
   if (f.onlyOwner) chips.push({ key: "onlyOwner", label: t("sigOwner") });
   if (f.onlyUrgent) chips.push({ key: "onlyUrgent", label: t("sigUrgent") });
   if (f.onlyPhoto) chips.push({ key: "onlyPhoto", label: t("sigPhoto") });
@@ -3001,6 +3094,7 @@ window.clearSingleFeedFilter = (key) => {
   } else {
     state.feedFilters[key] = false;
     const idMap = {
+      onlyIdeal: "feedOnlyIdeal",
       onlyOwner: "feedOnlyOwner",
       onlyUrgent: "feedOnlyUrgent",
       onlyPhoto: "feedOnlyPhoto",
@@ -3216,6 +3310,13 @@ function buildCompactRowHtml(m, rankNum) {
   } else if (dup && dup.cluster_size >= 2) {
     dupPill = `<span class="pro-pill pro-pill-dup">👥 ${dup.cluster_size}x${dup.cluster_min_usd ? ` · $${Math.round(dup.cluster_min_usd / 1000)}k` : ""}</span>`;
   }
+  const ideal = m.ideal_match;
+  const idealPill =
+    ideal && ideal.tier === "perfect"
+      ? `<span class="pro-pill pro-pill-ideal">${t("idealPerfectPill")}</span>`
+      : ideal && ideal.tier === "near"
+      ? `<span class="pro-pill trend-stable">${t("idealNearPill")}</span>`
+      : "";
   const neg = m.negotiation;
   const negPill =
     neg && neg.level === "high"
@@ -3243,7 +3344,7 @@ function buildCompactRowHtml(m, rankNum) {
         <div class="compact-top">
           <span class="compact-price">${esc(priceStr)}</span>
           <span class="compact-dist">📍 ${esc(dist)}</span>
-          ${fvPill}${dupPill}${negPill}${pipeBadge}
+          ${idealPill}${fvPill}${dupPill}${negPill}${pipeBadge}
           ${icons.length ? `<span style="font-size:0.72rem">${icons.join(" ")}</span>` : ""}
         </div>
         <div class="compact-specs">${specs.join(" · ") || esc(m.elapsed_time || "—")}${specs.length && m.elapsed_time ? ` · ${esc(m.elapsed_time)}` : ""}</div>
@@ -4169,6 +4270,7 @@ document.querySelectorAll("#feedRoomsPills .filter-pill").forEach((btn) => {
   });
 });
 [
+  ["feedOnlyIdeal", "onlyIdeal"],
   ["feedOnlyOwner", "onlyOwner"],
   ["feedOnlyUrgent", "onlyUrgent"],
   ["feedOnlyPhoto", "onlyPhoto"],
@@ -4188,6 +4290,7 @@ $("btnResetFeedFilters").addEventListener("click", () => {
     maxPrice: null,
     ptype: "all",
     rooms: "all",
+    onlyIdeal: false,
     onlyOwner: false,
     onlyUrgent: false,
     onlyPhoto: false,
@@ -4198,7 +4301,7 @@ $("btnResetFeedFilters").addEventListener("click", () => {
   $("feedSearch").value = "";
   $("feedPriceMin").value = "";
   $("feedPriceMax").value = "";
-  ["feedOnlyOwner", "feedOnlyUrgent", "feedOnlyPhoto", "feedOnlyPriced", "feedHideVip", "feedHideRisks"].forEach(
+  ["feedOnlyIdeal", "feedOnlyOwner", "feedOnlyUrgent", "feedOnlyPhoto", "feedOnlyPriced", "feedHideVip", "feedHideRisks"].forEach(
     (id) => ($(id).checked = false)
   );
   document.querySelectorAll("#feedTypePills .filter-pill").forEach((b) =>
@@ -4276,9 +4379,14 @@ async function saveAllSettings() {
         telegram_enabled: $("setTelegramEnabled").checked,
         telegram_bot_token: $("setTelegramToken").value.trim(),
         telegram_chat_id: $("setTelegramChatId").value.trim(),
-        alert_mode: $("setAlertMode").value || "smart",
+        alert_mode: $("setAlertMode").value || "sniper",
         alert_min_score: Number($("setAlertMinScore").value || 70),
         alert_priority_district: $("setAlertPriorityDistrict").value.trim(),
+        alert_max_per_scan: Number($("setAlertMaxPerScan")?.value || 2),
+        ideal_rooms: $("setIdealRooms")?.value || "3",
+        ideal_min_usd: Number($("setIdealMinUsd")?.value || 45000),
+        ideal_max_usd: Number($("setIdealMaxUsd")?.value || 55000),
+        ideal_areas: $("setIdealAreas")?.value.trim() || "30 mkr,center,mir",
         alert_bundle_multi: $("setAlertBundleMulti").checked,
         alert_skip_vip: $("setAlertSkipVip").checked,
         alert_skip_risks: $("setAlertSkipRisks").checked,
@@ -4713,12 +4821,93 @@ window.loadDistrictInspectorHistory = async function (districtName, daysOverride
   }
 };
 
+function buildListingDecoderHtml(m) {
+  const intel = m.listing_intel;
+  const ideal = m.ideal_match;
+  if (!intel) return "";
+  const lang = state.lang;
+  const labelMap = {
+    bldg_elitka: { en: "✨ Elitka Tower", ru: "✨ Элитка", tm: "✨ Elitka jaý" },
+    bldg_stalinka_high: { en: "🏛️ High Ceilings (Stalinka)", ru: "🏛️ Высокие потолки (Сталинка)", tm: "🏛️ Beýik potolok" },
+    bldg_howdan_layout: { en: "📐 Howdan Roomy Layout", ru: "📐 Гаудан планировка (просторная)", tm: "📐 Howdan planirowka (giň)" },
+    bldg_bulgarian: { en: "🏢 Bulgarian Project", ru: "🏢 Болгарский проект", tm: "🏢 Bolgar proýekti" },
+    bldg_brick: { en: "🧱 Brick Building (Warm/Quiet)", ru: "🧱 Кирпичный дом (тёплый)", tm: "🧱 Kerpiç jaý (ýyly)" },
+    bldg_panel: { en: "🏢 Soviet Panel Building", ru: "🏢 Панельный дом", tm: "🏢 Panel jaý" },
+    layout_separate: { en: "✨ Separate Rooms (Best)", ru: "✨ Комнаты раздельные", tm: "✨ Aýratyn otaglar (gowy)" },
+    layout_walkthrough: { en: "⚠️ Walkthrough Rooms", ru: "⚠️ Смежные комнаты", tm: "⚠️ Geçelgeli otaglar" },
+    floor_middle: {
+      en: `🏢 Middle Floor${intel.floor ? ` (${intel.floor}${intel.total_floors ? `/${intel.total_floors}` : ""})` : ""}`,
+      ru: `🏢 Средний этаж${intel.floor ? ` (${intel.floor}${intel.total_floors ? `/${intel.total_floors}` : ""})` : ""}`,
+      tm: `🏢 Orta gat${intel.floor ? ` (${intel.floor}${intel.total_floors ? `/${intel.total_floors}` : ""})` : ""}`,
+    },
+    floor_top: {
+      en: `⚠️ Top Floor${intel.floor ? ` (${intel.floor}/${intel.total_floors || intel.floor})` : ""} — Check roof/heat`,
+      ru: `⚠️ Последний этаж${intel.floor ? ` (${intel.floor}/${intel.total_floors || intel.floor})` : ""} — проверьте крышу`,
+      tm: `⚠️ Iň ýokarky gat${intel.floor ? ` (${intel.floor}/${intel.total_floors || intel.floor})` : ""} — üçek/yssy barlaň`,
+    },
+    floor_first: {
+      en: "⚠️ 1st Floor — Check dampness/pipes",
+      ru: "⚠️ 1-й этаж — проверьте подвал/сырость",
+      tm: "⚠️ 1-nji gat — çyglylygy/turbalary barlaň",
+    },
+    floor_first_perks: {
+      en: "🌿 1st Floor + Yard / Basement",
+      ru: "🌿 1-й этаж + подвал / двор",
+      tm: "🌿 1-nji gat + padwal / howly",
+    },
+    furnished: { en: "🛋️ Furniture & Tech Stay (~+$3k)", ru: "🛋️ Мебель и техника остаются (~+$3k)", tm: "🛋️ Mebel we tehnika galýar (~+$3k)" },
+    clean_propiska: { en: "✅ Clean Propiska (0 registered)", ru: "✅ Прописка пустая (чистая)", tm: "✅ Propiska boş (arassa)" },
+    negotiable: { en: "🤝 Seller Open to Bargaining", ru: "🤝 Торг / скидка уместны", tm: "🤝 Oňuşyk / skidka bar" },
+    corner_unit: { en: "⚠️ Corner Flat (Check insulation)", ru: "⚠️ Угловая (проверьте стены)", tm: "⚠️ Burçdaky kwartira" },
+  };
+  const pillFor = (code, isWarn) => {
+    if (code.startsWith("converted_")) {
+      const pts = code.split("_");
+      const txt =
+        lang === "ru"
+          ? `⚠️ Переделана ${pts[1]}→${pts[3]} (не полная ${pts[3]}к!)`
+          : lang === "tm"
+          ? `⚠️ ${pts[1]} otagdan ${pts[3]} edilen (asyl ${pts[3]}ot däl!)`
+          : `⚠️ Converted ${pts[1]}→${pts[3]} (Not true ${pts[3]}r!)`;
+      return `<span class="pro-pill pro-pill-warn">${esc(txt)}</span>`;
+    }
+    const entry = labelMap[code];
+    if (!entry) return "";
+    return `<span class="pro-pill ${isWarn ? "pro-pill-warn" : "pro-pill-good"}">${esc(entry[lang] || entry.en)}</span>`;
+  };
+  const pills = [
+    ...(intel.signals_good || []).map((c) => pillFor(c, false)),
+    ...(intel.signals_warn || []).map((c) => pillFor(c, true)),
+  ].filter(Boolean);
+  if (!pills.length && (!ideal || ideal.tier === "other")) return "";
+
+  const fitTag =
+    ideal && ideal.tier === "perfect"
+      ? `<span class="pro-pill pro-pill-ideal">${t("idealPerfectPill")} (${ideal.fit_score}%)</span>`
+      : ideal && ideal.tier === "near"
+      ? `<span class="pro-pill trend-stable">${t("idealNearPill")} (${ideal.fit_score}%)</span>`
+      : "";
+
+  return `
+    <div class="decoder-box">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap">
+        <span class="pro-mini-label" style="margin:0">${t("decoderTitle")}</span>
+        ${fitTag}
+      </div>
+      ${pills.length ? `<div class="decoder-pills">${pills.join("")}</div>` : ""}
+    </div>`;
+}
+
 function buildProExpandHtml(m, isSaved) {
   const parts = [];
   const fv = m.fair_value;
   const neg = m.negotiation;
   const ec = m.economics;
   const dup = m.duplicate_cluster;
+
+  // 0. 🧠 Zero-Cost Smart Listing Decoder (plain-language translation of TmCars slang & layout)
+  const decoderHtml = buildListingDecoderHtml(m);
+  if (decoderHtml) parts.push(decoderHtml);
 
   // 1. Fair Value AVM + Negotiation Power + Turnkey ROI Mini-Grid
   const cards = [];
@@ -5214,15 +5403,34 @@ function buildAiListingSectionHtml(m) {
     const claimBadge = ph.matches_seller_claim
       ? `<span class="pro-pill pro-pill-good">✓ Matches Claim</span>`
       : `<span class="pro-pill pro-pill-warn">⚠ Differs from Claim</span>`;
+    const authMap = {
+      real_photo: { cls: "pro-pill-good", lbl: t("photoAuthReal") },
+      wide_angle_exaggerated: { cls: "pro-pill-neg", lbl: t("photoAuthWide") },
+      render_or_stock: { cls: "pro-pill-warn", lbl: t("photoAuthRender") },
+      exterior_or_collage: { cls: "trend-stable", lbl: t("photoAuthExt") },
+    };
+    const authInfo = authMap[ph.photo_authenticity];
+    const authBadge = authInfo ? `<span class="pro-pill ${authInfo.cls}">${authInfo.lbl}</span>` : "";
+    const incList = (ph.included_items_seen || []).filter(Boolean);
+    const greens = (ph.green_flags || []).filter(Boolean);
+    const reds = (ph.red_flags || []).filter(Boolean);
+    const qs = (ph.questions_to_ask || []).filter(Boolean);
     panels.push(`
       <div class="ai-result-box">
-        <div class="ai-result-head">
+        <div class="ai-result-head" style="flex-wrap:wrap;gap:5px">
           <strong>📸 ${esc((ph.renovation_grade || "").replace("_", " ").toUpperCase())}</strong>
-          ${claimBadge}
+          <div style="display:flex;gap:5px;flex-wrap:wrap">${claimBadge}${authBadge}</div>
         </div>
-        <div style="margin-bottom:4px">${esc(ph.summary || "")}</div>
-        <div class="small" style="margin-bottom:4px">🛠️ Est. Repair: <strong>$${fmtNum(ph.estimated_repair_usd || 0)}</strong></div>
-        ${(ph.visual_clues || []).length ? `<ul class="ai-list">${ph.visual_clues.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}
+        ${ph.summary ? `<div class="photo-forensic-summary"><strong>${t("photoWhatMeans")}</strong> ${esc(ph.summary)}</div>` : ""}
+        <div class="small" style="margin-bottom:5px">
+          🛠️ Est. Repair: <strong>$${fmtNum(ph.estimated_repair_usd || 0)}</strong>
+          ${ph.building_and_light_clues ? ` · 🪟 ${esc(ph.building_and_light_clues)}` : ""}
+        </div>
+        ${incList.length ? `<div class="small" style="margin-bottom:5px"><strong>${t("photoIncludedLbl")}:</strong> ${incList.map((x) => `<span class="pro-pill trend-stable">${esc(x)}</span>`).join(" ")}</div>` : ""}
+        ${greens.length ? `<div class="small" style="color:#34d399;font-weight:700">${t("photoGreenLbl")}</div><ul class="ai-list">${greens.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}
+        ${reds.length ? `<div class="small" style="color:#fb7185;font-weight:700">${t("photoRedLbl")}</div><ul class="ai-list">${reds.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}
+        ${!greens.length && !reds.length && (ph.visual_clues || []).length ? `<ul class="ai-list">${ph.visual_clues.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}
+        ${qs.length ? `<div class="small" style="color:#38bdf8;font-weight:700">${t("photoAskLbl")}</div><ul class="ai-list">${qs.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}
       </div>`);
   }
 

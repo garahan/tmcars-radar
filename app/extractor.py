@@ -16,17 +16,17 @@ _DISTRICT_PATTERNS: list[tuple[str, re.Pattern]] = [
     ("Mir 6 (Parahat 6)", re.compile(r"\b(?:mir|мир|parahat|парахат)\s*[-]?\s*6\b", re.I)),
     ("Mir 7 (Parahat 7)", re.compile(r"\b(?:mir|мир|parahat|парахат)\s*[-]?\s*7\b", re.I)),
     ("Mir 8 (Parahat 8)", re.compile(r"\b(?:mir|мир|parahat|парахат)\s*[-]?\s*8\b", re.I)),
-    ("30 mkr", re.compile(r"\b30\s*[-]?\s*(?:njy\s*|й\s*)?(?:mkr|мкр|мкл|mikr|микр)", re.I)),
-    ("11 mkr", re.compile(r"\b11\s*[-]?\s*(?:njy\s*|й\s*)?(?:mkr|мкр|mikr|микр)", re.I)),
-    ("10 mkr", re.compile(r"\b10\s*[-]?\s*(?:njy\s*|й\s*)?(?:mkr|мкр|mikr|микр)", re.I)),
-    ("9 mkr", re.compile(r"\b9\s*[-]?\s*(?:njy\s*|й\s*)?(?:mkr|мкр|mikr|микр)", re.I)),
-    ("8 mkr", re.compile(r"\b8\s*[-]?\s*(?:njy\s*|й\s*)?(?:mkr|мкр|mikr|микр)", re.I)),
-    ("6 mkr", re.compile(r"\b6\s*[-]?\s*(?:njy\s*|й\s*)?(?:mkr|мкр|mikr|микр)", re.I)),
-    ("5 mkr", re.compile(r"\b5\s*[-]?\s*(?:njy\s*|й\s*)?(?:mkr|мкр|mikr|микр)", re.I)),
-    ("4 mkr", re.compile(r"\b4\s*[-]?\s*(?:njy\s*|й\s*)?(?:mkr|мкр|mikr|микр)", re.I)),
-    ("3 mkr", re.compile(r"\b3\s*[-]?\s*(?:njy\s*|й\s*)?(?:mkr|мкр|mikr|микр)", re.I)),
-    ("2 mkr", re.compile(r"\b2\s*[-]?\s*(?:njy\s*|й\s*)?(?:mkr|мкр|mikr|микр)", re.I)),
-    ("1 mkr", re.compile(r"\b1\s*[-]?\s*(?:njy\s*|й\s*)?(?:mkr|мкр|mikr|микр)", re.I)),
+    ("30 mkr", re.compile(r"\b30\s*[-]?\s*(?:njy\s*|й\s*)?(?:mkr|мкр|мкл|mikr|микр|mik\b|мик\b)", re.I)),
+    ("11 mkr", re.compile(r"\b11\s*[-]?\s*(?:njy\s*|й\s*)?(?:mkr|мкр|mikr|микр|mik\b|мик\b)", re.I)),
+    ("10 mkr", re.compile(r"\b10\s*[-]?\s*(?:njy\s*|й\s*)?(?:mkr|мкр|mikr|микр|mik\b|мик\b)", re.I)),
+    ("9 mkr", re.compile(r"\b9\s*[-]?\s*(?:njy\s*|й\s*)?(?:mkr|мкр|mikr|микр|mik\b|мик\b)", re.I)),
+    ("8 mkr", re.compile(r"\b8\s*[-]?\s*(?:njy\s*|й\s*)?(?:mkr|мкр|mikr|микр|mik\b|мик\b)", re.I)),
+    ("6 mkr", re.compile(r"\b6\s*[-]?\s*(?:njy\s*|й\s*)?(?:mkr|мкр|mikr|микр|mik\b|мик\b)", re.I)),
+    ("5 mkr", re.compile(r"\b5\s*[-]?\s*(?:njy\s*|й\s*)?(?:mkr|мкр|mikr|микр|mik\b|мик\b)", re.I)),
+    ("4 mkr", re.compile(r"\b4\s*[-]?\s*(?:njy\s*|й\s*)?(?:mkr|мкр|mikr|микр|mik\b|мик\b)", re.I)),
+    ("3 mkr", re.compile(r"\b3\s*[-]?\s*(?:njy\s*|й\s*)?(?:mkr|мкр|mikr|микр|mik\b|мик\b)", re.I)),
+    ("2 mkr", re.compile(r"\b2\s*[-]?\s*(?:njy\s*|й\s*)?(?:mkr|мкр|mikr|микр|mik\b|мик\b)", re.I)),
+    ("1 mkr", re.compile(r"\b1\s*[-]?\s*(?:njy\s*|й\s*)?(?:mkr|мкр|mikr|микр|mik\b|мик\b)", re.I)),
     ("16-nji tapgyr", re.compile(r"\b16\s*[-]?\s*(?:nji\s*tapgyr|tapgyr|й?\s*этап|etap)\b", re.I)),
     ("15-nji tapgyr", re.compile(r"\b15\s*[-]?\s*(?:nji\s*tapgyr|tapgyr|й?\s*этап|etap)\b", re.I)),
     ("14-nji tapgyr", re.compile(r"\b14\s*[-]?\s*(?:nji\s*tapgyr|tapgyr|й?\s*этап|etap)|sowhoz|совхоз", re.I)),
@@ -224,9 +224,9 @@ _SOTOK_RE = re.compile(
     re.IGNORECASE,
 )
 
-# Matches room count ("1kom", "2 комн", "3--KOMNAT", "4_KOMNAT", "3+1 комнаты", "5 ком", "2 otag")
+# Matches room count ("1kom", "2 комн", "3--KOMNAT", "2komnt", "1 komnot", "3+1 комнаты", "2 otag")
 _ROOMS_RE = re.compile(
-    r"(?<!\d)([1-9])(?:\s*\+\s*1)?[\s\-_]*(?:kom(?:nat|lut|n)?|ком(?:н(?:ат[а-я]*)?)?|otag(?:ly)?)\b",
+    r"(?<!\d)([1-9])(?:\s*\+\s*1)?[\s\-_]*(?:kom(?:n[aou]?t|nat|lut|n)?|ком(?:н(?:ат[а-я]*)?)?|otag(?:ly)?)\b",
     re.IGNORECASE,
 )
 
@@ -256,15 +256,15 @@ _DACHA_RE = re.compile(r"\b(?:da[çc]a|дача|дачн)\b", re.IGNORECASE)
 _ELITKA_RE = re.compile(r"\b(?:elitk[aä]|элитк[аи]|элитн[а-я]*|polu[\s\-]?elitk|полуэлитк)", re.IGNORECASE)
 _LAND_RE = re.compile(r"\b(?:mellek|ekin\s*yer|бош\s*меллек|bo[şs]\s*mellek|участок|gektar|гектар)\b", re.IGNORECASE)
 _OWNER_TEXT_RE = re.compile(
-    r"(?:e[ýyÿ]esinden|e[ýyÿ]esi\s*[öo]z[üu]m|от\s*хозяин|хозяин\s*сам|собственник|rieltor\s*d[äa]l|риелтор\s*дал|без\s*посредник|rieltorlar\s*bimaza|риелторам\s*не)",
+    r"(?:e[ýyÿ]esinden|e[ýyÿ]esi\s*[öo]z[üu]m|от\s*хозяин|хозяин\s*сам|собственник|rieltor\s*d[äa]l|риелтор\s*дал|без\s*посредник|без\s*маклер|rieltor(?:lar)?\s*bimaza|риелторам\s*(?:просьба\s*)?не)",
     re.IGNORECASE,
 )
 _URGENT_RE = re.compile(r"(?:gys+agly|срочно|очень\s*срочно|gyssag)", re.IGNORECASE)
-_IPOTEKA_RE = re.compile(r"(?:ip[oa]tek|ипотек|bergi\b|\+\s*bergi|в\s*кредит|kredit)", re.IGNORECASE)
-_KAROBKA_RE = re.compile(r"(?:karo[bp]k|коробк|remontsyz|без\s*ремонт|чернов[а-я]*\s*отделк|недостроен)", re.IGNORECASE)
-_DEMOLITION_RE = re.compile(r"(?:под\s*снос|d[öo]w[üu]lmeli|dowulmeli|снос\b)", re.IGNORECASE)
+_IPOTEKA_RE = re.compile(r"(?:ip[oa]tek|ипотек|bergi(?:si|sini)?\b|\+\s*bergi|atdan\s*ada|в\s*кредит|kredit)", re.IGNORECASE)
+_KAROBKA_RE = re.compile(r"(?:karo[bp]k|коробк|remontsyz|remont\s*gerek|без\s*ремонт|требует\s*ремонт|ремонт\s*нужен|чернов[а-я]*\s*отделк|недостроен)", re.IGNORECASE)
+_DEMOLITION_RE = re.compile(r"(?:под\s*снос|d[öo]w[üu]lmeli|dowulmeli|s[öo]k[üu]l[ýy]|снос\b)", re.IGNORECASE)
 _DOCS_READY_RE = re.compile(
-    r"(?:d[oa]k(?:ument|ment|umend)?\s*(?:ta[ýyÿ][ýyÿ]?[anr]|tayyn|tayyar|gotov|ба|bar)|документ[а-я]*\s*готов|pr[oa]pisk[aä]?\s*(?:bo[şs]|пуст)|прописк[ае]\s*пуст)",
+    r"(?:d[oa]k(?:ument|ment|umend)?(?:ler)?\s*(?:satlyga\s*)?(?:ta[ýyÿ][ýyÿ]?[anr]|tayyn|tayyar|gotov|ба|bar)|документ[а-я]*\s*готов|pr[oa]pis[kg][aä]?\s*(?:bo[şs]|пуст)|прописк[ае]\s*пуст|propiskada\s*adam\s*yok)",
     re.IGNORECASE,
 )
 
@@ -479,24 +479,220 @@ _REPAIR_USD_PER_M2: Dict[str, int] = {
 }
 
 
-def extract_floor(title: str = "", description: str = "") -> Optional[int]:
-    """Extract apartment floor number (1..25) from title/description."""
+def extract_floor_pair(title: str = "", description: str = "") -> tuple[Optional[int], Optional[int]]:
+    """
+    Extract `(floor, total_floors)` handling BOTH standard `3/4` AND Ashgabat's
+    very common reversed `4/1 etaz` / `9/2 etaj` / `12/1 etaz` notation!
+    """
     text = f"{title or ''} {description or ''}"
-    for pat in _FLOOR_PATTERNS:
+    # 1. Explicit slash notation with floor cue or clean building ratio (avoiding "Mir 7/1"!)
+    slash_re = re.compile(
+        r"(?<!mir\s)(?<!мир\s)(?<!parahat\s)(?<!парахат\s)(?<!\d)(\d{1,2})\s*/\s*(\d{1,2})(?:\s*(?:-?(?:nji|нжи)?\s*)?(?:etaj|etaž|etaz|et\b|эт(?:аж)?|gat))?",
+        re.IGNORECASE,
+    )
+    for m in slash_re.finditer(text):
+        # Ignore district sub-numbers immediately preceded by Mir/Parahat (like "Mir 7/3" or "Parahat 7/1")
+        prefix = text[max(0, m.start() - 12) : m.start()].lower()
+        if re.search(r"(?:mir|мир|parahat|парахат)\s*[-]?\s*$", prefix):
+            continue
+        try:
+            a, b = int(m.group(1)), int(m.group(2))
+            if not (1 <= a <= 25 and 1 <= b <= 25):
+                continue
+            # If right-hand side is larger (e.g. 3/4, 2/9) -> floor=3, total=4
+            # If left-hand side is larger (e.g. 4/1, 9/2, 12/1) -> Ashgabat total/floor -> floor=b, total=a!
+            if a <= b:
+                return a, b
+            return b, a
+        except ValueError:
+            continue
+
+    # 2. Single floor mention ("3 etaj", "2-nji etaz", "4 этаж")
+    for pat in _FLOOR_PATTERNS[1:]:
         m = pat.search(text)
         if m:
             try:
                 fl = int(m.group(1))
                 if 1 <= fl <= 25:
-                    # Reject date-like tokens like "12/2026"
-                    if m.lastindex and m.lastindex >= 2:
-                        total = int(m.group(2))
-                        if total < fl or total > 25:
-                            continue
-                    return fl
+                    return fl, None
             except ValueError:
                 continue
-    return None
+    return None, None
+
+
+def extract_floor(title: str = "", description: str = "") -> Optional[int]:
+    """Extract apartment floor number (1..25) from title/description."""
+    fl, _ = extract_floor_pair(title, description)
+    return fl
+
+
+# Deep Ashgabat Real Estate Listing Slang & Hidden Meaning Decoder Patterns
+_CONVERTED_ROOMS_RE = re.compile(
+    r"(?<!\d)([1-4])\s*(?:kom(?:nat|n)?|ком(?:н)?|otag)?\s*(?:[\-→>]|в|edilen|edilip)\s*([2-5])\s*(?:edilen|edilip|kom|ком)?\b",
+    re.IGNORECASE,
+)
+_CONVERTED_TM_RE = re.compile(r"(?<!\d)([1-4])\s*(?:kom(?:nat|n)?|otag)\s+([2-5])\s*edilen", re.IGNORECASE)
+_SEPARATE_ROOMS_RE = re.compile(r"(?:razdeln|раздельн|a[ýy]ratyn\s*otag)", re.IGNORECASE)
+_WALKTHROUGH_RE = re.compile(r"(?:sme[žz]n|смежн|проходн)", re.IGNORECASE)
+_HIGH_CEILING_RE = re.compile(r"(?:be[ýy]ik\s*p[oa]t[oa]lok|высок[а-я]*\s*потолк|stalink|сталинк)", re.IGNORECASE)
+_HOWDAN_LAYOUT_RE = re.compile(r"(?:(?:гаудан|гоуда[н]?|howdan|gowdan)\s*план|howdan\s*pro[ýy]ekt)", re.IGNORECASE)
+_BULGARIAN_RE = re.compile(r"(?:болгарск|bolgar)", re.IGNORECASE)
+_PANEL_RE = re.compile(r"(?:panelk|панельк|панельн|крупнопанельн)", re.IGNORECASE)
+_BRICK_RE = re.compile(r"(?:kirpi[çc]|кирпич)", re.IGNORECASE)
+_FURNISHED_RE = re.compile(
+    r"(?:go[şs](?:lary|y)\s*(?:gal[ýy]a|bn|bilen)|meb[ei]l\s*(?:we\s*|[\+\&,]?\s*)?tehnika|вс[ёе]\s*оста[ёе]т|с\s*мебель|мебель\s*(?:и\s*)?техник|встроенн[а-я]*\s*мебель)",
+    re.IGNORECASE,
+)
+_EMPTY_RE = re.compile(r"(?:hi[çc]\s*zat\s*galanok|пуст[а-я]*\s*квартир|без\s*мебел)", re.IGNORECASE)
+_PROPISKA_CLEAN_RE = re.compile(r"(?:pr[oa]pis[kg][aä]?\s*(?:bo[şs]|пуст)|прописк[ае]\s*пуст|propiskada\s*adam\s*yok)", re.IGNORECASE)
+_NEGOTIABLE_RE = re.compile(r"(?:o[ňn]u[şs]yk|ylala[şs]yk|skidka|торг|уместен|скидк)", re.IGNORECASE)
+_FIRM_PRICE_RE = re.compile(r"(?:so[ňn]ky\s*baha|окончательн|без\s*торга)", re.IGNORECASE)
+_BASEMENT_RE = re.compile(r"(?:padwal|подвал)", re.IGNORECASE)
+_YARD_PERK_RE = re.compile(r"(?:ogorod|огород|uly\s*howly|своя\s*зел[ёе]ная|howlysy)", re.IGNORECASE)
+_DUAL_ENTRY_RE = re.compile(r"(?:2\s*girelge|iki\s*w[iy]h[oi][dt]|два\s*выход)", re.IGNORECASE)
+_CORNER_UNIT_RE = re.compile(r"(?:uglowo[ýy]|углов(?:ая|ой)|торцев)", re.IGNORECASE)
+
+
+def decode_listing_intel(
+    title: str = "",
+    description: str = "",
+    *,
+    floor: Optional[int] = None,
+    total_floors: Optional[int] = None,
+    rooms: Optional[int] = None,
+    area_m2: Optional[float] = None,
+    property_type: str = "flat",
+) -> Dict[str, Any]:
+    """
+    Decode Ashgabat TmCars listing text, slang & hidden real estate clues into
+    structured buyer intelligence (layout, converted rooms, floor risk, furnishing,
+    legal cleanliness, negotiability) with zero AI cost.
+    """
+    text = f"{title or ''} {description or ''}"
+    if floor is None and total_floors is None:
+        floor, total_floors = extract_floor_pair(title, description)
+
+    # 1. Building Class
+    if property_type in ("house", "dacha"):
+        b_class = "house"
+    elif _ELITKA_RE.search(text):
+        b_class = "elitka"
+    elif _HIGH_CEILING_RE.search(text):
+        b_class = "stalinka_high"
+    elif _HOWDAN_LAYOUT_RE.search(text):
+        b_class = "howdan_layout"
+    elif _BULGARIAN_RE.search(text):
+        b_class = "bulgarian"
+    elif _BRICK_RE.search(text):
+        b_class = "brick"
+    elif _PANEL_RE.search(text):
+        b_class = "panel"
+    else:
+        b_class = "unknown"
+
+    # 2. Converted Rooms ("2 kom 3 edilen", "1 kom 2 edilen", "2 в 3")
+    conv_from: Optional[int] = None
+    conv_to: Optional[int] = None
+    m_conv = _CONVERTED_TM_RE.search(text) or _CONVERTED_ROOMS_RE.search(text)
+    if m_conv:
+        try:
+            a, b = int(m_conv.group(1)), int(m_conv.group(2))
+            if 1 <= a < b <= 5 and (b - a) == 1:
+                conv_from, conv_to = a, b
+        except ValueError:
+            pass
+
+    # 3. Room Layout (separate vs walkthrough)
+    if _SEPARATE_ROOMS_RE.search(text):
+        room_layout = "separate"
+    elif _WALKTHROUGH_RE.search(text):
+        room_layout = "walkthrough"
+    else:
+        room_layout = "unknown"
+
+    # 4. Floor Quality Signal
+    floor_signal = "unknown"
+    if floor is not None:
+        if floor == 1:
+            floor_signal = "first_floor"
+        elif total_floors is not None and floor >= total_floors and total_floors >= 2:
+            floor_signal = "top_floor_risk"
+        elif floor >= 2:
+            floor_signal = "middle_best"
+
+    # 5. Furnishing & Appliances
+    if _EMPTY_RE.search(text):
+        furnishing = "empty"
+    elif _FURNISHED_RE.search(text):
+        furnishing = "full_included"
+    else:
+        furnishing = "unknown"
+
+    clean_propiska = bool(_PROPISKA_CLEAN_RE.search(text))
+    is_corner = bool(_CORNER_UNIT_RE.search(text))
+
+    if _FIRM_PRICE_RE.search(text) and not _NEGOTIABLE_RE.search(text):
+        negotiability = "firm"
+    elif _NEGOTIABLE_RE.search(text):
+        negotiability = "negotiable"
+    else:
+        negotiability = "unknown"
+
+    first_floor_perks: list[str] = []
+    if _BASEMENT_RE.search(text):
+        first_floor_perks.append("basement")
+    if _YARD_PERK_RE.search(text):
+        first_floor_perks.append("yard")
+    if _DUAL_ENTRY_RE.search(text):
+        first_floor_perks.append("dual_entrance")
+
+    signals_good: list[str] = []
+    signals_warn: list[str] = []
+
+    if b_class in ("stalinka_high", "howdan_layout", "bulgarian", "brick", "elitka"):
+        signals_good.append(f"bldg_{b_class}")
+    elif b_class == "panel":
+        signals_warn.append("bldg_panel")
+    if room_layout == "separate":
+        signals_good.append("layout_separate")
+    elif room_layout == "walkthrough":
+        signals_warn.append("layout_walkthrough")
+    if floor_signal == "middle_best":
+        signals_good.append("floor_middle")
+    elif floor_signal == "top_floor_risk":
+        signals_warn.append("floor_top")
+    elif floor_signal == "first_floor":
+        if first_floor_perks:
+            signals_good.append("floor_first_perks")
+        else:
+            signals_warn.append("floor_first")
+    if furnishing == "full_included":
+        signals_good.append("furnished")
+    if clean_propiska:
+        signals_good.append("clean_propiska")
+    if negotiability == "negotiable":
+        signals_good.append("negotiable")
+    if conv_from and conv_to:
+        signals_warn.append(f"converted_{conv_from}_to_{conv_to}")
+    if is_corner:
+        signals_warn.append("corner_unit")
+
+    return {
+        "building_class": b_class,
+        "converted_from_rooms": conv_from,
+        "converted_to_rooms": conv_to,
+        "room_layout": room_layout,
+        "floor": floor,
+        "total_floors": total_floors,
+        "floor_signal": floor_signal,
+        "furnishing": furnishing,
+        "clean_propiska": clean_propiska,
+        "negotiability": negotiability,
+        "is_corner": is_corner,
+        "first_floor_perks": first_floor_perks,
+        "signals_good": signals_good[:6],
+        "signals_warn": signals_warn[:5],
+    }
 
 
 def extract_renovation_tier(title: str = "", description: str = "") -> str:

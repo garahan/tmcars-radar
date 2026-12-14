@@ -215,33 +215,65 @@ class TelegramNotifier:
         score_str = f" • ⚡ <b>{score} ({grade})</b>" if score else ""
 
         tags = item.get("tags") or {}
+        intel = item.get("listing_intel") or {}
+        ideal = item.get("ideal_match") or {}
+        fv = item.get("fair_value") or {}
+        neg = item.get("negotiation") or {}
+
         sig_parts = []
-        if tags.get("is_owner_text"):
-            sig_parts.append("👤 Owner")
-        if tags.get("is_urgent"):
-            sig_parts.append("🔥 Urgent")
-        if tags.get("is_docs_ready"):
-            sig_parts.append("📄 Docs")
         if item.get("rooms"):
             sig_parts.append(f"🚪 {item['rooms']}r")
+        if intel.get("floor"):
+            fl_s = f"{intel['floor']}/{intel['total_floors']}" if intel.get("total_floors") else f"{intel['floor']}"
+            fl_icon = "⚠️" if intel.get("floor_signal") == "top_floor_risk" else "🏢"
+            sig_parts.append(f"{fl_icon} Fl {fl_s}")
+        if tags.get("is_owner_text"):
+            sig_parts.append("👤 Owner")
+        if intel.get("clean_propiska"):
+            sig_parts.append("✅ Clean Propiska")
+        elif tags.get("is_docs_ready"):
+            sig_parts.append("📄 Docs Ready")
+        if intel.get("furnishing") == "full_included":
+            sig_parts.append("🛋️ Furnished")
+        if intel.get("room_layout") == "separate":
+            sig_parts.append("✨ Separate rooms")
+        elif intel.get("room_layout") == "walkthrough":
+            sig_parts.append("⚠️ Walkthrough")
+        if intel.get("converted_from_rooms") and intel.get("converted_to_rooms"):
+            sig_parts.append(f"⚠️ Converted {intel['converted_from_rooms']}→{intel['converted_to_rooms']}")
+        if tags.get("is_urgent"):
+            sig_parts.append("🔥 Urgent")
         if item.get("land_sotok"):
             sig_parts.append(f"🌿 {item['land_sotok']} sot")
 
         loc = item.get("district") or item.get("city_name") or "Turkmenistan"
+        header_tag = (
+            "🎯 <b>PERFECT MATCH</b>"
+            if ideal.get("tier") == "perfect"
+            else "🏠 <b>NEW DEAL</b>"
+        )
         lines = [
-            f"🏠 <b>NEW DEAL</b> • <i>{_esc(radar_name)}</i>{score_str}{vip_tag}",
+            f"{header_tag} • <i>{_esc(radar_name)}</i>{score_str}{vip_tag}",
             "",
             f"<b>{_esc(item.get('title'))}</b>",
             price_line,
             f"📍 {_esc(loc)}  •  🕒 {_esc(item.get('elapsed_time') or 'just now')}",
         ]
         if sig_parts:
-            lines.append(" · ".join(sig_parts))
-        if deal_badge:
+            lines.append(" · ".join(sig_parts[:6]))
+        if fv and fv.get("fair_usd"):
+            diff = fv.get("diff_pct", 0)
+            sign = "+" if diff > 0 else ""
+            lines.append(f"💎 Fair Value: <b>${_fmt_num(fv['fair_usd'])}</b> ({sign}{diff:.1f}%)")
+        elif deal_badge:
             lines.append(deal_badge)
+        if neg and neg.get("target_offer_low_usd") and neg.get("target_offer_high_usd"):
+            lines.append(
+                f"🤝 Suggested offer: <b>${_fmt_num(neg['target_offer_low_usd'])}–${_fmt_num(neg['target_offer_high_usd'])}</b>"
+            )
         desc = (item.get("description") or "").strip()
         if desc:
-            snippet = desc[:220] + ("…" if len(desc) > 220 else "")
+            snippet = desc[:200] + ("…" if len(desc) > 200 else "")
             lines.append("")
             lines.append(f"<i>{_esc(snippet)}</i>")
 
@@ -301,7 +333,7 @@ class TelegramNotifier:
         return await self.send_text(
             "\n".join(lines),
             button_url=PUBLIC_APP_URL or None,
-            button_text="📱 Open Full List" if PUBLIC_APP_URL else None,
+            button_text="📱 Open Full List",
         )
 
     async def send_price_drop_alert(

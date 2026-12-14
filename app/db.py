@@ -34,9 +34,11 @@ from app.config import (
 )
 from app.extractor import (
     compute_negotiation_power,
+    decode_listing_intel,
     estimate_all_in_and_yield,
     extract_district,
     extract_floor,
+    extract_floor_pair,
     extract_land_sotok,
     extract_listing_tags,
     extract_renovation_tier,
@@ -86,12 +88,17 @@ DEFAULT_SETTINGS: Dict[str, str] = {
     "telegram_bot_token": ENV_TELEGRAM_BOT_TOKEN,
     "telegram_chat_id": ENV_TELEGRAM_CHAT_ID,
     "telegram_enabled": "true" if (ENV_TELEGRAM_BOT_TOKEN and ENV_TELEGRAM_CHAT_ID) else "false",
-    "alert_mode": "smart",          # smart | deals | all
+    "alert_mode": "smart",          # sniper | smart | deals | all
     "alert_min_score": "70",        # minimum Opportunity Score (10..99) in smart mode
     "alert_skip_vip": "true",       # skip VIP/agency ads from Telegram buzzes
     "alert_skip_risks": "true",     # skip ipoteka & pod snos demolition ads from Telegram buzzes
     "alert_priority_district": "30 mkr",
     "alert_bundle_multi": "true",   # bundle 2+ worthy matches in a scan into 1 Telegram message
+    "alert_max_per_scan": "2",      # hard anti-spam cap per radar scan
+    "ideal_rooms": "3",             # target room count (e.g. "3", "2,3", or "any")
+    "ideal_min_usd": "45000",       # ideal budget floor (USD)
+    "ideal_max_usd": "55000",       # ideal budget ceiling (USD)
+    "ideal_areas": "30 mkr,center,mir",  # target areas/zones (comma-separated)
     "dnd_enabled": "true",
     "dnd_start": "23:00",
     "dnd_end": "08:00",
@@ -1023,6 +1030,41 @@ class Database:
             )
             return row is not None
 
+    def was_photo_ever_notified(
+        self,
+        image_hash: Optional[str],
+        current_usd: Optional[int] = None,
+    ) -> bool:
+        """
+        Anti-spam Same-Photo Telegram Dedup: returns True if a visually identical photo
+        (Hamming distance <= 6) was ALREADY sent to Telegram at the same or cheaper price.
+        Allows an alert through ONLY if the new re-post is >= $2,000 cheaper!
+        """
+        if not image_hash:
+            return False
+        with self.connect(write=False) as conn:
+            rows = self._fetchall(
+                conn,
+                """
+                SELECT DISTINCT l.id, l.image_hash, l.effective_price
+                FROM radar_matches rm
+                JOIN listings l ON l.id = rm.listing_id
+                WHERE rm.notified_at IS NOT NULL
+                  AND l.image_hash IS NOT NULL
+                  AND TRIM(l.image_hash) != ''
+                LIMIT 400
+                """,
+            )
+        for r in rows:
+            dist = dhash_hamming_distance(image_hash, r.get("image_hash"))
+            if dist is not None and dist <= 6:
+                prev_p = r.get("effective_price")
+                # If the new posting is dramatically cheaper ($2,000+ less), DO alert the buyer!
+                if current_usd and prev_p and int(prev_p) >= 5_000 and int(current_usd) <= int(prev_p) - 2_000:
+                    continue
+                return True
+        return False
+
     def mark_radar_scan_result(
         self,
         radar_id: int,
@@ -1193,6 +1235,167 @@ class Database:
             "reasons": reasons[:4],
         }
 
+    @staticmethod
+    def evaluate_ideal_match(item: Dict[str, Any], settings: Dict[str, str]) -> Dict[str, Any]:
+        """
+        Evaluate how closely a listing matches the buyer's personal Ideal Target Profile
+        (default: 3 rooms · $45,000–$55,000 · Center / 30 mkr / Mir 1–8).
+        Returns `{tier: 'perfect' | 'near' | 'other', fit_score: 0..100, area_match: bool,
+                  rooms_match: bool, budget_match: bool, reasons: [...], blockers: [...]}`.
+        """
+        raw_rooms = str(settings.get("ideal_rooms") or "3").strip().lower()
+        target_rooms: set[int] = set()
+        if raw_rooms and raw_rooms != "any":
+            for tok in raw_rooms.replace(";", ",").split(","):
+                tok = tok.strip().replace("+", "")
+                if tok.isdigit():
+                    target_rooms.add(int(tok))
+
+        try:
+            min_usd = int(float(settings.get("ideal_min_usd") or 45000))
+        except ValueError:
+            min_usd = 45000
+        try:
+            max_usd = int(float(settings.get("ideal_max_usd") or 55000))
+        except ValueError:
+            max_usd = 55000
+
+        raw_areas = str(settings.get("ideal_areas") or "30 mkr,center,mir").strip().lower()
+        area_tokens = [x.strip() for x in raw_areas.split(",") if x.strip()]
+
+        dist = str(item.get("district") or "").strip().lower()
+        zone = str(item.get("zone") or "").strip().lower()
+        rooms = item.get("rooms")
+        usd = (item.get("normalized_price") or {}).get("usd")
+        tags = item.get("tags") or {}
+        intel = item.get("listing_intel") or {}
+        fv = item.get("fair_value") or {}
+        neg = item.get("negotiation") or {}
+
+        # 1. Area match (30 mkr, Center 1-11 mkr + central streets, Mir/Parahat 1-8)
+        center_districts = {
+            "30 mkr", "1 mkr", "2 mkr", "3 mkr", "4 mkr", "5 mkr", "6 mkr",
+            "8 mkr", "9 mkr", "10 mkr", "11 mkr", "kim raýon", "kemine",
+            "türkmenbaşy", "podwoýski", "sowetskiý", "aýtakow / oguzhan",
+            "çehow / nyýazow", "dosaaf",
+        }
+        area_match = False
+        is_top_priority_area = False
+        if not area_tokens or "all" in area_tokens:
+            area_match = True
+        else:
+            for tok in area_tokens:
+                if tok == "center" and (zone == "center" or dist in center_districts):
+                    area_match = True
+                elif tok in ("mir", "mirs", "parahat") and ("mir " in dist or "parahat" in dist or dist == "moskowskiý"):
+                    area_match = True
+                    is_top_priority_area = True
+                elif tok == "east" and zone == "east":
+                    area_match = True
+                elif tok == "south" and zone == "south":
+                    area_match = True
+                elif tok == "west" and zone == "west":
+                    area_match = True
+                elif tok == "north" and zone == "north":
+                    area_match = True
+                elif tok and dist and tok in dist:
+                    area_match = True
+                    if tok == "30 mkr":
+                        is_top_priority_area = True
+
+        # 2. Room match (also detect converted 2->3 so buyer isn't fooled!)
+        conv_from = intel.get("converted_from_rooms")
+        conv_to = intel.get("converted_to_rooms")
+        is_converted_to_target = bool(conv_from and conv_to and conv_to in target_rooms and conv_from not in target_rooms)
+        rooms_match = (not target_rooms) or (rooms is not None and int(rooms) in target_rooms and not is_converted_to_target)
+        rooms_near = bool(
+            not rooms_match
+            and target_rooms
+            and (
+                is_converted_to_target
+                or (rooms is not None and (int(rooms) + 1) in target_rooms and float(item.get("area_m2") or 0) >= 62.0)
+            )
+        )
+
+        # 3. Budget match ($45k-$55k exact; up to +$3k if negotiable/below fair; under min_usd is a bargain if clean!)
+        negotiable_flex = bool(
+            intel.get("negotiability") == "negotiable"
+            or tags.get("is_urgent")
+            or neg.get("level") == "high"
+            or (fv.get("diff_pct") is not None and float(fv["diff_pct"]) <= -5.0)
+        )
+        budget_match = False
+        budget_near = False
+        if usd is not None:
+            u = int(usd)
+            if (min_usd - 7000) <= u <= max_usd:
+                budget_match = True
+            elif max_usd < u <= (max_usd + 3000) and negotiable_flex:
+                budget_match = True
+            elif max_usd < u <= (max_usd + 6000):
+                budget_near = True
+
+        # 4. Hard risk blockers
+        blockers: List[str] = []
+        if tags.get("is_ipoteka"):
+            blockers.append("ipoteka")
+        if tags.get("is_demolition"):
+            blockers.append("demolition")
+        if is_converted_to_target:
+            blockers.append("converted_rooms")
+
+        # 5. Compute Fit Score (0..100) & Tier
+        fit = 0
+        reasons: List[str] = []
+        if area_match:
+            fit += 34 if is_top_priority_area else 30
+            reasons.append("target_area")
+        if rooms_match:
+            fit += 34
+            reasons.append("target_rooms")
+        elif rooms_near:
+            fit += 16
+        if budget_match:
+            fit += 30
+            reasons.append("target_budget")
+        elif budget_near:
+            fit += 14
+        if tags.get("is_owner_text"):
+            fit += 6
+            reasons.append("owner")
+        if intel.get("clean_propiska") or tags.get("is_docs_ready"):
+            fit += 4
+        if intel.get("furnishing") == "full_included":
+            fit += 4
+        if blockers:
+            fit = max(5, fit - 35)
+
+        fit = max(0, min(100, fit))
+
+        if area_match and rooms_match and budget_match and not blockers:
+            tier = "perfect"
+        elif (
+            not ("ipoteka" in blockers or "demolition" in blockers)
+            and area_match
+            and (
+                (rooms_match and (budget_near or usd is None))
+                or (rooms_near and budget_match)
+            )
+        ):
+            tier = "near"
+        else:
+            tier = "other"
+
+        return {
+            "tier": tier,
+            "fit_score": fit,
+            "area_match": area_match,
+            "rooms_match": rooms_match,
+            "budget_match": budget_match,
+            "reasons": reasons,
+            "blockers": blockers,
+        }
+
     def _compute_radar_median_conn(self, conn: Any, radar_id: int) -> Dict[str, Any]:
         rows = self._fetchall(
             conn,
@@ -1327,11 +1530,22 @@ class Database:
                 )
                 d["land_sotok"] = extract_land_sotok(title_s, desc_s)
                 d["rooms"] = extract_rooms(title_s, desc_s)
-                d["floor"] = extract_floor(title_s, desc_s)
+                fl_num, fl_tot = extract_floor_pair(title_s, desc_s)
+                d["floor"] = fl_num
+                d["total_floors"] = fl_tot
                 d["renovation_tier"] = extract_renovation_tier(title_s, desc_s)
                 tags = extract_listing_tags(title_s, desc_s)
                 d["property_type"] = tags["property_type"]
                 d["tags"] = tags
+                d["listing_intel"] = decode_listing_intel(
+                    title_s,
+                    desc_s,
+                    floor=fl_num,
+                    total_floors=fl_tot,
+                    rooms=d["rooms"],
+                    area_m2=d.get("area_m2"),
+                    property_type=d["property_type"],
+                )
                 d["pipeline_status"] = d.get("pipeline_status") or "watching"
                 raw_insp = d.pop("inspection_json", None)
                 if raw_insp:
@@ -1409,6 +1623,7 @@ class Database:
                     is_owner_text=bool(tags.get("is_owner_text")),
                     fair_diff_pct=fv.get("diff_pct") if fv else deal_vs_median_pct,
                 )
+                d["ideal_match"] = self.evaluate_ideal_match(d, settings)
                 results.append(d)
             self._attach_duplicate_clusters(results)
             return results

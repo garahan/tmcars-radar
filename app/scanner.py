@@ -16,7 +16,10 @@ except ImportError:
 from app.config import PUBLIC_APP_URL, REAL_ESTATE_SALE_SUBCAT_ID
 from app.db import Database
 from app.extractor import (
+    compute_negotiation_power,
+    decode_listing_intel,
     extract_district,
+    extract_floor_pair,
     extract_land_sotok,
     extract_listing_tags,
     extract_rooms,
@@ -553,27 +556,37 @@ class RadarScanner:
                 except ValueError:
                     usd_rate = 19.5
 
-                # Smart Quality Gate + Cross-Radar Dedup:
-                # Never duplicate-buzz across overlapping radars (30 mkr / Nearby / Ashgabat),
-                # skip low-quality noise/VIP/risks per user settings, and bundle 2+ items into 1 message!
+                # Smart Quality Gate + Cross-Radar & Same-Photo Dedup + Ideal Match Sniper:
+                # Never duplicate-buzz across overlapping radars or agency re-posted photos,
+                # skip low-quality noise/VIP/risks, and in `sniper` mode ONLY instant-buzz
+                # Ideal Matches (3r · $45k-$55k · Center/30mkr/Mir) while digesting near matches!
                 alert_mode = (settings.get("alert_mode") or "smart").strip().lower()
                 try:
                     min_score = int(settings.get("alert_min_score") or 70)
                 except ValueError:
                     min_score = 70
+                try:
+                    max_per_scan = max(1, min(10, int(settings.get("alert_max_per_scan") or 2)))
+                except ValueError:
+                    max_per_scan = 2
                 skip_vip = (settings.get("alert_skip_vip") or "true").lower() == "true"
                 skip_risks = (settings.get("alert_skip_risks") or "true").lower() == "true"
                 prio_dist = (settings.get("alert_priority_district") or "30 mkr").strip().lower()
                 bundle_multi = (settings.get("alert_bundle_multi") or "true").lower() == "true"
 
-                def _enrich_and_check_worthy(it: Dict[str, Any]) -> bool:
+                def _classify_alert_tier(it: Dict[str, Any]) -> str:
+                    """Return 'instant' | 'digest' | 'skip'."""
                     title_s = it.get("title") or ""
                     desc_s = it.get("description") or ""
                     dist = extract_district(title_s, desc_s, it.get("city_name") or "")
                     tags = extract_listing_tags(title_s, desc_s)
+                    fl_num, fl_tot = extract_floor_pair(title_s, desc_s)
                     it["district"] = dist
                     it["rooms"] = extract_rooms(title_s, desc_s)
+                    it["floor"] = fl_num
+                    it["total_floors"] = fl_tot
                     it["land_sotok"] = extract_land_sotok(title_s, desc_s)
+                    it["property_type"] = tags["property_type"]
                     it["tags"] = tags
                     it["days_on_market"] = parse_days_on_market(it.get("elapsed_time") or "")
                     it["normalized_price"] = normalize_price_usd_tmt(
@@ -582,6 +595,15 @@ class RadarScanner:
                         usd_to_tmt_rate=usd_rate,
                         area_m2=it.get("area_m2"),
                         text_hint=f"{title_s} {desc_s}",
+                    )
+                    it["listing_intel"] = decode_listing_intel(
+                        title_s,
+                        desc_s,
+                        floor=fl_num,
+                        total_floors=fl_tot,
+                        rooms=it["rooms"],
+                        area_m2=it.get("area_m2"),
+                        property_type=tags["property_type"],
                     )
                     deal_pct = None
                     if it.get("price_per_m2") and median_stats.get("median_price_per_m2"):
@@ -596,29 +618,86 @@ class RadarScanner:
                     opp = self.db.compute_opportunity_score(it)
                     it["opportunity_score"] = opp["score"]
                     it["opportunity_grade"] = opp["grade"]
+                    fv = self.db.compute_fair_value(it)
+                    it["fair_value"] = fv
+                    usd_v = (it.get("normalized_price") or {}).get("usd")
+                    it["negotiation"] = compute_negotiation_power(
+                        usd=usd_v,
+                        days_on_market=it.get("days_on_market"),
+                        is_urgent=bool(tags.get("is_urgent")),
+                        is_owner_text=bool(tags.get("is_owner_text")),
+                        fair_diff_pct=fv.get("diff_pct") if fv else deal_pct,
+                    )
+                    ideal = self.db.evaluate_ideal_match(it, settings)
+                    it["ideal_match"] = ideal
 
-                    # 1. Cross-radar dedup: never alert the same listing twice across overlapping radars
+                    # 1. Cross-radar dedup & Same-Photo dedup (blocks agency photo re-post spam!)
                     if self.db.was_listing_ever_notified(it["id"]):
-                        return False
+                        return "skip"
+                    img_h = new_photo_hashes.get(int(it["id"]))
+                    if img_h and self.db.was_photo_ever_notified(img_h, current_usd=usd_v):
+                        return "skip"
+
                     # 2. Noise filters (VIP & risky ipoteka/pod-snos)
                     if skip_vip and it.get("is_vip"):
-                        return False
+                        return "skip"
                     if skip_risks and (tags.get("is_ipoteka") or tags.get("is_demolition")):
-                        return False
+                        return "skip"
+
                     # 3. Alert quality mode gate
                     if alert_mode == "all":
-                        return True
+                        return "instant"
+                    if alert_mode == "sniper":
+                        # Zero-spam Ideal Match Sniper:
+                        # - Perfect match (3r · $45k-$55k · Center/30mkr/Mir) OR extreme target-area bargain -> INSTANT BUZZ!
+                        # - Near match -> quiet digest (zero phone buzz!)
+                        # - Everything else -> dashboard only!
+                        if ideal["tier"] == "perfect":
+                            return "instant"
+                        if (
+                            ideal["area_match"]
+                            and ideal["rooms_match"]
+                            and ideal["budget_match"]
+                            and not ideal.get("blockers")
+                            and (
+                                opp["score"] >= 82
+                                or (fv and fv.get("diff_pct") is not None and float(fv["diff_pct"]) <= -15.0)
+                            )
+                        ):
+                            return "instant"
+                        if ideal["tier"] == "near":
+                            return "digest"
+                        return "skip"
                     if alert_mode == "deals":
-                        return (opp["score"] >= 76) or (deal_pct is not None and deal_pct <= -10.0)
+                        return "instant" if ((opp["score"] >= 76) or (deal_pct is not None and deal_pct <= -10.0)) else "skip"
                     # Default "smart": high score, strong discount, or clean match in priority district (30 mkr)
                     is_prio = bool(prio_dist and dist and dist.lower() == prio_dist)
-                    return (
-                        opp["score"] >= min_score
+                    worthy = (
+                        ideal["tier"] == "perfect"
+                        or opp["score"] >= min_score
                         or (deal_pct is not None and deal_pct <= -8.0)
                         or (is_prio and opp["score"] >= 52)
                     )
+                    return "instant" if worthy else "skip"
 
-                worthy_new = [it for it in new_match_items if _enrich_and_check_worthy(it)]
+                worthy_new: List[Dict[str, Any]] = []
+                digest_only_new: List[Dict[str, Any]] = []
+                for it in new_match_items:
+                    tier_res = _classify_alert_tier(it)
+                    if tier_res == "instant":
+                        worthy_new.append(it)
+                    elif tier_res == "digest":
+                        digest_only_new.append(it)
+
+                # Prioritize highest-fit / highest-score deals first when capping instant buzzes
+                worthy_new.sort(
+                    key=lambda x: (
+                        0 if (x.get("ideal_match") or {}).get("tier") == "perfect" else 1,
+                        -int((x.get("ideal_match") or {}).get("fit_score") or 0),
+                        -int(x.get("opportunity_score") or 0),
+                    )
+                )
+
                 worthy_drops = []
                 for it, dinfo in price_drop_events:
                     tags = extract_listing_tags(it.get("title") or "", it.get("description") or "")
@@ -628,6 +707,15 @@ class RadarScanner:
 
                 alerts_sent = 0
                 with self.db.batch_writes():
+                    # Near-matches in sniper mode go silently into the Digest queue (never buzz immediately)
+                    for item in digest_only_new[:8]:
+                        self.db.enqueue_notification(
+                            "NEW_LISTING",
+                            radar_id,
+                            item["id"],
+                            {"radar_name": radar["name"], "item": item},
+                        )
+
                     if quiet_now:
                         for item in worthy_new:
                             self.db.enqueue_notification(
@@ -657,7 +745,7 @@ class RadarScanner:
                             except Exception as exc:
                                 logger.warning("Telegram bundled alert failed: %s", exc)
                         else:
-                            for item in worthy_new[:5]:
+                            for item in worthy_new[:max_per_scan]:
                                 try:
                                     sent = await self.notifier.send_new_listing_alert(
                                         radar["name"], item, median_stats=median_stats
@@ -832,26 +920,50 @@ class RadarScanner:
             return f"{'▶️ Resumed' if enable else '⏸ Paused'} radar <b>#{rid} {updated['name']}</b>."
 
         if cmd == "/alerts":
-            if len(parts) >= 2 and parts[1].lower() in ("smart", "deals", "all"):
+            if len(parts) >= 2 and parts[1].lower() in ("sniper", "smart", "deals", "all"):
                 mode = parts[1].lower()
                 self.db.update_settings({"alert_mode": mode})
                 labels = {
-                    "smart": "🎯 Smart Deals + Priority Area (30 mkr)",
-                    "deals": "🔥 A+ Bargains & Price Drops Only",
+                    "sniper": "🎯 Ideal Match Sniper (Zero Spam — 3r $45k–$55k Center/30mkr/Mir)",
+                    "smart": "⚡ Smart Deals + Priority Area (30 mkr)",
+                    "deals": "🔥 A+ Bargains Only",
                     "all": "📢 All New Matches (Bundled)",
                 }
                 return f"✅ Telegram alert mode set to: <b>{labels[mode]}</b>"
             s = self.db.get_settings()
             return (
                 "🎛️ <b>Telegram Alert Quality Filter</b>\n"
-                f"• Mode: <b>{s.get('alert_mode', 'smart')}</b>\n"
-                f"• Min Score: <b>⚡ {s.get('alert_min_score', '70')}+</b>\n"
-                f"• Priority Area: <b>📍 {s.get('alert_priority_district', '30 mkr')}</b>\n"
+                f"• Mode: <b>{s.get('alert_mode', 'sniper')}</b>\n"
+                f"• 🎯 Ideal Match: <b>{s.get('ideal_rooms', '3')}r</b> · "
+                f"<b>${int(float(s.get('ideal_min_usd', 45000))):,}–${int(float(s.get('ideal_max_usd', 55000))):,}</b> · "
+                f"<b>{s.get('ideal_areas', '30 mkr,center,mir')}</b>\n"
+                f"• Min Score: <b>⚡ {s.get('alert_min_score', '70')}+</b> · Max/scan: <b>{s.get('alert_max_per_scan', '2')}</b>\n"
                 f"• Bundle 2+ into 1 msg: <b>{s.get('alert_bundle_multi', 'true')}</b>\n"
                 f"• Skip VIP: <b>{s.get('alert_skip_vip', 'true')}</b> · Skip Risks: <b>{s.get('alert_skip_risks', 'true')}</b>\n\n"
                 "Switch anytime:\n"
-                "<code>/alerts smart</code> • <code>/alerts deals</code> • <code>/alerts all</code>"
+                "<code>/alerts sniper</code> • <code>/alerts smart</code> • <code>/alerts deals</code>"
             )
+
+        if cmd == "/ideal":
+            s = self.db.get_settings()
+            matches = self.db.list_matches(include_baseline=True, status_filter="all", limit=200)
+            perfect = [m for m in matches if (m.get("ideal_match") or {}).get("tier") == "perfect"]
+            near = [m for m in matches if (m.get("ideal_match") or {}).get("tier") == "near"]
+            lines = [
+                f"🎯 <b>Your Ideal Match Target:</b> {s.get('ideal_rooms', '3')}r · "
+                f"${int(float(s.get('ideal_min_usd', 45000))):,}–${int(float(s.get('ideal_max_usd', 55000))):,} · "
+                f"{s.get('ideal_areas', '30 mkr,center,mir')}",
+                f"• Perfect matches right now: <b>{len(perfect)}</b> · Near matches: <b>{len(near)}</b>",
+            ]
+            for it in (perfect or near)[:5]:
+                u = (it.get("normalized_price") or {}).get("usd")
+                p_s = f"${u:,}" if u else "Call"
+                tag = "🎯" if (it.get("ideal_match") or {}).get("tier") == "perfect" else "👀"
+                lines.append(
+                    f"{tag} <b>{p_s}</b> · 📍{it.get('district') or '—'} · "
+                    f"<a href=\"{it['full_url']}\">{str(it.get('title') or '')[:48]}</a>"
+                )
+            return "\n".join(lines)
 
         if cmd == "/macro":
             msg = self.format_weekly_macro_message()

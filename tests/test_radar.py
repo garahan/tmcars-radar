@@ -934,3 +934,142 @@ def test_market_history_1m_3m_1y_windows_and_zone_trends(tmp_path: Path):
     assert d30_1m["summary"]["price_change_pct"] < 0
     assert d30_1m["summary"]["trend"] == "cooling"
 
+
+def test_real_tmcars_slang_decoder_and_floor_pair():
+    from app.extractor import (
+        decode_listing_intel,
+        extract_district,
+        extract_floor_pair,
+        extract_listing_tags,
+        extract_rooms,
+    )
+
+    # 1. Reversed Ashgabat floor notation + Mir 7/3 immunity + converted 2->3 + furnished
+    t1 = "MIR 7/3 9/2 ETAZ 2 kom 3 edilen"
+    d1 = "MEBEL TEHNIKA GALYA. Propiska boş. Dokument tayyn. Oňuşyk bar."
+    assert extract_district(t1, d1) == "Mir 7 (Parahat 7)"
+    fl, tot = extract_floor_pair(t1, d1)
+    assert (fl, tot) == (2, 9)
+    intel1 = decode_listing_intel(t1, d1)
+    assert intel1["floor_signal"] == "middle_best"
+    assert intel1["converted_from_rooms"] == 2 and intel1["converted_to_rooms"] == 3
+    assert intel1["furnishing"] == "full_included"
+    assert intel1["clean_propiska"] is True
+    assert intel1["negotiability"] == "negotiable"
+
+    # 2. Live 30 mkr 3-room owner phrase + remont gerek + top floor check
+    t2 = "3kom 30mkr 4/4 etaj Satlyk jaý"
+    d2 = "Remont gerek. Dokumentler taýýar. Skidka bar. Rieltor bimaza etmesin!!!"
+    tags2 = extract_listing_tags(t2, d2)
+    assert tags2["is_owner_text"] is True
+    assert tags2["is_karobka"] is True
+    assert tags2["is_docs_ready"] is True
+    intel2 = decode_listing_intel(t2, d2)
+    assert intel2["floor"] == 4 and intel2["total_floors"] == 4
+    assert intel2["floor_signal"] == "top_floor_risk"
+
+    # 3. Turkmen debt-transfer ipoteka trap + district/room typo resilience ("9 mik", "2komnt")
+    tags3 = extract_listing_tags("15 Tapgyr Elitka", "Bergisini atdan ada gecirip bolya")
+    assert tags3["is_ipoteka"] is True
+    assert extract_district("9 mik", "4/1 etaj 2komnt razdelny") == "9 mkr"
+    assert extract_rooms("Satlyk Mir 7 2komnt", "") == 2
+    intel3 = decode_listing_intel("6 mkr 4/1 этаж Панелька", "комнаты смежные прописка пустая")
+    assert intel3["floor"] == 1 and intel3["total_floors"] == 4
+    assert intel3["room_layout"] == "walkthrough"
+    assert intel3["building_class"] == "panel"
+
+
+@pytest.mark.anyio
+async def test_ideal_match_sniper_and_same_photo_telegram_dedup(tmp_path: Path):
+    db = Database(db_path=tmp_path / "sniper.db")
+    db.update_settings(
+        {
+            "telegram_bot_token": "123:TEST",
+            "telegram_chat_id": "999",
+            "telegram_enabled": "true",
+            "alert_mode": "sniper",
+            "ideal_rooms": "3",
+            "ideal_min_usd": "45000",
+            "ideal_max_usd": "55000",
+            "ideal_areas": "30 mkr,center,mir",
+            "alert_skip_vip": "true",
+            "alert_skip_risks": "true",
+            "alert_bundle_multi": "false",
+            "dnd_enabled": "false",
+        }
+    )
+    notifier = TelegramNotifier(db.get_settings)
+    notifier.send_new_listing_alert = AsyncMock(return_value=True)
+    notifier.send_bundled_new_listings_alert = AsyncMock(return_value=True)
+    scanner = RadarScanner(db, notifier)
+
+    radar = db.create_radar("Ashgabat Sniper", REAL_ESTATE_SALE_SUBCAT_ID, {"city": "AG"})
+
+    def _ad(lid: int, price: int, title: str, desc: str = "", area: float = 72.0):
+        return {
+            "id": lid,
+            "title": title,
+            "href": f"/others/{lid}",
+            "full_url": f"https://tmcars.info/others/{lid}",
+            "price": price,
+            "parsed_price": None,
+            "effective_price": price,
+            "area_m2": area,
+            "price_per_m2": round(price / area, 1),
+            "city_name": "Ашхабад",
+            "description": desc,
+            "image_url": f"https://media.tapgo.biz/tmcars-images/thumbnail/{lid}.webp",
+            "is_vip": False,
+            "elapsed_time": "şu wagt",
+        }
+
+    # Silent baseline
+    base_feed = {"total_count": 2, "items": [_ad(7000, 50000, "Mir 1 2 kom", area=55.0)], "filter_chips": []}
+    with patch("app.scanner.fetch_tmcars_feed", new=AsyncMock(return_value=base_feed)), patch(
+        "app.scanner.fetch_and_hash_thumbnails", new=AsyncMock(return_value={})
+    ):
+        await scanner.scan_radar(radar["id"])
+    assert notifier.send_new_listing_alert.await_count == 0
+
+    # New scan: 1 Perfect Match, 1 Converted 2->3 Near, 1 Wrong Area, 1 Near Overbudget, 1 Ipoteka Trap
+    scan_feed = {
+        "total_count": 6,
+        "items": [
+            _ad(7001, 49000, "30 mkr 3 kom 3/4 etaj", "Eýesinden propiska boş razdelni"),
+            _ad(7002, 48000, "Mir 4 2 kom 3 edilen", "2/4 etaj arassa"),
+            _ad(7003, 50000, "Çoganly 3 kom plan jay", "Eýesinden"),
+            _ad(7004, 59500, "Mir 7 3 kom 9/3 etaj", "arassa remont"),
+            _ad(7005, 46000, "30 mkr 3 kom", "Bergisini atdan ada geçirip"),
+        ],
+        "filter_chips": [],
+    }
+    same_hash = "a1b2c3d4e5f60718"
+    with patch("app.scanner.fetch_tmcars_feed", new=AsyncMock(return_value=scan_feed)), patch(
+        "app.scanner.fetch_and_hash_thumbnails", new=AsyncMock(return_value={7001: same_hash})
+    ):
+        res = await scanner.scan_radar(radar["id"])
+
+    # ONLY listing #7001 (true 3r in 30 mkr at $49k) triggers an instant Telegram buzz!
+    assert res["alerts_sent"] == 1
+    assert notifier.send_new_listing_alert.await_count == 1
+    # Near matches (#7002 converted & #7004 slightly over budget) went silently to digest queue!
+    assert len(db.get_unsent_notifications()) == 2
+
+    # Now an agency re-posts the EXACT SAME photo as #7001 under a new ID #7009 at $51,000 -> BLOCKED from buzzing!
+    repost_feed = {
+        "total_count": 7,
+        "items": [_ad(7009, 51000, "30 mkr 3 kom otlichnaya", "dokument tayyn")],
+        "filter_chips": [],
+    }
+    with patch("app.scanner.fetch_tmcars_feed", new=AsyncMock(return_value=repost_feed)), patch(
+        "app.scanner.fetch_and_hash_thumbnails", new=AsyncMock(return_value={7009: same_hash})
+    ):
+        res2 = await scanner.scan_radar(radar["id"])
+    assert res2["alerts_sent"] == 0
+    assert notifier.send_new_listing_alert.await_count == 1
+
+    # Verify /alerts sniper & /ideal Telegram commands
+    reply_ideal = await scanner.handle_telegram_command("/ideal")
+    assert reply_ideal is not None and "45,000" in reply_ideal and "30 mkr" in reply_ideal
+
+

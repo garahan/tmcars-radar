@@ -15,6 +15,7 @@ from app.config import (
     get_catalog,
 )
 from app.db import Database
+from app.photo_hash import download_image_bytes
 from app.url_builder import build_tmcars_url
 
 logger = logging.getLogger("tmcars_radar.ai")
@@ -310,7 +311,7 @@ class GeminiAdvisor:
             raise ValueError("This listing has no photo available to inspect.")
 
         sig_payload = {"id": match.get("id"), "img": img_url, "title": match.get("title"), "lang": lang_code}
-        cache_key = f"photo:{match.get('id')}:{lang_code}:{_sha_short(sig_payload)}"
+        cache_key = f"photo_v2:{match.get('id')}:{lang_code}:{_sha_short(sig_payload)}"
         if not force:
             cached = self.db.get_ai_cache(cache_key)
             if cached:
@@ -319,15 +320,13 @@ class GeminiAdvisor:
         cfg = self._get_config()
         self._require_quota(cfg)
 
-        # Fetch listing photo bytes cleanly
-        async with httpx.AsyncClient(timeout=httpx.Timeout(12.0, connect=5.0), follow_redirects=True) as client:
-            img_resp = await client.get(img_url)
-            if img_resp.status_code != 200 or not img_resp.content:
-                raise RuntimeError(f"Could not download listing photo (HTTP {img_resp.status_code}).")
-            ct = (img_resp.headers.get("content-type") or "image/jpeg").split(";")[0].strip().lower()
-            if ct not in ("image/jpeg", "image/png", "image/webp"):
-                ct = "image/jpeg"
-            img_b64 = base64.b64encode(img_resp.content).decode("ascii")
+        # Fetch listing photo bytes cleanly (auto-failover to EU Vercel Edge relay when CDN blocks US Lambda)
+        raw_bytes, ct = await download_image_bytes(img_url, timeout_seconds=10.0)
+        if not raw_bytes:
+            raise RuntimeError("Could not download listing photo from TmCars CDN.")
+        if ct not in ("image/jpeg", "image/png", "image/webp"):
+            ct = "image/jpeg"
+        img_b64 = base64.b64encode(raw_bytes).decode("ascii")
 
         schema = {
             "type": "object",
@@ -338,27 +337,49 @@ class GeminiAdvisor:
                 },
                 "suggested_roi_tier": {"type": "string", "enum": ["karobka", "cosmetic", "euro"]},
                 "matches_seller_claim": {"type": "boolean"},
+                "photo_authenticity": {
+                    "type": "string",
+                    "enum": ["real_photo", "wide_angle_exaggerated", "render_or_stock", "exterior_or_collage"],
+                },
                 "estimated_repair_usd": {"type": "integer"},
+                "building_and_light_clues": {"type": "string"},
+                "included_items_seen": {"type": "array", "items": {"type": "string"}},
+                "green_flags": {"type": "array", "items": {"type": "string"}},
+                "red_flags": {"type": "array", "items": {"type": "string"}},
                 "visual_clues": {"type": "array", "items": {"type": "string"}},
+                "questions_to_ask": {"type": "array", "items": {"type": "string"}},
                 "summary": {"type": "string"},
             },
             "required": [
                 "renovation_grade",
                 "suggested_roi_tier",
                 "matches_seller_claim",
+                "photo_authenticity",
                 "estimated_repair_usd",
+                "building_and_light_clues",
+                "green_flags",
+                "red_flags",
                 "visual_clues",
+                "questions_to_ask",
                 "summary",
             ],
         }
 
-        area_hint = match.get("area_m2") or (match.get("economics") or {}).get("area_used_m2") or 60
+        area_hint = match.get("area_m2") or (match.get("economics") or {}).get("area_used_m2") or 65
+        intel = match.get("listing_intel") or {}
         sys_prompt = (
-            "You are a sharp Ashgabat real estate inspector. Look at the listing photo honestly and compare it "
-            "against the seller's text claim (many sellers claim 'euro remont' for dated Soviet interiors). "
-            "Grade true interior quality, estimate realistic Ashgabat repair cost in USD for the given area, "
-            "and pick suggested_roi_tier: 'karobka' (needs full remodel), 'cosmetic' (needs refresh), or 'euro' (move-in ready). "
-            f"Respond STRICTLY in {LANG_NAMES[lang_code]} with concise observations."
+            "You are a trusted, eagle-eyed Ashgabat real estate forensic inspector helping an everyday buyer "
+            "understand EVERY detail hidden inside a TmCars listing photo in super clear, simple language.\n"
+            "Examine carefully:\n"
+            "1. True renovation reality vs seller claims (many Ashgabat sellers write 'euro remont' for dated Soviet linoleum/wallpaper).\n"
+            "2. Building & era clues: windows (PVC double-glazed vs old wooden frames), ceilings (height, gypsum, cracks/water stains), "
+            "floors (laminate/tile vs old parquet/linoleum), radiators/pipes, natural light (bright middle floor vs dark 1st floor).\n"
+            "3. Photo tricks: wide-angle lens stretching tiny rooms, agency watermark/re-screenshot, 3D render/stock photo, or showing only exterior to hide bad interior.\n"
+            "4. Visible value: AC split units, modern kitchen cabinets, appliances, built-in wardrobes.\n"
+            "5. Realistic Ashgabat repair estimate in USD for the given m², and pick suggested_roi_tier: 'karobka' (full remodel), 'cosmetic' (refresh), or 'euro' (move-in ready).\n"
+            "6. Write `summary` as 2 super-simple, jargon-free sentences explaining 'What this photo really means for you', "
+            "and 3 sharp `questions_to_ask` on the phone.\n"
+            f"Respond STRICTLY in {LANG_NAMES[lang_code]}."
         )
 
         input_parts = [
@@ -367,8 +388,9 @@ class GeminiAdvisor:
                 "text": (
                     f"Listing title: {match.get('title')}\n"
                     f"Description: {match.get('description')}\n"
+                    f"District: {match.get('district')} · Rooms: {match.get('rooms')} · Floor: {intel.get('floor')}/{intel.get('total_floors')}\n"
                     f"Price USD: {(match.get('normalized_price') or {}).get('usd')} · Est. Area: {area_hint} m²\n"
-                    "Inspect this photo and return the JSON audit."
+                    "Inspect EVERY detail of this photo and return the forensic JSON report."
                 ),
             },
             {"type": "image", "data": img_b64, "mime_type": ct},
@@ -381,7 +403,7 @@ class GeminiAdvisor:
             system_instruction=sys_prompt,
             input_payload=input_parts,
             json_schema=schema,
-            max_output_tokens=550,
+            max_output_tokens=780,
         )
         parsed = _parse_json_safe(text)
         with self.db.batch_writes():

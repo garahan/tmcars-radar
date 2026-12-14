@@ -97,6 +97,67 @@ def are_photos_visually_same(
     return dist is not None and dist <= max_distance
 
 
+async def download_image_bytes(
+    url: str,
+    *,
+    timeout_seconds: float = 8.0,
+) -> tuple[Optional[bytes], str]:
+    """
+    Download a single image URL with automatic EU Vercel Edge relay failover
+    so AI Vision Photo Checks work reliably even when CDN blocks US Lambda IPs.
+    Returns `(raw_bytes, content_type)`.
+    """
+    global _PREFER_EDGE_IMG_UNTIL
+    headers = {
+        "User-Agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148",
+        "Accept": "image/webp,image/jpeg,image/png,image/*,*/*;q=0.8",
+        "Referer": "https://tmcars.info/",
+    }
+    edge_ready = IS_VERCEL and bool(CRON_SECRET)
+    edge_endpoint = ""
+    if edge_ready:
+        host = (
+            os.getenv("VERCEL_PROJECT_PRODUCTION_URL")
+            or os.getenv("VERCEL_URL")
+            or ""
+        ).strip()
+        if host:
+            if not host.startswith("http"):
+                host = f"https://{host}"
+            edge_endpoint = f"{host.rstrip('/')}/api/edge_fetch"
+        else:
+            edge_ready = False
+
+    async with httpx.AsyncClient(
+        timeout=httpx.Timeout(timeout_seconds, connect=4.5),
+        follow_redirects=True,
+        headers=headers,
+    ) as client:
+        prefer_edge = edge_ready and (time.monotonic() < _PREFER_EDGE_IMG_UNTIL)
+        if not prefer_edge:
+            try:
+                resp = await client.get(url)
+                if resp.status_code == 200 and resp.content and len(resp.content) <= 4_000_000:
+                    ct = (resp.headers.get("content-type") or "image/webp").split(";")[0].strip().lower()
+                    return resp.content, ct
+            except Exception:
+                pass
+        if edge_ready and url.startswith("https://media.tapgo.biz/"):
+            try:
+                resp = await client.post(
+                    edge_endpoint,
+                    json={"url": url},
+                    headers={"x-cron-secret": CRON_SECRET},
+                )
+                if resp.status_code == 200 and resp.content and len(resp.content) <= 4_000_000:
+                    _PREFER_EDGE_IMG_UNTIL = time.monotonic() + 300.0
+                    ct = (resp.headers.get("content-type") or "image/webp").split(";")[0].strip().lower()
+                    return resp.content, ct
+            except Exception:
+                pass
+    return None, "image/jpeg"
+
+
 async def fetch_and_hash_thumbnails(
     items: List[Dict[str, Any]],
     *,
@@ -133,12 +194,9 @@ async def fetch_and_hash_thumbnails(
             or os.getenv("VERCEL_URL")
             or ""
         ).strip()
-        if host:
-            if not host.startswith("http"):
-                host = f"https://{host}"
-            edge_endpoint = f"{host.rstrip('/')}/api/edge_fetch"
-        else:
-            edge_ready = False
+        if not host.startswith("http"):
+            host = f"https://{host}"
+        edge_endpoint = f"{host.rstrip('/')}/api/edge_fetch"
 
     async with httpx.AsyncClient(
         timeout=httpx.Timeout(timeout_seconds),

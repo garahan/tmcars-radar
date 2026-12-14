@@ -219,6 +219,11 @@ class SettingsUpdateRequest(BaseModel):
     alert_skip_risks: Optional[bool] = None
     alert_priority_district: Optional[str] = None
     alert_bundle_multi: Optional[bool] = None
+    alert_max_per_scan: Optional[int] = Field(default=None, ge=1, le=10)
+    ideal_rooms: Optional[str] = None
+    ideal_min_usd: Optional[int] = Field(default=None, ge=5000, le=1000000)
+    ideal_max_usd: Optional[int] = Field(default=None, ge=5000, le=1000000)
+    ideal_areas: Optional[str] = None
     dnd_enabled: Optional[bool] = None
     dnd_start: Optional[str] = None
     dnd_end: Optional[str] = None
