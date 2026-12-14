@@ -1,0 +1,144 @@
+from __future__ import annotations
+
+import asyncio
+import hashlib
+import io
+import logging
+import re
+from typing import Any, Dict, List, Optional
+
+import httpx
+
+try:
+    from PIL import Image
+except ImportError:
+    Image = None  # type: ignore
+
+logger = logging.getLogger("tmcars_radar.photo_hash")
+
+_DHASH_HEX_RE = re.compile(r"^[0-9a-f]{16}$")
+
+
+def normalize_image_url(url: Optional[str]) -> str:
+    """Normalize thumbnail URL for exact-URL duplicate comparison."""
+    if not url:
+        return ""
+    s = str(url).strip()
+    if not s:
+        return ""
+    # Strip query string and fragment
+    s = s.split("?", 1)[0].split("#", 1)[0]
+    s = re.sub(r"^https?://", "", s, flags=re.IGNORECASE)
+    return s.rstrip("/").lower()
+
+
+def compute_dhash_from_bytes(raw_bytes: bytes) -> Optional[str]:
+    """
+    Compute a 64-bit perceptual difference hash (dHash) as a 16-char lowercase hex string.
+    Survives WebP/JPEG re-compression, resizing, and minor brightness/watermark changes.
+    Falls back to a prefixed SHA-256 digest if Pillow is unavailable.
+    """
+    if not raw_bytes or len(raw_bytes) < 64:
+        return None
+    if Image is None:
+        return "sha:" + hashlib.sha256(raw_bytes).hexdigest()[:16]
+    try:
+        with Image.open(io.BytesIO(raw_bytes)) as img:
+            gray = img.convert("L")
+            resample = getattr(getattr(Image, "Resampling", Image), "LANCZOS", Image.BICUBIC)
+            small = gray.resize((9, 8), resample)
+            pixels = list(small.getdata())
+        bits = 0
+        for row in range(8):
+            row_start = row * 9
+            for col in range(8):
+                bits = (bits << 1) | (1 if pixels[row_start + col] > pixels[row_start + col + 1] else 0)
+        # Guard against flat/blank placeholder images (all-zero or all-one dHash causes false positives!)
+        if bits == 0 or bits == 0xFFFFFFFFFFFFFFFF:
+            return None
+        return f"{bits:016x}"
+    except Exception as exc:
+        logger.debug("dHash failed for image bytes (%d B): %s", len(raw_bytes), exc)
+        return None
+
+
+def dhash_hamming_distance(h1: Optional[str], h2: Optional[str]) -> Optional[int]:
+    """Return Hamming distance (0..64) between two 64-bit hex dHashes, or None if incomparable."""
+    if not h1 or not h2:
+        return None
+    s1 = str(h1).strip().lower()
+    s2 = str(h2).strip().lower()
+    if s1 == s2:
+        return 0
+    if _DHASH_HEX_RE.match(s1) and _DHASH_HEX_RE.match(s2):
+        return bin(int(s1, 16) ^ int(s2, 16)).count("1")
+    return None
+
+
+def are_photos_visually_same(
+    url1: Optional[str],
+    hash1: Optional[str],
+    url2: Optional[str],
+    hash2: Optional[str],
+    *,
+    max_distance: int = 6,
+) -> bool:
+    """True if two listings share the exact same image URL OR perceptual dHash within `max_distance` bits."""
+    u1 = normalize_image_url(url1)
+    u2 = normalize_image_url(url2)
+    if u1 and u2 and u1 == u2:
+        return True
+    dist = dhash_hamming_distance(hash1, hash2)
+    return dist is not None and dist <= max_distance
+
+
+async def fetch_and_hash_thumbnails(
+    items: List[Dict[str, Any]],
+    *,
+    max_concurrent: int = 8,
+    timeout_seconds: float = 4.5,
+) -> Dict[int, str]:
+    """
+    Download small listing thumbnails concurrently and compute 64-bit dHashes.
+    Returns {listing_id: dhash_hex}. Silently skips failed/missing thumbnails.
+    """
+    targets = [
+        (int(it["id"]), str(it["image_url"]).strip())
+        for it in items
+        if it.get("id") is not None and it.get("image_url") and str(it["image_url"]).strip().startswith("http")
+    ]
+    if not targets:
+        return {}
+
+    sem = asyncio.Semaphore(max(1, min(max_concurrent, 16)))
+    results: Dict[int, str] = {}
+    headers = {
+        "User-Agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148",
+        "Accept": "image/webp,image/jpeg,image/png,image/*,*/*;q=0.8",
+        "Referer": "https://tmcars.info/",
+    }
+
+    async with httpx.AsyncClient(
+        timeout=httpx.Timeout(timeout_seconds),
+        follow_redirects=True,
+        headers=headers,
+    ) as client:
+
+        async def _worker(lid: int, url: str) -> None:
+            async with sem:
+                try:
+                    resp = await client.get(url)
+                    if resp.status_code != 200:
+                        return
+                    raw = resp.content
+                    if not raw or len(raw) > 2_000_000:
+                        return
+                    h = compute_dhash_from_bytes(raw)
+                    if h:
+                        results[lid] = h
+                except Exception:
+                    return
+
+        await asyncio.gather(*(_worker(lid, url) for lid, url in targets))
+
+    return results

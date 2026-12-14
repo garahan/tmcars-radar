@@ -802,12 +802,15 @@ class GeminiAdvisor:
                 "snos": bool((m.get("tags") or {}).get("is_demolition")),
                 "karobka": bool((m.get("tags") or {}).get("is_karobka")),
                 "is_vip": bool(m.get("is_vip")),
+                "same_photo_diff_price": bool((m.get("duplicate_cluster") or {}).get("same_photo_diff_price")),
+                "dup_min_usd": (m.get("duplicate_cluster") or {}).get("cluster_min_usd"),
                 "dup_spread": (m.get("duplicate_cluster") or {}).get("savings_vs_highest_usd", 0),
             }
             for m in matches
             if (m.get("tags") or {}).get("is_ipoteka")
             or (m.get("tags") or {}).get("is_demolition")
             or ((m.get("fair_value") or {}).get("diff_pct") or 0) >= 12.0
+            or (m.get("duplicate_cluster") or {}).get("same_photo_diff_price")
             or ((m.get("duplicate_cluster") or {}).get("savings_vs_highest_usd") or 0) >= 2000
         ][:5]
 

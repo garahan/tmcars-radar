@@ -23,6 +23,7 @@ from app.extractor import (
     normalize_price_usd_tmt,
     parse_days_on_market,
 )
+from app.photo_hash import fetch_and_hash_thumbnails
 from app.telegram_notifier import TelegramNotifier
 from app.tmcars_client import fetch_tmcars_feed
 from app.url_builder import build_shorthand_price_url, passes_local_filters
@@ -182,6 +183,15 @@ class RadarScanner:
             except Exception as exc:
                 logger.warning("Rolling census batch skipped: %s", exc)
 
+        # Opportunistically backfill perceptual photo hashes for any older unhashed listings
+        photo_backfill = None
+        if (time.perf_counter() - t0) < 24.0:
+            try:
+                if self.db.count_listings_missing_image_hash() > 0:
+                    photo_backfill = await self.backfill_photo_hashes(limit=25)
+            except Exception as exc:
+                logger.debug("Cron photo backfill skipped: %s", exc)
+
         weekly_macro_sent = False
         try:
             weekly_macro_sent = await self.send_weekly_macro_if_due(force=False)
@@ -193,6 +203,7 @@ class RadarScanner:
             "digest_sent": digest_sent,
             "weekly_macro_sent": weekly_macro_sent,
             "census_batch": census_batch,
+            "photo_backfill": photo_backfill,
             "results": [
                 {
                     "radar_id": r["radar_id"],
@@ -418,6 +429,18 @@ class RadarScanner:
             logger.warning("Failed sending Morning Digest: %s", exc)
         return 0
 
+    async def backfill_photo_hashes(self, *, limit: int = 40) -> Dict[str, Any]:
+        """Fingerprint up to `limit` tracked listings missing perceptual dHash (for Same-Photo Different-Price detection)."""
+        missing = self.db.get_listings_missing_image_hash(limit=max(1, min(int(limit), 80)))
+        if not missing:
+            return {"hashed": 0, "remaining": 0}
+        hashes = await fetch_and_hash_thumbnails(missing, max_concurrent=10, timeout_seconds=4.5)
+        updated = 0
+        if hashes:
+            updated = self.db.update_listing_image_hashes(hashes)
+        remaining = self.db.count_listings_missing_image_hash()
+        return {"hashed": updated, "attempted": len(missing), "remaining": remaining}
+
     async def scan_all_enabled(self) -> List[Dict[str, Any]]:
         results: List[Dict[str, Any]] = []
         for radar in self.db.list_radars():
@@ -475,6 +498,19 @@ class RadarScanner:
 
                 duration_ms = int((time.perf_counter() - started) * 1000)
 
+                # Perceptually hash thumbnails for any newly discovered listings (zero extra Blob writes!)
+                new_photo_hashes: Dict[int, str] = {}
+                try:
+                    already_hashed = self.db.get_hashed_listing_ids([int(it["id"]) for it in filtered_items])
+                    to_hash = [
+                        it for it in filtered_items
+                        if int(it["id"]) not in already_hashed and it.get("image_url")
+                    ][:25]
+                    if to_hash:
+                        new_photo_hashes = await fetch_and_hash_thumbnails(to_hash, max_concurrent=8, timeout_seconds=4.0)
+                except Exception as ph_exc:
+                    logger.debug("Photo hashing skipped for radar #%d: %s", radar_id, ph_exc)
+
                 with self.db.batch_writes():
                     for item in filtered_items:
                         _, drop_info = self.db.upsert_listing_and_check_price_drop(item)
@@ -488,6 +524,8 @@ class RadarScanner:
                                 new_match_items.append(item)
                             elif drop_info is not None:
                                 price_drop_events.append((item, drop_info))
+                    if new_photo_hashes:
+                        self.db.update_listing_image_hashes(new_photo_hashes)
 
                     updated_radar = self.db.mark_radar_scan_result(
                         radar_id,
@@ -714,15 +752,14 @@ class RadarScanner:
             pulse = self.db.get_market_pulse()
             s = pulse["summary"]
             if s["total_listings"] == 0:
-                dash = PUBLIC_APP_URL or "your web dashboard"
-                return f"📊 No tracked listings yet. Create a radar in {dash} first!"
+                return f"📊 No tracked listings yet. Create a radar in {PUBLIC_APP_URL or 'your dashboard'} first!"
             med_usd = f"${s['median_usd']:,}" if s["median_usd"] else "—"
             med_ppm2 = f"${s['median_usd_per_m2']:,.0f}/m²" if s["median_usd_per_m2"] else "—"
             lines = [
                 "📊 <b>TmCars Market Pulse</b>",
                 f"• Tracked ads: <b>{s['total_listings']}</b> ({s['priced_listings']} priced)",
                 f"• Median price: <b>{med_usd}</b> • Median/m²: <b>{med_ppm2}</b>",
-                f"• Hot deals: <b>{s['hot_deals_count']}</b> • Price drops: <b>{s['price_drops_count']}</b>",
+                f"• Hot deals: <b>{s['hot_deals_count']}</b> • Same-photo price gaps: <b>{s.get('same_photo_conflicts_count', 0)}</b>",
             ]
             top_d = [d for d in pulse["districts"] if d["median_usd_per_m2"]][:5]
             if top_d:

@@ -481,9 +481,12 @@ def _build_market_pulse_payload(
 
     snap["scope"] = "market"
     snap["recent_drops"] = overlay.get("recent_drops") or []
+    snap["same_photo_conflicts"] = overlay.get("same_photo_conflicts") or []
     snap["longest_on_market"] = overlay.get("longest_on_market") or []
     snap["daily_activity"] = overlay.get("daily_activity") or []
     snap["summary"]["price_drops_count"] = int(overlay.get("price_drops_count") or 0)
+    snap["summary"]["same_photo_conflicts_count"] = int(overlay.get("same_photo_conflicts_count") or 0)
+    snap["summary"]["unhashed_photos_count"] = int(overlay.get("unhashed_photos_count") or 0)
     snap["census_status"] = db.get_census_status()
 
     live_hist = db.get_latest_district_snapshots_map()
@@ -533,7 +536,7 @@ async def api_bootstrap(
     if not lite:
         payload["settings"] = settings
         payload["pulse"] = _build_market_pulse_payload(scope=scope, preloaded_matches=matches)
-        payload["market_history"] = db.get_market_history(days=90)
+        payload["market_history"] = db.get_market_history(days=365)
         payload["ai_status"] = ai_advisor.get_status()
     return payload
 
@@ -566,6 +569,14 @@ async def api_census_tick(
     batch_size: int = Query(default=10, ge=1, le=20),
 ):
     return await scanner.run_rolling_census_batch(batch_size=batch_size)
+
+
+@app.post("/api/listings/hash-photos", dependencies=[Depends(require_auth)])
+async def api_hash_listing_photos(
+    limit: int = Query(default=40, ge=1, le=80),
+):
+    """Perceptually fingerprint tracked listing photos (64-bit dHash) to catch same-photo different-price reposts."""
+    return await scanner.backfill_photo_hashes(limit=limit)
 
 
 @app.patch("/api/matches/{match_id}", dependencies=[Depends(require_auth)])

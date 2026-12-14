@@ -20,7 +20,7 @@
       }
     } catch (e) {}
   </script>
-  <link rel="stylesheet" href="/static/styles.css?v=20261214pro" />
+  <link rel="stylesheet" href="/static/styles.css?v=20261214ph" />
 </head>
 <body>
   <!-- LOGIN OVERLAY (shown only when APP_PASSWORD is set) -->
@@ -112,7 +112,7 @@
         <div>
           <h2 data-i18n="radarsTitle">Your Real Estate Radars</h2>
           <p class="muted" data-i18n="radarsSubtitle">
-            First scan builds a silent baseline so you never get spammed. Every new listing or price drop after that triggers instant alerts.
+            First scan builds a silent baseline so you never get spammed. Every new listing after that triggers instant alerts.
           </p>
         </div>
       </div>
@@ -245,7 +245,7 @@
         <button type="button" class="seg-btn" data-pview="analytics" data-i18n="pviewAnalytics">📈 Market Data</button>
       </div>
 
-      <!-- SUB-VIEW 1: ⚡ DAILY BRIEFING (KPIs + 30mkr Benchmark + Opportunity Board + Drops/Negotiate) -->
+      <!-- SUB-VIEW 1: ⚡ DAILY BRIEFING (KPIs + 30mkr Benchmark + Market Trend 1M/1Y + Same-Photo Shield + Opportunity Board) -->
       <div class="pulse-subview active" id="pview-overview">
         <div class="kpi-grid" id="pulseKpis"></div>
         <div id="pulseBenchmarkStrip" class="benchmark-strip hidden"></div>
@@ -262,6 +262,27 @@
           <div id="aiBriefingBody" class="muted small" data-i18n="aiBriefEmpty">Tap "✨ Run Briefing" to analyze your live matches &amp; Ashgabat market for today's best calls and traps to avoid.</div>
         </div>
 
+        <!-- 📈 Market & Regional Price History Trend (1M / 3M / 1Y — replaces unused Price Drops) -->
+        <div class="card mt-16" id="briefingMarketTrendCard">
+          <div class="card-header-row" style="margin-bottom:8px;flex-wrap:wrap;gap:8px">
+            <div>
+              <h3 style="margin:0" data-i18n="mktHistTitle">📈 Market &amp; Regional Price Trend</h3>
+              <p class="muted small" style="margin:2px 0 0" id="briefingHistorySub" data-i18n="mktHistSub">City &amp; regional median price trend over the past month and year.</p>
+            </div>
+            <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+              <div class="lang-switch" id="briefingHistoryRangeSwitch">
+                <button type="button" class="lang-btn active" data-hdays="30" data-i18n="range1M">1M</button>
+                <button type="button" class="lang-btn" data-hdays="90" data-i18n="range3M">3M</button>
+                <button type="button" class="lang-btn" data-hdays="365" data-i18n="range1Y">1Y</button>
+              </div>
+              <button type="button" class="btn btn-secondary btn-xs" id="btnOpenFullHistory" data-i18n="btnFullHistory">All Areas ↗</button>
+            </div>
+          </div>
+          <div id="briefingHistoryChart" class="history-chart-box"></div>
+          <div id="briefingZoneTrends" class="zone-trend-grid"></div>
+          <div id="briefingMonthlyCohorts" class="cohort-strip hidden"></div>
+        </div>
+
         <div class="card mt-16" id="secOppBoard">
           <div class="card-header-row" style="margin-bottom:6px">
             <div>
@@ -273,9 +294,15 @@
         </div>
 
         <div class="settings-grid mt-16">
-          <div class="card">
-            <h3 data-i18n="pulseDropsTitle">📉 Recent Price Drops</h3>
-            <div class="pulse-list" id="pulseRecentDrops"></div>
+          <div class="card" id="pulsePhotoConflictsCard">
+            <div class="card-header-row" style="margin-bottom:6px;flex-wrap:wrap;gap:8px">
+              <div>
+                <h3 style="margin:0" data-i18n="photoConflictsTitle">📸 Same Photo, Different Prices</h3>
+                <p class="muted small" style="margin:2px 0 0" data-i18n="photoConflictsSub">Catches agency markups &amp; secret re-posts using identical photos at different prices.</p>
+              </div>
+              <button type="button" class="btn btn-secondary btn-xs" id="btnScanPhotoHashes" data-i18n="btnScanPhotos">🔄 Scan Photos</button>
+            </div>
+            <div class="pulse-list" id="pulsePhotoConflicts"></div>
           </div>
           <div class="card">
             <h3 data-i18n="pulseSittingTitle">⏳ Longest on Market (Negotiate!)</h3>
@@ -374,6 +401,11 @@
               <option value="__CITY__" data-i18n="histCityAll">🌍 All Ashgabat (City Median)</option>
               <option value="30 mkr">📍 30 mkr</option>
             </select>
+            <div class="lang-switch" id="historyRangeSwitch">
+              <button type="button" class="lang-btn active" data-hdays="30" data-i18n="range1M">1M</button>
+              <button type="button" class="lang-btn" data-hdays="90" data-i18n="range3M">3M</button>
+              <button type="button" class="lang-btn" data-hdays="365" data-i18n="range1Y">1Y</button>
+            </div>
             <div class="lang-switch" id="historyMetricSwitch">
               <button type="button" class="lang-btn active" data-hmetric="median_usd" data-i18n="sortMedian">Price</button>
               <button type="button" class="lang-btn" data-hmetric="median_ppm2_usd">$/m²</button>
@@ -383,6 +415,7 @@
           </div>
           <div id="historyTrendChart" class="history-chart-box"></div>
           <div id="historyTrendMeta" class="history-meta-strip"></div>
+          <div id="historyMonthlyCohorts" class="cohort-strip hidden"></div>
         </div>
 
         <div class="card" id="pulseZonesCard" style="margin-bottom:16px">
@@ -628,7 +661,7 @@
             <span class="pill pill-green" id="tgConnectedBadge">● Connected</span>
           </div>
           <p class="muted small" style="margin:0 0 12px" id="tgConnectedSummary" data-i18n-html="tgCardDesc">
-            Connect your Telegram bot from <strong>@BotFather</strong> for instant photo alerts.
+            Instant photo alerts via your own Telegram bot.
           </p>
           <div class="form-row">
             <label class="toggle-row">
@@ -643,8 +676,8 @@
               <div class="form-row" style="margin-bottom:8px">
                 <label data-i18n="alertModeLabel">Alert Quality Mode</label>
                 <select id="setAlertMode" class="input">
-                  <option value="smart" data-i18n="modeSmart">Smart Deals + Priority Area</option>
-                  <option value="deals" data-i18n="modeDeals">🔥 A+ Bargains &amp; Drops Only</option>
+                  <option value="smart" data-i18n="modeSmart">🎯 Smart Deals + 30 mkr (Best)</option>
+                  <option value="deals" data-i18n="modeDeals">🔥 A+ Bargains Only</option>
                   <option value="all" data-i18n="modeAll">📢 All New (Bundled)</option>
                 </select>
               </div>
@@ -660,7 +693,7 @@
             </div>
             <div class="form-row" style="margin-bottom:8px">
               <label data-i18n="alertPrioLabel">Priority Area (Always Alert Clean Matches)</label>
-              <input type="text" id="setAlertPriorityDistrict" class="input" value="" placeholder="e.g. 30 mkr, Mir 4" />
+              <input type="text" id="setAlertPriorityDistrict" class="input" value="30 mkr" placeholder="30 mkr" />
             </div>
             <div class="toggles-bar" style="margin-bottom:8px">
               <label class="toggle-row">
@@ -683,7 +716,7 @@
             <button class="btn btn-secondary btn-sm" id="btnTestTelegram" data-i18n="sendTestAlert">✈️ Send Test Alert</button>
             <button class="btn btn-secondary btn-sm" id="btnSendWeeklyMacro" data-i18n="sendWeeklyMacro">📈 Macro Briefing</button>
             <button class="btn btn-secondary btn-sm" id="btnRegisterWebhook" data-i18n="registerWebhook">🔗 Sync Webhook</button>
-            <a class="btn btn-secondary btn-sm" href="https://t.me/BotFather" target="_blank" rel="noopener noreferrer" data-i18n="openBot">BotFather ↗</a>
+            
           </div>
           <details class="option-group">
             <summary><span data-i18n="tgAdvancedCreds">🔑 Bot Token &amp; Chat ID</span></summary>
@@ -694,7 +727,7 @@
               </div>
               <div class="form-row">
                 <label data-i18n="tgChatIdLabel">Chat ID</label>
-                <input type="text" id="setTelegramChatId" class="input" placeholder="123456789" inputmode="numeric" />
+                <input type="text" id="setTelegramChatId" class="input" placeholder="Your Telegram Chat ID" inputmode="numeric" />
               </div>
               <button class="btn btn-primary btn-sm btn-block" id="btnSaveSettings" data-i18n="saveSettings">Save Credentials</button>
             </div>
@@ -777,7 +810,6 @@
                 <th data-i18n="colLatency">Speed</th>
                 <th data-i18n="colFetched">Ads</th>
                 <th data-i18n="colNew">New</th>
-                <th data-i18n="colDrops">Drops</th>
                 <th data-i18n="colDetails">Info</th>
               </tr>
             </thead>
@@ -911,7 +943,7 @@
             <div class="form-row">
               <label data-i18n="fPubRangeLabel">TmCars Published Window</label>
               <select id="fPublishedRange" class="input">
-                <option value="" data-i18n="pubAny">Any time (Best for Price Drops)</option>
+                <option value="" data-i18n="pubAny">Any time (All active listings)</option>
                 <option value="1" data-i18n="pub1h">Last 1 hour</option>
                 <option value="2" data-i18n="pub5h">Last 5 hours</option>
                 <option value="3" data-i18n="pub1d">Last 1 day</option>
@@ -963,7 +995,7 @@
 
   <div class="toast-container" id="toastContainer"></div>
 
-  <script src="/static/ashgabat-map.js?v=20261214pro" defer></script>
-  <script src="/static/app.js?v=20261214pro" defer></script>
+  <script src="/static/ashgabat-map.js?v=20261214ph" defer></script>
+  <script src="/static/app.js?v=20261214ph" defer></script>
 </body>
 </html>

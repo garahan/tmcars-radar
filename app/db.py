@@ -6,7 +6,7 @@ import sqlite3
 import statistics
 import time
 from contextlib import contextmanager
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Dict, Iterator, List, Optional, Sequence, Tuple
 
@@ -44,6 +44,7 @@ from app.extractor import (
     normalize_price_usd_tmt,
     parse_days_on_market,
 )
+from app.photo_hash import are_photos_visually_same, dhash_hamming_distance, normalize_image_url
 from app.url_builder import build_tmcars_url
 
 logger = logging.getLogger("tmcars_radar.db")
@@ -89,7 +90,7 @@ DEFAULT_SETTINGS: Dict[str, str] = {
     "alert_min_score": "70",        # minimum Opportunity Score (10..99) in smart mode
     "alert_skip_vip": "true",       # skip VIP/agency ads from Telegram buzzes
     "alert_skip_risks": "true",     # skip ipoteka & pod snos demolition ads from Telegram buzzes
-    "alert_priority_district": "",
+    "alert_priority_district": "30 mkr",
     "alert_bundle_multi": "true",   # bundle 2+ worthy matches in a scan into 1 Telegram message
     "dnd_enabled": "true",
     "dnd_start": "23:00",
@@ -211,6 +212,9 @@ class Database:
                             c.execute("ALTER TABLE radar_matches ADD COLUMN inspection_json TEXT")
                         if "inspection_score" not in cols:
                             c.execute("ALTER TABLE radar_matches ADD COLUMN inspection_score INTEGER")
+                    lcols = {r[1] for r in c.execute("PRAGMA table_info(listings)").fetchall()}
+                    if lcols and "image_hash" not in lcols:
+                        c.execute("ALTER TABLE listings ADD COLUMN image_hash TEXT")
                     c.execute(
                         """
                         CREATE TABLE IF NOT EXISTS district_snapshots (
@@ -422,6 +426,7 @@ class Database:
                 city_name TEXT,
                 description TEXT,
                 image_url TEXT,
+                image_hash TEXT,
                 is_vip INTEGER NOT NULL DEFAULT 0,
                 elapsed_time TEXT,
                 first_seen_at TEXT NOT NULL,
@@ -555,6 +560,7 @@ class Database:
                         self._exec(conn, "ALTER TABLE radar_matches ADD COLUMN IF NOT EXISTS pipeline_status TEXT NOT NULL DEFAULT 'watching'")
                         self._exec(conn, "ALTER TABLE radar_matches ADD COLUMN IF NOT EXISTS inspection_json TEXT")
                         self._exec(conn, "ALTER TABLE radar_matches ADD COLUMN IF NOT EXISTS inspection_score INTEGER")
+                        self._exec(conn, "ALTER TABLE listings ADD COLUMN IF NOT EXISTS image_hash TEXT")
                     else:
                         cols = {r["name"] for r in self._fetchall(conn, "PRAGMA table_info(radar_matches)")}
                         if "user_note" not in cols:
@@ -565,6 +571,9 @@ class Database:
                             self._exec(conn, "ALTER TABLE radar_matches ADD COLUMN inspection_json TEXT")
                         if "inspection_score" not in cols:
                             self._exec(conn, "ALTER TABLE radar_matches ADD COLUMN inspection_score INTEGER")
+                        lcols = {r["name"] for r in self._fetchall(conn, "PRAGMA table_info(listings)")}
+                        if "image_hash" not in lcols:
+                            self._exec(conn, "ALTER TABLE listings ADD COLUMN image_hash TEXT")
                 except Exception:
                     pass
                 for k, v in DEFAULT_SETTINGS.items():
@@ -885,6 +894,89 @@ class Database:
                     }
 
             return False, price_drop_info
+
+    # ---------- Perceptual Photo Fingerprinting (Same-Photo, Different-Price Shield) ----------
+    def get_listings_missing_image_hash(
+        self,
+        *,
+        listing_ids: Optional[Sequence[int]] = None,
+        limit: int = 50,
+    ) -> List[Dict[str, Any]]:
+        with self.connect(write=False) as conn:
+            if listing_ids is not None:
+                ids = [int(x) for x in listing_ids]
+                if not ids:
+                    return []
+                placeholders = ",".join("?" for _ in ids)
+                return self._fetchall(
+                    conn,
+                    f"""
+                    SELECT id, image_url
+                    FROM listings
+                    WHERE id IN ({placeholders})
+                      AND image_url IS NOT NULL
+                      AND TRIM(image_url) != ''
+                      AND (image_hash IS NULL OR TRIM(image_hash) = '')
+                    LIMIT ?
+                    """,
+                    [*ids, int(limit)],
+                )
+            return self._fetchall(
+                conn,
+                """
+                SELECT id, image_url
+                FROM listings
+                WHERE image_url IS NOT NULL
+                  AND TRIM(image_url) != ''
+                  AND (image_hash IS NULL OR TRIM(image_hash) = '')
+                ORDER BY last_seen_at DESC, id DESC
+                LIMIT ?
+                """,
+                (int(limit),),
+            )
+
+    def count_listings_missing_image_hash(self) -> int:
+        with self.connect(write=False) as conn:
+            row = self._fetchone(
+                conn,
+                """
+                SELECT COUNT(*) AS c
+                FROM listings
+                WHERE image_url IS NOT NULL
+                  AND TRIM(image_url) != ''
+                  AND (image_hash IS NULL OR TRIM(image_hash) = '')
+                """,
+            )
+            return int((row or {}).get("c") or 0)
+
+    def get_hashed_listing_ids(self, listing_ids: Sequence[int]) -> set[int]:
+        ids = [int(x) for x in listing_ids]
+        if not ids:
+            return set()
+        placeholders = ",".join("?" for _ in ids)
+        with self.connect(write=False) as conn:
+            rows = self._fetchall(
+                conn,
+                f"SELECT id FROM listings WHERE id IN ({placeholders}) AND image_hash IS NOT NULL AND TRIM(image_hash) != ''",
+                ids,
+            )
+            return {int(r["id"]) for r in rows}
+
+    def update_listing_image_hashes(self, hashes: Dict[int, str]) -> int:
+        if not hashes:
+            return 0
+        updated = 0
+        with self.connect() as conn:
+            for lid, h in hashes.items():
+                if not h:
+                    continue
+                cur = self._exec(
+                    conn,
+                    "UPDATE listings SET image_hash = ? WHERE id = ?",
+                    (str(h).strip(), int(lid)),
+                )
+                updated += max(0, int(cur.rowcount or 0))
+        return updated
 
     def record_match(
         self,
@@ -1632,6 +1724,9 @@ class Database:
             else None
         )
 
+        same_photo_conflicts = self.extract_same_photo_price_conflicts(unique_items)
+        unhashed_photos_count = self.count_listings_missing_image_hash()
+
         return {
             "summary": {
                 "total_listings": len(unique_items),
@@ -1649,6 +1744,8 @@ class Database:
                 "a_plus_count": a_plus_count,
                 "avg_opportunity_score": avg_opp,
                 "price_drops_count": len(drops),
+                "same_photo_conflicts_count": len(same_photo_conflicts),
+                "unhashed_photos_count": unhashed_photos_count,
                 "avg_days_on_market": round(sum(days_list) / len(days_list), 1) if days_list else None,
                 "usd_to_tmt_rate": usd_rate,
                 "display_currency": settings.get("display_currency") or "auto",
@@ -1664,18 +1761,20 @@ class Database:
             "districts": districts[:25],
             "top_deals": deals[:8],
             "recent_drops": drops[:8],
+            "same_photo_conflicts": same_photo_conflicts[:12],
             "longest_on_market": sitting[:8],
         }
 
     def get_market_pulse_overlay(self, matches: Optional[List[Dict[str, Any]]] = None) -> Dict[str, Any]:
-        """Lightweight overlay (recent drops, sitting >3d, 7d activity) for full-market pulse without re-running full radar stats."""
+        """Lightweight overlay (same-photo conflicts, sitting >3d, 7d activity) for full-market pulse."""
         settings = self.get_settings()
         try:
             usd_rate = float(settings.get("usd_to_tmt_rate") or 19.5)
         except ValueError:
             usd_rate = 19.5
-        items = matches if matches is not None else self.list_matches(include_baseline=True, status_filter="all", limit=150)
+        items = matches if matches is not None else self.list_matches(include_baseline=True, status_filter="all", limit=200)
         seen_ids: set[int] = set()
+        unique_items: List[Dict[str, Any]] = []
         drops: List[Dict[str, Any]] = []
         sitting: List[Dict[str, Any]] = []
         day_counts: Dict[str, int] = {}
@@ -1684,6 +1783,7 @@ class Database:
             if lid in seen_ids:
                 continue
             seen_ids.add(lid)
+            unique_items.append(it)
             if it.get("latest_price_drop"):
                 drops.append(it)
             if it.get("days_on_market") is not None and int(it["days_on_market"]) >= 3:
@@ -1694,9 +1794,13 @@ class Database:
         drops.sort(key=lambda x: str((x.get("latest_price_drop") or {}).get("recorded_at") or ""), reverse=True)
         sitting.sort(key=lambda x: int(x.get("days_on_market") or 0), reverse=True)
         daily_activity = [{"date": d, "count": day_counts[d]} for d in sorted(day_counts.keys())[-7:]]
+        same_photo_conflicts = self.extract_same_photo_price_conflicts(unique_items)
         return {
             "usd_to_tmt_rate": usd_rate,
             "recent_drops": drops[:8],
+            "same_photo_conflicts": same_photo_conflicts[:12],
+            "same_photo_conflicts_count": len(same_photo_conflicts),
+            "unhashed_photos_count": self.count_listings_missing_image_hash(),
             "longest_on_market": sitting[:8],
             "daily_activity": daily_activity,
             "price_drops_count": len(drops),
@@ -1842,42 +1946,123 @@ class Database:
     @staticmethod
     def _attach_duplicate_clusters(items: List[Dict[str, Any]]) -> None:
         """
-        Detect likely duplicate / multi-agency postings of the same apartment:
-        same canonical district + same rooms + compatible floor + area within ±3m²
-        (or similar price within ±20% when area is missing on same floor).
+        Detect duplicate / multi-agency postings of the same property using TWO signals:
+          1. Visual Photo Match (`same_photo`): identical normalized thumbnail URL OR
+             perceptual 64-bit dHash Hamming distance <= 6 (works across ANY district,
+             missing m², or rewritten title — catches agency re-posts at different prices!).
+          2. Spec Match (`same_specs`): same canonical district + same rooms + compatible floor
+             + area within ±3m² (or similar price within ±16% on same floor).
+        Deduplicates by canonical listing ID so overlapping radars never flag a listing against itself.
         """
-        # Group candidate buckets by (district, rooms)
-        buckets: Dict[Tuple[str, int], List[Dict[str, Any]]] = {}
         for it in items:
             it["duplicate_cluster"] = None
+
+        # Deduplicate by canonical listing id first
+        by_lid: Dict[int, List[Dict[str, Any]]] = {}
+        unique_reps: List[Dict[str, Any]] = []
+        for it in items:
+            lid = int(it["id"])
+            if lid not in by_lid:
+                by_lid[lid] = []
+                unique_reps.append(it)
+            by_lid[lid].append(it)
+
+        n = len(unique_reps)
+        if n < 2:
+            return
+
+        parent = list(range(n))
+
+        def _find(x: int) -> int:
+            while parent[x] != x:
+                parent[x] = parent[parent[x]]
+                x = parent[x]
+            return x
+
+        def _union(x: int, y: int) -> None:
+            rx, ry = _find(x), _find(y)
+            if rx != ry:
+                parent[ry] = rx
+
+        photo_matched_indices: set[int] = set()
+
+        # Pass 1A: Fast exact normalized image URL grouping
+        url_groups: Dict[str, List[int]] = {}
+        parsed_dhash_ints: List[Optional[int]] = []
+        for idx, it in enumerate(unique_reps):
+            nu = normalize_image_url(it.get("image_url"))
+            if nu:
+                url_groups.setdefault(nu, []).append(idx)
+            ih = str(it.get("image_hash") or "").strip().lower()
+            if len(ih) == 16:
+                try:
+                    parsed_dhash_ints.append(int(ih, 16))
+                except ValueError:
+                    parsed_dhash_ints.append(None)
+            else:
+                parsed_dhash_ints.append(None)
+
+        for idxs in url_groups.values():
+            if len(idxs) >= 2:
+                first_i = idxs[0]
+                photo_matched_indices.add(first_i)
+                for other_i in idxs[1:]:
+                    _union(first_i, other_i)
+                    photo_matched_indices.add(other_i)
+
+        # Pass 1B: Perceptual 64-bit dHash comparison (Hamming distance <= 6)
+        hashed_indices = [i for i, v in enumerate(parsed_dhash_ints) if v is not None]
+        for pos_a in range(len(hashed_indices)):
+            i = hashed_indices[pos_a]
+            hi = parsed_dhash_ints[i]
+            assert hi is not None
+            for pos_b in range(pos_a + 1, len(hashed_indices)):
+                j = hashed_indices[pos_b]
+                hj = parsed_dhash_ints[j]
+                assert hj is not None
+                if bin(hi ^ hj).count("1") <= 6:
+                    _union(i, j)
+                    photo_matched_indices.add(i)
+                    photo_matched_indices.add(j)
+
+        # Also catch prefixed sha: fallback hashes if Pillow wasn't available
+        sha_groups: Dict[str, List[int]] = {}
+        for idx, it in enumerate(unique_reps):
+            ih = str(it.get("image_hash") or "").strip().lower()
+            if ih.startswith("sha:"):
+                sha_groups.setdefault(ih, []).append(idx)
+        for idxs in sha_groups.values():
+            if len(idxs) >= 2:
+                first_i = idxs[0]
+                photo_matched_indices.add(first_i)
+                for other_i in idxs[1:]:
+                    _union(first_i, other_i)
+                    photo_matched_indices.add(other_i)
+
+        # Pass 2: Spec-based duplicate matching (district + rooms + floor + area)
+        spec_buckets: Dict[Tuple[str, int], List[int]] = {}
+        for idx, it in enumerate(unique_reps):
             dist = str(it.get("district") or "").strip().lower()
             rooms = it.get("rooms")
             if not dist or dist in ("ashgabat", "ашхабад", "other", "unknown") or rooms is None:
                 continue
-            buckets.setdefault((dist, int(rooms)), []).append(it)
+            spec_buckets.setdefault((dist, int(rooms)), []).append(idx)
 
-        cluster_seq = 0
-        for (_dist, _rooms), group in buckets.items():
-            if len(group) < 2:
+        for idxs in spec_buckets.values():
+            if len(idxs) < 2:
                 continue
-            visited: set[int] = set()
-            for i, a in enumerate(group):
-                if i in visited:
-                    continue
-                comp = [i]
+            for pos_a in range(len(idxs)):
+                i = idxs[pos_a]
+                a = unique_reps[i]
                 a_area = a.get("area_m2")
                 a_floor = a.get("floor")
                 a_usd = (a.get("normalized_price") or {}).get("usd")
-                for j in range(i + 1, len(group)):
-                    if j in visited:
-                        continue
-                    b = group[j]
-                    if a.get("id") == b.get("id"):
-                        continue
+                for pos_b in range(pos_a + 1, len(idxs)):
+                    j = idxs[pos_b]
+                    b = unique_reps[j]
                     b_area = b.get("area_m2")
                     b_floor = b.get("floor")
                     b_usd = (b.get("normalized_price") or {}).get("usd")
-                    # Floor mismatch rules out same unit
                     if a_floor is not None and b_floor is not None and a_floor != b_floor:
                         continue
                     same_unit = False
@@ -1889,44 +2074,103 @@ class Database:
                         if a_usd and b_usd and abs(a_usd - b_usd) / max(a_usd, b_usd) <= 0.16:
                             same_unit = True
                     if same_unit:
-                        comp.append(j)
-                if len(comp) >= 2:
-                    cluster_seq += 1
-                    cid = f"dup-{cluster_seq}"
-                    members = [group[idx] for idx in comp]
-                    for idx in comp:
-                        visited.add(idx)
-                    priced = [
-                        (m, (m.get("normalized_price") or {}).get("usd"))
-                        for m in members
-                    ]
-                    valid_prices = [p for _, p in priced if p and p > 0]
-                    min_usd = min(valid_prices) if valid_prices else None
-                    max_usd = max(valid_prices) if valid_prices else None
-                    peers = []
-                    for m, u in sorted(priced, key=lambda x: (x[1] is None, x[1] or 0)):
-                        peers.append(
-                            {
-                                "match_id": m.get("match_id"),
-                                "listing_id": m.get("id"),
-                                "usd": u,
-                                "is_owner": bool((m.get("tags") or {}).get("is_owner_text")),
-                                "is_vip": bool(m.get("is_vip")),
-                                "title": str(m.get("title") or "")[:72],
-                                "full_url": m.get("full_url"),
-                            }
-                        )
-                    for m in members:
-                        m_usd = (m.get("normalized_price") or {}).get("usd")
-                        m["duplicate_cluster"] = {
-                            "cluster_id": cid,
-                            "cluster_size": len(members),
-                            "cluster_min_usd": min_usd,
-                            "cluster_max_usd": max_usd,
-                            "savings_vs_highest_usd": (max_usd - min_usd) if (min_usd and max_usd and max_usd > min_usd) else 0,
-                            "is_cheapest_in_cluster": bool(min_usd and m_usd and m_usd <= min_usd),
-                            "peers": peers,
-                        }
+                        _union(i, j)
+
+        # Group connected components
+        comps: Dict[int, List[int]] = {}
+        for idx in range(n):
+            comps.setdefault(_find(idx), []).append(idx)
+
+        cluster_seq = 0
+        for comp_idxs in comps.values():
+            if len(comp_idxs) < 2:
+                continue
+            cluster_seq += 1
+            has_photo_match = any(idx in photo_matched_indices for idx in comp_idxs)
+            cid = f"{'photo' if has_photo_match else 'dup'}-{cluster_seq}"
+            members = [unique_reps[idx] for idx in comp_idxs]
+            priced = [
+                (m, (m.get("normalized_price") or {}).get("usd"))
+                for m in members
+            ]
+            valid_prices = [p for _, p in priced if p and p > 0]
+            min_usd = min(valid_prices) if valid_prices else None
+            max_usd = max(valid_prices) if valid_prices else None
+            savings = (max_usd - min_usd) if (min_usd and max_usd and max_usd > min_usd) else 0
+            same_photo_diff_price = bool(has_photo_match and savings > 0)
+
+            peers = []
+            for m, u in sorted(priced, key=lambda x: (x[1] is None, x[1] or 0)):
+                peers.append(
+                    {
+                        "match_id": m.get("match_id"),
+                        "listing_id": m.get("id"),
+                        "usd": u,
+                        "district": m.get("district") or m.get("city_name") or "",
+                        "is_owner": bool((m.get("tags") or {}).get("is_owner_text")),
+                        "is_vip": bool(m.get("is_vip")),
+                        "title": str(m.get("title") or "")[:72],
+                        "full_url": m.get("full_url"),
+                        "image_url": m.get("image_url"),
+                        "elapsed_time": m.get("elapsed_time"),
+                    }
+                )
+
+            for rep in members:
+                lid = int(rep["id"])
+                for item_copy in by_lid[lid]:
+                    m_usd = (item_copy.get("normalized_price") or {}).get("usd")
+                    item_copy["duplicate_cluster"] = {
+                        "cluster_id": cid,
+                        "match_reason": "same_photo" if has_photo_match else "same_specs",
+                        "same_photo": has_photo_match,
+                        "same_photo_diff_price": same_photo_diff_price,
+                        "cluster_size": len(members),
+                        "cluster_min_usd": min_usd,
+                        "cluster_max_usd": max_usd,
+                        "savings_vs_highest_usd": savings,
+                        "is_cheapest_in_cluster": bool(min_usd and m_usd and m_usd <= min_usd),
+                        "peers": peers,
+                    }
+
+    @staticmethod
+    def extract_same_photo_price_conflicts(items: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+        """
+        Return deduplicated photo-duplicate clusters where the SAME photo is listed
+        at DIFFERENT prices (ordered by biggest potential savings first).
+        """
+        seen_cids: set[str] = set()
+        conflicts: List[Dict[str, Any]] = []
+        for it in items:
+            dup = it.get("duplicate_cluster")
+            if not dup or not dup.get("same_photo_diff_price"):
+                continue
+            cid = str(dup.get("cluster_id") or "")
+            if not cid or cid in seen_cids:
+                continue
+            seen_cids.add(cid)
+            peers = dup.get("peers") or []
+            thumb = next((p.get("image_url") for p in peers if p.get("image_url")), it.get("image_url"))
+            dist = next((p.get("district") for p in peers if p.get("district")), it.get("district") or "")
+            min_u = dup.get("cluster_min_usd")
+            max_u = dup.get("cluster_max_usd")
+            sav = int(dup.get("savings_vs_highest_usd") or 0)
+            pct = round((sav / max_u) * 100.0, 1) if (max_u and max_u > 0 and sav > 0) else None
+            conflicts.append(
+                {
+                    "cluster_id": cid,
+                    "cluster_size": dup.get("cluster_size", len(peers)),
+                    "image_url": thumb,
+                    "district": dist,
+                    "min_usd": min_u,
+                    "max_usd": max_u,
+                    "savings_usd": sav,
+                    "spread_pct": pct,
+                    "peers": peers,
+                }
+            )
+        conflicts.sort(key=lambda x: (-int(x.get("savings_usd") or 0), -int(x.get("cluster_size") or 0)))
+        return conflicts
 
     # ---------- District Price History & Rolling Census Snapshots ----------
     def seed_district_snapshots_from_census(self) -> int:
@@ -2134,8 +2378,86 @@ class Database:
             out[key] = latest
         return out
 
+    def _compute_listing_monthly_cohorts(
+        self,
+        *,
+        district_filter: Optional[str] = None,
+        max_months: int = 12,
+    ) -> List[Dict[str, Any]]:
+        """
+        Compute honest observed monthly median prices (`YYYY-MM`) from real TmCars listing
+        post dates (`elapsed_time` / `first_seen_at`) stored in `listings`.
+        Never fabricates data — only returns months with >= 2 clean priced listings.
+        """
+        settings = self.get_settings()
+        try:
+            usd_rate = float(settings.get("usd_to_tmt_rate") or 19.5)
+        except ValueError:
+            usd_rate = 19.5
+        with self.connect(write=False) as conn:
+            rows = self._fetchall(
+                conn,
+                """
+                SELECT id, title, description, city_name, effective_price, area_m2,
+                       elapsed_time, first_seen_at
+                FROM listings
+                WHERE effective_price IS NOT NULL AND effective_price > 0
+                """,
+            )
+        now = datetime.now(timezone.utc)
+        dl_filter = district_filter.strip().lower() if district_filter else None
+        buckets: Dict[str, Dict[str, Any]] = {}
+        for r in rows:
+            title_s = r.get("title") or ""
+            desc_s = r.get("description") or ""
+            if dl_filter:
+                dist = extract_district(title_s, desc_s, r.get("city_name") or "") or ""
+                if dist.strip().lower() != dl_filter:
+                    continue
+            dom = parse_days_on_market(r.get("elapsed_time") or "", r.get("first_seen_at"))
+            if dom is None or dom < 0 or dom > 420:
+                continue
+            tags = extract_listing_tags(title_s, desc_s)
+            np_info = normalize_price_usd_tmt(
+                r.get("effective_price"),
+                subcategory_id=479,
+                usd_to_tmt_rate=usd_rate,
+                area_m2=r.get("area_m2"),
+                text_hint=f"{title_s} {desc_s}",
+            )
+            usd = np_info.get("usd")
+            if not usd or usd < 8_000 or usd > 1_500_000:
+                continue
+            if tags.get("is_ipoteka") and usd < 38_000:
+                continue
+            post_dt = now - timedelta(days=int(dom))
+            ym = post_dt.strftime("%Y-%m")
+            b = buckets.setdefault(ym, {"usd": [], "ppm2": []})
+            b["usd"].append(int(usd))
+            ppm2 = np_info.get("usd_per_m2")
+            if ppm2 and 250.0 <= float(ppm2) <= 4500.0:
+                b["ppm2"].append(float(ppm2))
+
+        cohorts: List[Dict[str, Any]] = []
+        for ym in sorted(buckets.keys())[-max_months:]:
+            b = buckets[ym]
+            if len(b["usd"]) < 2:
+                continue
+            cohorts.append(
+                {
+                    "snapshot_date": ym,
+                    "month": ym,
+                    "count": len(b["usd"]),
+                    "median_usd": int(round(statistics.median(b["usd"]))),
+                    "median_ppm2_usd": round(statistics.median(b["ppm2"]), 1) if b["ppm2"] else None,
+                }
+            )
+        return cohorts
+
     def get_district_history(self, district: str, days: int = 90) -> Dict[str, Any]:
         dl = district.strip().lower()
+        days_clamped = max(2, min(int(days or 90), 365))
+        cutoff = (datetime.now(timezone.utc) - timedelta(days=days_clamped)).date().isoformat()
         with self.connect(write=False) as conn:
             rows = self._fetchall(
                 conn,
@@ -2149,7 +2471,8 @@ class Database:
                 """,
                 (dl,),
             )
-        series = rows[-days:] if len(rows) > days else rows
+        windowed = [r for r in rows if str(r.get("snapshot_date") or "") >= cutoff]
+        series = windowed if windowed else (rows[-1:] if rows else [])
         latest = series[-1] if series else None
         first = series[0] if series else None
         price_chg = None
@@ -2192,11 +2515,15 @@ class Database:
 
         dom = float((latest or {}).get("avg_days_on_market") or 0)
         liquidity = "high" if (0 < dom <= 3.0) else ("medium" if dom <= 8.0 else "slow")
+        max_months = 2 if days_clamped <= 35 else (4 if days_clamped <= 100 else 12)
+        monthly_cohorts = self._compute_listing_monthly_cohorts(district_filter=dl, max_months=max_months)
 
         return {
             "district": (latest or {}).get("district") or district,
             "zone": (latest or {}).get("zone"),
+            "days": days_clamped,
             "points": series,
+            "monthly_cohorts": monthly_cohorts,
             "summary": {
                 "points_count": len(series),
                 "latest_median_usd": (latest or {}).get("median_usd"),
@@ -2212,7 +2539,13 @@ class Database:
         }
 
     def get_market_history(self, days: int = 90) -> Dict[str, Any]:
-        """Aggregate daily citywide & 5-zone market curves from `district_snapshots`."""
+        """
+        Aggregate calendar-accurate daily citywide, 5-zone & priority-district curves
+        from `district_snapshots` (supporting 1M=30d, 3M=90d, 1Y=365d), plus honest
+        observed listing-date monthly cohorts.
+        """
+        days_clamped = max(2, min(int(days or 90), 365))
+        cutoff = (datetime.now(timezone.utc) - timedelta(days=days_clamped)).date().isoformat()
         with self.connect(write=False) as conn:
             rows = self._fetchall(
                 conn,
@@ -2225,11 +2558,15 @@ class Database:
             )
         by_date: Dict[str, List[Dict[str, Any]]] = {}
         by_zone_date: Dict[str, Dict[str, List[Dict[str, Any]]]] = {}
+        by_dist: Dict[str, List[Dict[str, Any]]] = {}
         for r in rows:
             dt = str(r["snapshot_date"])
             z = str(r.get("zone") or "Center")
+            dist_k = str(r.get("district") or "").strip().lower()
             by_date.setdefault(dt, []).append(r)
             by_zone_date.setdefault(z, {}).setdefault(dt, []).append(r)
+            if dist_k:
+                by_dist.setdefault(dist_k, []).append(r)
 
         def _agg_day(dt: str, items: List[Dict[str, Any]]) -> Dict[str, Any]:
             meds = [int(x["median_usd"]) for x in items if x.get("median_usd")]
@@ -2244,14 +2581,96 @@ class Database:
                 "budget_40_55_pct": round(statistics.mean(b40), 1) if b40 else None,
             }
 
-        city_series = [_agg_day(dt, items) for dt, items in sorted(by_date.items())][-days:]
-        zones_series = {
-            z: [_agg_day(dt, items) for dt, items in sorted(dmap.items())][-days:]
-            for z, dmap in by_zone_date.items()
-        }
+        def _filter_window(pts: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+            w = [p for p in pts if str(p.get("snapshot_date") or "") >= cutoff]
+            return w if w else (pts[-1:] if pts else [])
+
+        def _summarize_series(pts: List[Dict[str, Any]]) -> Dict[str, Any]:
+            if not pts:
+                return {
+                    "points_count": 0,
+                    "latest_median_usd": None,
+                    "first_median_usd": None,
+                    "change_pct": None,
+                    "latest_ppm2_usd": None,
+                    "ppm2_change_pct": None,
+                    "latest_supply": 0,
+                    "trend": "stable",
+                }
+            first, latest = pts[0], pts[-1]
+            chg = None
+            ppm2_chg = None
+            if len(pts) >= 2:
+                if first.get("median_usd") and latest.get("median_usd"):
+                    chg = round(((latest["median_usd"] - first["median_usd"]) / first["median_usd"]) * 100.0, 1)
+                if first.get("median_ppm2_usd") and latest.get("median_ppm2_usd"):
+                    ppm2_chg = round(
+                        ((latest["median_ppm2_usd"] - first["median_ppm2_usd"]) / first["median_ppm2_usd"]) * 100.0,
+                        1,
+                    )
+            trend = "stable"
+            if chg is not None:
+                trend = "cooling" if chg <= -2.0 else ("heating" if chg >= 2.0 else "stable")
+            return {
+                "points_count": len(pts),
+                "first_date": first.get("snapshot_date"),
+                "latest_date": latest.get("snapshot_date"),
+                "latest_median_usd": latest.get("median_usd"),
+                "first_median_usd": first.get("median_usd"),
+                "change_pct": chg,
+                "latest_ppm2_usd": latest.get("median_ppm2_usd"),
+                "ppm2_change_pct": ppm2_chg,
+                "latest_supply": latest.get("total_on_tmcars") or 0,
+                "trend": trend,
+            }
+
+        all_city = [_agg_day(dt, items) for dt, items in sorted(by_date.items())]
+        city_series = _filter_window(all_city)
+        zones_series: Dict[str, List[Dict[str, Any]]] = {}
+        zone_summaries: List[Dict[str, Any]] = []
+        for z in ("Center", "East", "South", "West", "North"):
+            dmap = by_zone_date.get(z) or {}
+            z_all = [_agg_day(dt, items) for dt, items in sorted(dmap.items())]
+            z_pts = _filter_window(z_all)
+            if z_pts:
+                zones_series[z] = z_pts
+                zs = _summarize_series(z_pts)
+                zs["zone"] = z
+                zone_summaries.append(zs)
+        # Include any extra zones if present
+        for z, dmap in by_zone_date.items():
+            if z not in zones_series:
+                z_pts = _filter_window([_agg_day(dt, items) for dt, items in sorted(dmap.items())])
+                if z_pts:
+                    zones_series[z] = z_pts
+                    zs = _summarize_series(z_pts)
+                    zs["zone"] = z
+                    zone_summaries.append(zs)
+
+        priority_keys = ("30 mkr", "mir 7", "11 mkr", "howdan a", "hitrowka", "çoganly", "mir 2", "3 mkr")
+        priority_districts: List[Dict[str, Any]] = []
+        for pk in priority_keys:
+            d_rows = by_dist.get(pk)
+            if not d_rows:
+                continue
+            d_pts = _filter_window(d_rows)
+            ds = _summarize_series(d_pts)
+            ds["district"] = d_pts[-1].get("district") or pk
+            ds["zone"] = d_pts[-1].get("zone") or "Center"
+            ds["budget_40_55_pct"] = d_pts[-1].get("budget_40_55_pct")
+            priority_districts.append(ds)
+
+        max_months = 2 if days_clamped <= 35 else (4 if days_clamped <= 100 else 12)
+        monthly_cohorts = self._compute_listing_monthly_cohorts(max_months=max_months)
+
         return {
+            "days": days_clamped,
             "city": city_series,
+            "city_summary": _summarize_series(city_series),
             "zones": zones_series,
+            "zone_summaries": zone_summaries,
+            "priority_districts": priority_districts,
+            "monthly_cohorts": monthly_cohorts,
             "census_status": self.get_census_status(),
         }
 

@@ -745,3 +745,192 @@ async def test_gemini_ai_advisor_caching_validation_and_quota_guard(tmp_path: Pa
     # Now daily_used == 2 == daily_limit -> 3rd uncached call MUST raise AiQuotaError!
     with pytest.raises(AiQuotaError):
         await advisor.audit_listing(match, lang="ru")
+
+
+def test_perceptual_dhash_catches_same_photo_different_price(tmp_path: Path):
+    import io
+    from PIL import Image, ImageDraw
+    from app.photo_hash import are_photos_visually_same, compute_dhash_from_bytes, dhash_hamming_distance
+
+    # Build a distinctive synthetic apartment room photo (non-flat gradients + shapes)
+    img = Image.new("RGB", (240, 180), (225, 220, 210))
+    draw = ImageDraw.Draw(img)
+    draw.rectangle([10, 15, 95, 110], fill=(70, 130, 180))   # window
+    draw.rectangle([120, 95, 225, 165], fill=(140, 75, 45))  # sofa
+    draw.ellipse([155, 20, 205, 70], fill=(245, 200, 70))    # lamp
+    draw.polygon([(0, 145), (110, 120), (240, 175), (0, 180)], fill=(105, 85, 65))
+
+    buf_jpeg = io.BytesIO()
+    img.save(buf_jpeg, format="JPEG", quality=88)
+    h_jpeg = compute_dhash_from_bytes(buf_jpeg.getvalue())
+
+    # Simulate an agency re-uploading the SAME photo resized & recompressed as WebP
+    buf_webp = io.BytesIO()
+    img.resize((180, 135)).save(buf_webp, format="WEBP", quality=62)
+    h_webp = compute_dhash_from_bytes(buf_webp.getvalue())
+
+    # And a completely different photo
+    img_other = Image.new("RGB", (240, 180), (40, 50, 70))
+    d2 = ImageDraw.Draw(img_other)
+    d2.polygon([(20, 10), (220, 30), (140, 170)], fill=(230, 235, 240))
+    d2.rectangle([5, 130, 70, 175], fill=(220, 60, 60))
+    buf_other = io.BytesIO()
+    img_other.save(buf_other, format="WEBP", quality=80)
+    h_other = compute_dhash_from_bytes(buf_other.getvalue())
+
+    assert h_jpeg is not None and len(h_jpeg) == 16
+    assert h_webp is not None and len(h_webp) == 16
+    dist_same = dhash_hamming_distance(h_jpeg, h_webp)
+    dist_diff = dhash_hamming_distance(h_jpeg, h_other)
+    assert dist_same is not None and dist_same <= 6
+    assert dist_diff is not None and dist_diff > 10
+    assert are_photos_visually_same("https://a.example/1.jpg", h_jpeg, "https://b.example/2.webp", h_webp) is True
+    assert are_photos_visually_same("https://a.example/1.jpg", h_jpeg, "https://c.example/3.webp", h_other) is False
+
+    # End-to-end DB check: DIFFERENT titles, DIFFERENT districts, MISSING area — ONLY same photo links them!
+    db = Database(db_path=tmp_path / "photo_dup.db")
+    radar = db.create_radar("Ashgabat Shield", REAL_ESTATE_SALE_SUBCAT_ID, {"city": "AG"})
+
+    owner_ad = {
+        "id": 9101,
+        "title": "30 mkr gyssagly satlyk jay eyesinden",
+        "href": "/others/9101",
+        "price": 43000,
+        "parsed_price": None,
+        "effective_price": 43000,
+        "area_m2": None,
+        "price_per_m2": None,
+        "city_name": "Ашхабад",
+        "description": "eyesinden arassa",
+        "image_url": "https://media.tapgo.biz/tmcars-images/thumbnail/2026/12/14/owner-a.webp",
+        "is_vip": False,
+        "elapsed_time": "1 sagat öň",
+    }
+    makler_ad = {
+        "id": 9102,
+        "title": "Srochno prodam otlichnuyu kvartiru v centre",
+        "href": "/others/9102",
+        "price": 49000,
+        "parsed_price": None,
+        "effective_price": 49000,
+        "area_m2": None,
+        "price_per_m2": None,
+        "city_name": "Ашхабад",
+        "description": "rieltor pomosh",
+        "image_url": "https://media.tapgo.biz/tmcars-images/thumbnail/2026/12/14/agency-b.webp",
+        "is_vip": True,
+        "elapsed_time": "şu wagt",
+    }
+    unrelated_ad = {
+        "id": 9103,
+        "title": "Mir 7 2 kom 58m2",
+        "href": "/others/9103",
+        "price": 46000,
+        "parsed_price": None,
+        "effective_price": 46000,
+        "area_m2": 58.0,
+        "price_per_m2": 793.1,
+        "city_name": "Ашхабад",
+        "description": "mir 7",
+        "image_url": "https://media.tapgo.biz/tmcars-images/thumbnail/2026/12/14/other-c.webp",
+        "is_vip": False,
+        "elapsed_time": "2 gün öň",
+    }
+    for it in (owner_ad, makler_ad, unrelated_ad):
+        db.upsert_listing_and_check_price_drop(it)
+        db.record_match(radar["id"], it["id"], is_baseline=False)
+
+    assert db.count_listings_missing_image_hash() == 3
+    updated = db.update_listing_image_hashes({9101: h_jpeg, 9102: h_webp, 9103: h_other})
+    assert updated == 3
+    assert db.count_listings_missing_image_hash() == 0
+
+    matches = db.list_matches(radar_id=radar["id"], include_baseline=True)
+    by_id = {m["id"]: m for m in matches}
+
+    c_owner = by_id[9101]["duplicate_cluster"]
+    c_makler = by_id[9102]["duplicate_cluster"]
+    assert c_owner is not None and c_makler is not None
+    assert c_owner["same_photo"] is True
+    assert c_owner["same_photo_diff_price"] is True
+    assert c_owner["match_reason"] == "same_photo"
+    assert c_owner["cluster_min_usd"] == 43000
+    assert c_owner["cluster_max_usd"] == 49000
+    assert c_owner["savings_vs_highest_usd"] == 6000
+    assert c_owner["is_cheapest_in_cluster"] is True
+    assert c_makler["is_cheapest_in_cluster"] is False
+    assert by_id[9103]["duplicate_cluster"] is None
+
+    pulse = db.get_market_pulse(radar_id=radar["id"])
+    assert pulse["summary"]["same_photo_conflicts_count"] == 1
+    assert len(pulse["same_photo_conflicts"]) == 1
+    conflict = pulse["same_photo_conflicts"][0]
+    assert conflict["min_usd"] == 43000
+    assert conflict["max_usd"] == 49000
+    assert conflict["savings_usd"] == 6000
+
+
+def test_market_history_1m_3m_1y_windows_and_zone_trends(tmp_path: Path):
+    from datetime import datetime, timedelta, timezone
+
+    db = Database(db_path=tmp_path / "hist_1y.db")
+    now = datetime.now(timezone.utc)
+    d_240 = (now - timedelta(days=240)).date().isoformat()
+    d_60 = (now - timedelta(days=60)).date().isoformat()
+    d_10 = (now - timedelta(days=10)).date().isoformat()
+    d_0 = now.date().isoformat()
+
+    for sdate, m30_price, mir_price in [
+        (d_240, 48000, 42000),
+        (d_60, 52000, 44000),
+        (d_10, 56000, 46000),
+        (d_0, 54000, 47000),
+    ]:
+        db.upsert_district_snapshots(
+            [
+                {
+                    "district": "30 mkr",
+                    "zone": "Center",
+                    "sub_city_id": "2497626275",
+                    "total_on_tmcars": 400,
+                    "sample_size": 40,
+                    "median_usd": m30_price,
+                    "median_ppm2_usd": round(m30_price / 58.0, 1),
+                    "budget_40_55_pct": 45.0,
+                },
+                {
+                    "district": "Mir 7",
+                    "zone": "East",
+                    "sub_city_id": "2497626304",
+                    "total_on_tmcars": 320,
+                    "sample_size": 35,
+                    "median_usd": mir_price,
+                    "median_ppm2_usd": round(mir_price / 60.0, 1),
+                    "budget_40_55_pct": 52.0,
+                },
+            ],
+            snapshot_date=sdate,
+        )
+
+    h1m = db.get_market_history(days=30)
+    h3m = db.get_market_history(days=90)
+    h1y = db.get_market_history(days=365)
+
+    assert h1m["days"] == 30
+    assert h3m["days"] == 90
+    assert h1y["days"] == 365
+
+    # 1Y window captures all historical points while 1M only captures <=30d snapshots
+    assert len(h1y["city"]) > len(h3m["city"]) >= len(h1m["city"])
+    assert len(h1y["zone_summaries"]) >= 2
+    assert any(d["district"] == "30 mkr" for d in h1y["priority_districts"])
+
+    # Verify 30 mkr 1Y heating (+12.5% from 48k -> 54k) vs 1M cooling (56k -> 54k)
+    d30_1y = db.get_district_history("30 mkr", days=365)
+    assert d30_1y["summary"]["price_change_pct"] == 12.5
+    assert d30_1y["summary"]["trend"] == "heating"
+    d30_1m = db.get_district_history("30 mkr", days=30)
+    assert d30_1m["summary"]["price_change_pct"] is not None
+    assert d30_1m["summary"]["price_change_pct"] < 0
+    assert d30_1m["summary"]["trend"] == "cooling"
+

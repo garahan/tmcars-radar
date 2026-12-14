@@ -2724,3 +2724,163 @@ select.input {
 .yield-tile:hover {
   border-color: var(--accent);
 }
+
+/* ========== Same-Photo Price Conflict Shield & 1M/3M/1Y Regional Price Trends ========== */
+.pro-pill-photo {
+  background: rgba(244, 63, 94, 0.16);
+  color: #fb7185;
+  border: 1px solid rgba(244, 63, 94, 0.36);
+}
+
+.dup-cluster-box.same-photo {
+  background: rgba(244, 63, 94, 0.08);
+  border-color: rgba(244, 63, 94, 0.32);
+}
+
+.photo-conflict-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 11px;
+  border-radius: 12px;
+  background: var(--surface-2);
+  border: 1px solid rgba(244, 63, 94, 0.28);
+}
+
+.photo-conflict-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.photo-conflict-thumb {
+  width: 58px;
+  height: 46px;
+  border-radius: 8px;
+  object-fit: cover;
+  flex-shrink: 0;
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.photo-conflict-prices {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 0.86rem;
+  font-weight: 700;
+}
+
+.photo-conflict-peers {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  border-top: 1px solid var(--border);
+  padding-top: 6px;
+}
+
+.zone-trend-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(126px, 1fr));
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.zone-trend-tile {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 8px 10px;
+  cursor: pointer;
+  transition: border-color 0.15s ease;
+}
+
+.zone-trend-tile:hover,
+.zone-trend-tile.active {
+  border-color: var(--accent);
+}
+
+.zone-trend-name {
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--muted);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 4px;
+}
+
+.zone-trend-price {
+  font-size: 0.94rem;
+  font-weight: 800;
+  color: var(--text);
+  margin-top: 3px;
+}
+
+.zone-trend-sub {
+  font-size: 0.7rem;
+  color: var(--muted);
+  margin-top: 2px;
+}
+
+.cohort-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 10px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  font-size: 0.73rem;
+}
+
+.cohort-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border-radius: 8px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-weight: 600;
+}
+
+.insp-hist-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 5px;
+  flex-wrap: wrap;
+}
+
+.insp-range-switch {
+  display: inline-flex;
+  gap: 3px;
+}
+
+.insp-range-btn {
+  padding: 2px 6px;
+  font-size: 0.68rem;
+  font-weight: 700;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.insp-range-btn.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #ffffff;
+}
+
+:root[data-theme="light"] .pro-pill-photo {
+  color: #be123c;
+  background: rgba(244, 63, 94, 0.12);
+}

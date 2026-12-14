@@ -32,9 +32,9 @@ const I18N = {
     kpiTracked: "Tracked Ads",
     kpiMedianPrice: "Median Price",
     kpiMedianPerM2: "Median / m²",
-    kpiHotDeals: "Hot Deals & Drops",
+    kpiHotDeals: "A+ Deals & Photo Shield",
     kpiPricedSub: "{n} priced · {a} with m²",
-    kpiDealsSub: "{drops} price drops · avg {dom}d",
+    kpiDealsSub: "📸 {conflicts} same-photo · avg {dom}d",
     noPulseData: "Scan at least 1 radar to unlock Market Pulse charts & district leaderboards.",
     noDealsYet: "No below-median bargains yet (needs ≥ 5 priced ads in a radar).",
     noDropsYet: "No price drops recorded yet — every 30-min scan tracks price changes automatically.",
@@ -54,7 +54,7 @@ const I18N = {
     invalidPassword: "Invalid password",
     ephemeralWarning: "⚠️ Running on Vercel without persistent storage — attach Private Vercel Blob or Postgres so your radars persist.",
     radarsTitle: "Your Real Estate Radars",
-    radarsSubtitle: "First scan indexes existing listings silently. Every new listing or price drop after that alerts your Telegram.",
+    radarsSubtitle: "First scan indexes existing listings silently. Every new listing after that alerts your Telegram.",
     savedTitle: "Saved Shortlist",
     savedSubtitle: "Properties you bookmarked to compare, call, or visit later.",
     allRadars: "All Radars",
@@ -67,10 +67,10 @@ const I18N = {
     iosInstallTitle: "Add to iPhone Home Screen",
     iosInstallDesc: "In Safari, tap <strong>Share (⬆️)</strong> → <strong>Add to Home Screen</strong> to launch TmCars Radar full-screen like a native iOS app.",
     tgCardTitle: "✈️ Telegram Bot Alerts",
-    tgCardDesc: "Connect your Telegram bot via <strong>@BotFather</strong> and enter your Chat ID to receive instant photo alerts.",
+    tgCardDesc: "Pre-wired to <strong>your Telegram bot</strong> (Chat ID: <code>123456789</code>). Ready to alert your phone.",
     tgEnableLabel: "Enable Telegram Alerts & Bot Commands",
-    tgAdvancedCreds: "🔑 Bot Token & Chat ID",
-    openBot: "BotFather ↗",
+    tgAdvancedCreds: "🔑 Bot Token & Chat ID (Pre-configured)",
+    openBot: "Open Bot ↗",
     tgTokenLabel: "Bot Token",
     tgChatIdLabel: "Chat ID",
     saveSettings: "Save Credentials",
@@ -120,7 +120,7 @@ const I18N = {
     sellerOwner: "Owner Only",
     sellerBusiness: "Business / Agency Only",
     fPubRangeLabel: "TmCars Published Window",
-    pubAny: "Any time (Best for Price Drops)",
+    pubAny: "Any time (All active listings)",
     pub1h: "Last 1 hour",
     pub5h: "Last 5 hours",
     pub1d: "Last 1 day",
@@ -195,7 +195,7 @@ const I18N = {
     noScansYet: "No scans executed yet.",
     deleteConfirm: "Delete radar \"{name}\" and its match history?",
     toastBaselineArmed: "Baseline armed ({n} ads indexed silently)",
-    toastScanOk: "Scan OK: {new} new, {drops} price drop(s)",
+    toastScanOk: "Scan OK: {new} new listing(s)",
     toastScanFail: "Scan failed: {err}",
     toastResumed: "Radar resumed",
     toastPaused: "Radar paused",
@@ -319,8 +319,8 @@ const I18N = {
     tierUnpriced: "Unpriced / Call",
     cmpNote: "📝 Note",
     alertModeLabel: "Alert Quality Mode",
-    modeSmart: "Smart Deals + Priority Area",
-    modeDeals: "🔥 A+ Bargains & Drops Only",
+    modeSmart: "🎯 Smart Deals + 30 mkr (Best)",
+    modeDeals: "🔥 A+ Bargains Only",
     modeAll: "📢 All New (Bundled)",
     alertScoreLabel: "Min Score (⚡)",
     alertPrioLabel: "Priority Area (Always Alert Clean Matches)",
@@ -407,6 +407,22 @@ const I18N = {
     aiBriefSub: "Highlights today's must-call deals, hidden traps to avoid, and your smartest next move (1 cached call / 6h).",
     btnAiBriefing: "✨ Run Briefing",
     aiBriefEmpty: "Tap \"✨ Run Briefing\" to analyze your live matches & Ashgabat market for today's best calls and traps to avoid.",
+    mktHistTitle: "📈 Market & Regional Price Trend",
+    mktHistSub: "City & regional median price trend over the past month and year.",
+    range1M: "1M",
+    range3M: "3M",
+    range1Y: "1Y",
+    btnFullHistory: "All Areas ↗",
+    photoConflictsTitle: "📸 Same Photo, Different Prices",
+    photoConflictsSub: "Catches agency markups & secret re-posts using identical photos at different prices.",
+    btnScanPhotos: "🔄 Scan Photos",
+    noPhotoConflictsYet: "No same-photo price conflicts detected right now — tap \"Scan Photos\" to fingerprint listing photos.",
+    samePhotoSave: "Save ${s}",
+    samePhotoBadge: "📸 Same Photo",
+    samePhotoDiffTitle: "📸 Same Photo — Different Prices!",
+    toastPhotosHashed: "Fingerprinted {n} listing photos ({rem} remaining)",
+    cohortsLabel: "Observed listing-date monthly medians:",
+    historyWindowNote: "{d}d window · {n} daily snapshot(s)",
     boxPlotTitle: "📦 District Price Range (P25 — Median — P75)",
     boxPlotSub: "Shaded band = $40k–$55k budget zone. See instantly where typical market prices actually sit.",
     quadTitle: "🎯 Value vs. Availability Quadrant",
@@ -445,9 +461,9 @@ const I18N = {
     kpiTracked: "Отслеживается",
     kpiMedianPrice: "Медиана цены",
     kpiMedianPerM2: "Медиана / м²",
-    kpiHotDeals: "Скидки и выгодные",
+    kpiHotDeals: "Топ-сделки и фото-щит",
     kpiPricedSub: "{n} с ценой · {a} с м²",
-    kpiDealsSub: "{drops} скидок · ср. {dom} дн.",
+    kpiDealsSub: "📸 {conflicts} дубль-фото · ср. {dom} дн.",
     noPulseData: "Запустите хотя бы 1 радар, чтобы увидеть графики и рейтинг районов.",
     noDealsYet: "Пока нет выгодных ниже медианы (нужно от 5 объявлений с ценой в радаре).",
     noDropsYet: "Снижений цены пока не зафиксировано — сканер проверяет цены каждые 30 мин.",
@@ -467,7 +483,7 @@ const I18N = {
     invalidPassword: "Неверный пароль",
     ephemeralWarning: "⚠️ Запущено на Vercel без постоянного хранилища — подключите Private Vercel Blob или Postgres.",
     radarsTitle: "Ваши радары недвижимости",
-    radarsSubtitle: "Первое сканирование тихо запоминает базу без спама. Новые объявления и скидки сразу приходят в Telegram.",
+    radarsSubtitle: "Первое сканирование тихо запоминает базу без спама. Новые объявления сразу приходят в Telegram.",
     savedTitle: "Избранные варианты",
     savedSubtitle: "Квартиры и дома, которые вы сохранили для звонка или просмотра.",
     allRadars: "Все радары",
@@ -480,10 +496,10 @@ const I18N = {
     iosInstallTitle: "Добавить на экран «Домой» iPhone",
     iosInstallDesc: "В Safari нажмите <strong>Поделиться (⬆️)</strong> → <strong>На экран «Домой»</strong>, чтобы открывать TmCars Radar как нативное iOS-приложение.",
     tgCardTitle: "✈️ Уведомления Telegram-бота",
-    tgCardDesc: "Подключите своего Telegram-бота через <strong>@BotFather</strong> и укажите Chat ID для мгновенных уведомлений с фото.",
+    tgCardDesc: "Уже подключено к <strong>your Telegram bot</strong> (Chat ID: <code>123456789</code>). Готово к работе.",
     tgEnableLabel: "Включить уведомления и команды Telegram",
-    tgAdvancedCreds: "🔑 Токен бота и Chat ID",
-    openBot: "BotFather ↗",
+    tgAdvancedCreds: "🔑 Токен бота и Chat ID (настроено)",
+    openBot: "Открыть бота ↗",
     tgTokenLabel: "Токен бота (Bot Token)",
     tgChatIdLabel: "Chat ID",
     saveSettings: "Сохранить ключи",
@@ -533,7 +549,7 @@ const I18N = {
     sellerOwner: "Только владелец",
     sellerBusiness: "Только магазин / агентство",
     fPubRangeLabel: "Период публикации на TmCars",
-    pubAny: "За всё время (лучше для скидок)",
+    pubAny: "За всё время (все активные)",
     pub1h: "Последний 1 час",
     pub5h: "Последние 5 часов",
     pub1d: "Последний 1 день",
@@ -608,7 +624,7 @@ const I18N = {
     noScansYet: "Сканирований пока не было.",
     deleteConfirm: "Удалить радар «{name}» и историю его совпадений?",
     toastBaselineArmed: "База собрана ({n} объявлений запомнено тихо)",
-    toastScanOk: "Скан ОК: {new} новых, {drops} скидок",
+    toastScanOk: "Скан ОК: {new} новых",
     toastScanFail: "Ошибка скана: {err}",
     toastResumed: "Радар запущен",
     toastPaused: "Радар на паузе",
@@ -732,8 +748,8 @@ const I18N = {
     tierUnpriced: "Без цены",
     cmpNote: "📝 Заметка",
     alertModeLabel: "Режим уведомлений",
-    modeSmart: "Умный: выгодные + приоритетный район",
-    modeDeals: "🔥 Только A+ и снижения цен",
+    modeSmart: "🎯 Умный: выгодные + 30 мкр",
+    modeDeals: "🔥 Только A+ сделки",
     modeAll: "📢 Все новые (одним списком)",
     alertScoreLabel: "Мин. рейтинг (⚡)",
     alertPrioLabel: "Приоритетный район (всегда слать)",
@@ -820,6 +836,22 @@ const I18N = {
     aiBriefSub: "Показывает кому звонить в первую очередь, какие ловушки обойти и лучший шаг сегодня (кэш 6ч).",
     btnAiBriefing: "✨ Запустить сводку",
     aiBriefEmpty: "Нажмите «✨ Запустить сводку» — ИИ проверит ваши объявления и рынок Ашхабада, выделив лучшие шансы и ловушки.",
+    mktHistTitle: "📈 Тренд цен рынка и районов",
+    mktHistSub: "Динамика медианных цен города и районов за месяц и год.",
+    range1M: "1М",
+    range3M: "3М",
+    range1Y: "1Г",
+    btnFullHistory: "Все районы ↗",
+    photoConflictsTitle: "📸 Одинаковые фото — разные цены",
+    photoConflictsSub: "Ловит наценки маклеров и скрытые перепубликации с тем же фото по другой цене.",
+    btnScanPhotos: "🔄 Проверить фото",
+    noPhotoConflictsYet: "Конфликтов цен по одинаковым фото пока не найдено — нажмите «Проверить фото» для сканирования.",
+    samePhotoSave: "Экономия ${s}",
+    samePhotoBadge: "📸 То же фото",
+    samePhotoDiffTitle: "📸 Одинаковое фото — разные цены!",
+    toastPhotosHashed: "Проверено {n} фото объявлений (осталось {rem})",
+    cohortsLabel: "Наблюдаемые медианы по месяцам публикации:",
+    historyWindowNote: "Окно {d} дн. · {n} срезов",
     boxPlotTitle: "📦 Разброс цен по районам (P25 — Медиана — P75)",
     boxPlotSub: "Зелёная полоса = ваш бюджет $40k–$55k. Сразу видно, где реальный рынок попадает в цель.",
     quadTitle: "🎯 Квадрант: Выгода ($/м²) vs Выбор ($40k–$55k)",
@@ -858,9 +890,9 @@ const I18N = {
     kpiTracked: "Jemi bildiriş",
     kpiMedianPrice: "Ortaça baha",
     kpiMedianPerM2: "Ortaça / m²",
-    kpiHotDeals: "A+ teklipler we arzanlama",
+    kpiHotDeals: "A+ teklipler we surat galkany",
     kpiPricedSub: "{n} bahaly · {a} m² görkezilen",
-    kpiDealsSub: "{drops} arzanlama · ort. {dom}g",
+    kpiDealsSub: "📸 {conflicts} meňzeş surat · ort. {dom}g",
     noPulseData: "Bazar pulsy we etraplaryň grafigi üçin azyndan 1 radary işlediň.",
     noDealsYet: "Häzirlikçe ortaça bahadan arzan teklip ýok (azyndan 5 bahaly bildiriş gerek).",
     noDropsYet: "Häzirlikçe arzanlama ýok — her 30 minutlyk barlag bahalary awtomatiki yzarlaýar.",
@@ -880,7 +912,7 @@ const I18N = {
     invalidPassword: "Parol nädogry",
     ephemeralWarning: "⚠️ Vercel-de hemişelik bazasyz işleýär — maglumatlar saklanar ýaly Private Blob ýa-da Postgres birikdiriň.",
     radarsTitle: "Siziň Emläk Radarlaryňyz",
-    radarsSubtitle: "Ilkinji barlag bar bolan bildirişleri sessiz ýazýar. Ondan soň her täze jaý we arzanlama Telegram-a gelýär.",
+    radarsSubtitle: "Ilkinji barlag bar bolan bildirişleri sessiz ýazýar. Ondan soň her täze jaý Telegram-a gelýär.",
     savedTitle: "Saýlanan jaýlar",
     savedSubtitle: "Deňeşdirmek, jaň etmek ýa-da görmek üçin saýlap alan jaýlaryňyz.",
     allRadars: "Ähli radarlar",
@@ -893,10 +925,10 @@ const I18N = {
     iosInstallTitle: "iPhone baş ekranyna goşuň",
     iosInstallDesc: "Safari-de <strong>Paýlaş (⬆️)</strong> → <strong>Baş ekrana goş</strong> basyň — TmCars Radar edil programma ýaly doly ekranda açylar.",
     tgCardTitle: "✈️ Telegram-bot habarnamalary",
-    tgCardDesc: "Habarnamalar üçin <strong>@BotFather</strong> arkaly Telegram botuňyzy we Chat ID-ňizi birikdiriň.",
+    tgCardDesc: "<strong>your Telegram bot</strong> bilen birikdirilen (Chat ID: <code>123456789</code>). Habarnama ugratmaga taýyn.",
     tgEnableLabel: "Telegram habarnamalaryny we buýruklaryny aç",
-    tgAdvancedCreds: "🔑 Bot Token we Chat ID",
-    openBot: "BotFather ↗",
+    tgAdvancedCreds: "🔑 Bot Token we Chat ID (sazlanan)",
+    openBot: "Boty aç ↗",
     tgTokenLabel: "Bot Token",
     tgChatIdLabel: "Chat ID",
     saveSettings: "Açarlary ýatda sakla",
@@ -946,7 +978,7 @@ const I18N = {
     sellerOwner: "Diňe eýesinden",
     sellerBusiness: "Diňe biznes / rieltor",
     fPubRangeLabel: "TmCars goýlan wagty",
-    pubAny: "Islendik wagt (Arzanlamalar üçin iň gowy)",
+    pubAny: "Islendik wagt (Ähli işjeň bildirişler)",
     pub1h: "Soňky 1 sagat",
     pub5h: "Soňky 5 sagat",
     pub1d: "Soňky 1 gün",
@@ -1020,7 +1052,7 @@ const I18N = {
     noScansYet: "Heniz barlag geçirilmedi.",
     deleteConfirm: "\"{name}\" radaryny we taryhyny öçürmelimi?",
     toastBaselineArmed: "Baza ýygnaldy ({n} bildiriş sessiz ýazyldy)",
-    toastScanOk: "Barlag OK: {new} täze, {drops} arzanlama",
+    toastScanOk: "Barlag OK: {new} täze",
     toastScanFail: "Barlag şowsuz: {err}",
     toastResumed: "Radar işledildi",
     toastPaused: "Radar duruzyldy",
@@ -1144,8 +1176,8 @@ const I18N = {
     tierUnpriced: "Bahasyz / Jaň etmeli",
     cmpNote: "📝 Bellik",
     alertModeLabel: "Habarnama hili (Spam-syz)",
-    modeSmart: "Akylly: gowy + esasy etrap",
-    modeDeals: "🔥 Diňe A+ we arzanlamalar",
+    modeSmart: "🎯 Akylly: gowy + 30 mkr",
+    modeDeals: "🔥 Diňe A+ teklipler",
     modeAll: "📢 Ähli täzeler (birleşdirilen)",
     alertScoreLabel: "Min bal (⚡)",
     alertPrioLabel: "Esasy etrap (arassa teklipler hökman gelsin)",
@@ -1232,6 +1264,22 @@ const I18N = {
     aiBriefSub: "Şu gün ilki kime jaň etmelidigini, haýsy duzaklardan gaçmalydygyny we iň akylly ädimi görkezýär (6s keş).",
     btnAiBriefing: "✨ Jemlemäni döret",
     aiBriefEmpty: "«✨ Jemlemäni döret» basyň — AI siziň bildirişleriňizi we Aşgabat bazaryny seljerip iň gowy mümkinçilikleri görkezer.",
+    mktHistTitle: "📈 Bazar we etrap baha trendi",
+    mktHistSub: "Şäher we etraplar boýunça soňky aý we ýyl baha dinamikasy.",
+    range1M: "1A",
+    range3M: "3A",
+    range1Y: "1Ý",
+    btnFullHistory: "Ähli etraplar ↗",
+    photoConflictsTitle: "📸 Şol bir surat — dürli bahalar",
+    photoConflictsSub: "Şol bir suraty dürli bahadan goýan maklerleri we gaýtalanmalary tapýar.",
+    btnScanPhotos: "🔄 Suratlary barla",
+    noPhotoConflictsYet: "Häzirlikçe şol bir suratda dürli baha tapylmady — bildiriş suratlaryny barlamak üçin «Suratlary barla» basyň.",
+    samePhotoSave: "${s} tygşytla",
+    samePhotoBadge: "📸 Şol bir surat",
+    samePhotoDiffTitle: "📸 Şol bir surat — dürli bahalar!",
+    toastPhotosHashed: "{n} bildiriş suraty barlandy ({rem} galdy)",
+    cohortsLabel: "Goýlan aýy boýunça hakyky ortaça bahalar:",
+    historyWindowNote: "{d} gün · {n} gündelik bellik",
     boxPlotTitle: "📦 Etraplaryň baha aralygy (P25 — Ortaça — P75)",
     boxPlotSub: "Ýaşyl zolak = $40k–$55k býujet zolagy. Hakyky bazar bahalarynyň nirede ýerleşýändigini görüň.",
     quadTitle: "🎯 Peýda ($/m²) vs Saýlaw ($40k–$55k) kwadranty",
@@ -1432,7 +1480,10 @@ const state = {
   savedPipelineStage: "all",
   historyTarget: "__CITY__",
   historyMetric: "median_usd",
+  historyDays: Number(localStorage.getItem("tmcars_hist_days") || 30),
+  inspHistoryDays: 30,
   marketHistory: null,
+  marketHistoryByDays: {},
   districtHistoryCache: new Map(),
   roiTierOverrides: {},
   aiStatus: null,
@@ -1676,7 +1727,10 @@ function applyBootstrapPayload(data, { isInitial = false } = {}) {
   if (Array.isArray(data.matches)) state.matches = data.matches;
   if (Array.isArray(data.saved_matches)) state.savedMatches = data.saved_matches;
   if (data.pulse) state.pulse = data.pulse;
-  if (data.market_history) state.marketHistory = data.market_history;
+  if (data.market_history) {
+    state.marketHistory = data.market_history;
+    state.marketHistoryByDays[Number(data.market_history.days || 365)] = data.market_history;
+  }
   if (data.health) state.health = data.health;
   if (data.settings) applySettingsToUi(data.settings);
   if (data.ai_status) {
@@ -1896,7 +1950,7 @@ function applySettingsToUi(settingsObj) {
   $("setTelegramChatId").value = tgChat;
   $("setAlertMode").value = state.settings.alert_mode || "smart";
   $("setAlertMinScore").value = String(state.settings.alert_min_score || "70");
-  $("setAlertPriorityDistrict").value = state.settings.alert_priority_district ?? "";
+  $("setAlertPriorityDistrict").value = state.settings.alert_priority_district ?? "30 mkr";
   $("setAlertBundleMulti").checked = (state.settings.alert_bundle_multi ?? "true") === "true";
   $("setAlertSkipVip").checked = (state.settings.alert_skip_vip ?? "true") === "true";
   $("setAlertSkipRisks").checked = (state.settings.alert_skip_risks ?? "true") === "true";
@@ -2216,7 +2270,7 @@ function renderPulse() {
     <div class="kpi-card">
       <div class="kpi-label">${t("kpiHotDeals")}</div>
       <div class="kpi-value" style="color:#34d399">${s.a_plus_count || 0} A+ · ${s.hot_deals_count || 0}</div>
-      <div class="kpi-sub">${t("kpiDealsSub", { drops: s.price_drops_count || 0, dom: s.avg_days_on_market ?? "—" })}</div>
+      <div class="kpi-sub">${t("kpiDealsSub", { conflicts: s.same_photo_conflicts_count || 0, dom: s.avg_days_on_market ?? "—" })}</div>
     </div>
   `;
 
@@ -2617,28 +2671,9 @@ function renderPulse() {
       .join("");
   }
 
-  // 3. Recent Price Drops with SVG Sparklines (Top Deals now powered by ⚡ Opportunity Board!)
-  const drops = p.recent_drops || [];
-  $("pulseRecentDrops").innerHTML = drops.length
-    ? drops
-        .map((m) => {
-          const d = m.latest_price_drop;
-          return `
-          <a class="pulse-item" href="${esc(m.full_url)}" target="_blank" rel="noopener noreferrer">
-            <div class="pulse-info">
-              <div class="pulse-title">${esc(m.title)}</div>
-              <div class="pulse-meta">
-                <span><s>${fmtNum(d.previous_price)}</s> → <strong>${fmtNum(d.price)}</strong></span>
-                <span class="pill pill-green">${d.delta_pct}%</span>
-              </div>
-            </div>
-            <div class="pulse-right">
-              ${buildSparklineSvg(m.price_history)}
-            </div>
-          </a>`;
-        })
-        .join("")
-    : `<p class="muted small" style="margin:6px 0">${t("noDropsYet")}</p>`;
+  // 3. 📸 Same Photo, Different Prices (Makler / Re-Post Shield) + 📈 1M/3M/1Y Market Trend
+  renderBriefingMarketTrend();
+  renderSamePhotoConflicts(p);
 
   // 5. Longest Sitting on Market
   const sitting = p.longest_on_market || [];
@@ -3171,10 +3206,16 @@ function buildCompactRowHtml(m, rankNum) {
       ? `<span class="pro-pill pro-pill-good">${m.deal_vs_median_pct}%</span>`
       : "";
   const dup = m.duplicate_cluster;
-  const dupPill =
-    dup && dup.cluster_size >= 2
-      ? `<span class="pro-pill pro-pill-dup">👥 ${dup.cluster_size}x${dup.cluster_min_usd ? ` · $${Math.round(dup.cluster_min_usd / 1000)}k` : ""}</span>`
-      : "";
+  let dupPill = "";
+  if (dup && dup.same_photo_diff_price) {
+    const savVal = dup.savings_vs_highest_usd || 0;
+    const savLbl = savVal >= 1000 ? `$${(savVal / 1000).toFixed(savVal % 1000 === 0 ? 0 : 1)}k` : `$${fmtNum(savVal)}`;
+    dupPill = `<span class="pro-pill pro-pill-photo">📸 ${dup.cluster_size}x · −${savLbl}</span>`;
+  } else if (dup && dup.same_photo && dup.cluster_size >= 2) {
+    dupPill = `<span class="pro-pill pro-pill-dup">📸 ${dup.cluster_size}x</span>`;
+  } else if (dup && dup.cluster_size >= 2) {
+    dupPill = `<span class="pro-pill pro-pill-dup">👥 ${dup.cluster_size}x${dup.cluster_min_usd ? ` · $${Math.round(dup.cluster_min_usd / 1000)}k` : ""}</span>`;
+  }
   const neg = m.negotiation;
   const negPill =
     neg && neg.level === "high"
@@ -3385,17 +3426,13 @@ function renderMatches(container, list, isSavedView) {
         }
       }
 
-      let dropHtml = "";
-      if (m.latest_price_drop) {
-        const d = m.latest_price_drop;
-        dropHtml = `
-          <div class="price-history-box" style="display:flex;align-items:center;justify-content:space-between;gap:8px">
-            <div>
-              ${t("priceDropped", { pct: Math.abs(d.delta_pct) })}:
-              <s>${fmtNum(d.previous_price)}</s> → <strong>${fmtNum(d.price)}</strong>
-              <span class="muted">(${relTime(d.recorded_at)})</span>
-            </div>
-            ${buildSparklineSvg(m.price_history)}
+      let photoConflictHtml = "";
+      const dup = m.duplicate_cluster;
+      if (dup && dup.same_photo_diff_price) {
+        photoConflictHtml = `
+          <div class="dup-cluster-box same-photo" style="margin:6px 0 0;padding:6px 9px;font-size:0.76rem">
+            <strong style="color:#fb7185">${t("samePhotoDiffTitle")}</strong>
+            <div>$${fmtNum(dup.cluster_min_usd)} vs $${fmtNum(dup.cluster_max_usd)} · <span style="color:#34d399;font-weight:700">${t("samePhotoSave", { s: fmtNum(dup.savings_vs_highest_usd) })}</span></div>
           </div>`;
       }
 
@@ -3438,7 +3475,7 @@ function renderMatches(container, list, isSavedView) {
             ${dealPill}
           </div>
           ${visibleBadges.length || domPill ? `<div class="match-meta-row">${visibleBadges.join("")}${domPill}</div>` : ""}
-          ${dropHtml}
+          ${photoConflictHtml}
           ${m.user_note ? `<div class="card-note-banner">📝 ${esc(m.user_note)}</div>` : ""}
           ${m.description ? `<div class="match-desc" onclick="this.classList.toggle('expanded')">${esc(m.description)}</div>` : ""}
         </div>
@@ -3485,7 +3522,7 @@ function renderHealthTable() {
   const runs = state.health?.recent_runs || [];
   const tbody = $("healthTableBody");
   if (!runs.length) {
-    tbody.innerHTML = `<tr><td colspan="8" class="muted" style="text-align:center;padding:24px">${t("noScansYet")}</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="7" class="muted" style="text-align:center;padding:24px">${t("noScansYet")}</td></tr>`;
     return;
   }
   tbody.innerHTML = runs
@@ -3498,7 +3535,6 @@ function renderHealthTable() {
       <td>${r.duration_ms}ms</td>
       <td>${r.items_fetched}</td>
       <td>${r.new_matches}</td>
-      <td>${r.price_drops}</td>
       <td class="muted">${esc(r.error_message || "—")}</td>
     </tr>`
     )
@@ -4401,12 +4437,175 @@ function populateHistorySelector(pulse) {
   }
 }
 
+function syncHistoryRangeButtons() {
+  const days = Number(state.historyDays || 30);
+  document.querySelectorAll("#historyRangeSwitch .lang-btn, #briefingHistoryRangeSwitch .lang-btn").forEach((b) => {
+    b.classList.toggle("active", Number(b.dataset.hdays) === days);
+  });
+}
+
+async function getMarketHistoryForDays(days) {
+  const d = Number(days || 30);
+  if (state.marketHistoryByDays[d]) return state.marketHistoryByDays[d];
+  const res = await api(`/api/market-history?days=${d}`);
+  state.marketHistoryByDays[d] = res;
+  if (d === Number(state.historyDays || 30)) state.marketHistory = res;
+  return res;
+}
+
+function renderMonthlyCohortsStrip(el, cohorts) {
+  if (!el) return;
+  const list = Array.isArray(cohorts) ? cohorts : [];
+  if (list.length < 2) {
+    el.classList.add("hidden");
+    el.innerHTML = "";
+    return;
+  }
+  el.classList.remove("hidden");
+  el.innerHTML = `
+    <span class="muted" style="font-weight:600">${t("cohortsLabel")}</span>
+    ${list
+      .map(
+        (c) =>
+          `<span class="cohort-pill">${esc(c.month)}: <strong>$${fmtNum(c.median_usd)}</strong> <span class="muted">(${c.count})</span></span>`
+      )
+      .join("")}`;
+}
+
+function _trendPillHtml(trend, chgPct) {
+  const cls = trend === "cooling" ? "trend-cooling" : trend === "heating" ? "trend-heating" : "trend-stable";
+  const arrow = trend === "cooling" ? "↘" : trend === "heating" ? "↗" : "→";
+  const pctStr =
+    chgPct !== null && chgPct !== undefined
+      ? ` ${chgPct > 0 ? "+" : ""}${chgPct}%`
+      : state.lang === "ru"
+      ? " Стаб."
+      : state.lang === "tm"
+      ? " Durn."
+      : " Stable";
+  return `<span class="trend-pill ${cls}">${arrow}${pctStr}</span>`;
+}
+
+async function renderBriefingMarketTrend() {
+  const chartBox = $("briefingHistoryChart");
+  const zonesBox = $("briefingZoneTrends");
+  const cohortsBox = $("briefingMonthlyCohorts");
+  const subEl = $("briefingHistorySub");
+  if (!chartBox) return;
+  syncHistoryRangeButtons();
+  const days = Number(state.historyDays || 30);
+  try {
+    const mh = await getMarketHistoryForDays(days);
+    const cityPts = mh.city || [];
+    const rate = state.pulse?.summary?.usd_to_tmt_rate || 19.5;
+    const fmtVal = (v) => fmtCurr(Math.round(v), Math.round(v * rate));
+    chartBox.innerHTML = buildTrendSvg(cityPts, "median_usd", fmtVal, "#10b981", 92);
+
+    if (subEl) {
+      const cs = mh.census_status || {};
+      subEl.textContent = `${t("mktHistSub")} (${t("historyWindowNote", { d: days, n: cityPts.length })}${cs.first_date ? ` · ${cs.first_date}` : ""})`;
+    }
+
+    if (zonesBox) {
+      const tiles = [];
+      const mkr30 = (mh.priority_districts || []).find((d) => String(d.district || "").toLowerCase() === "30 mkr");
+      if (mkr30 && mkr30.latest_median_usd) {
+        tiles.push(`
+          <div class="zone-trend-tile" onclick="openHistoryTarget('30 mkr')">
+            <div class="zone-trend-name"><span>⭐ 30 mkr</span>${_trendPillHtml(mkr30.trend, mkr30.change_pct)}</div>
+            <div class="zone-trend-price">${fmtVal(mkr30.latest_median_usd)}</div>
+            <div class="zone-trend-sub">${mkr30.latest_ppm2_usd ? `$${fmtNum(Math.round(mkr30.latest_ppm2_usd))}/m²` : ""}${mkr30.budget_40_55_pct != null ? ` · 🎯 ${mkr30.budget_40_55_pct}%` : ""}</div>
+          </div>`);
+      }
+      for (const z of mh.zone_summaries || []) {
+        if (!z.latest_median_usd) continue;
+        tiles.push(`
+          <div class="zone-trend-tile" onclick="openHistoryTarget('__ZONE__:${escJsAttr(z.zone)}')">
+            <div class="zone-trend-name"><span>🧭 ${esc(z.zone)}</span>${_trendPillHtml(z.trend, z.change_pct)}</div>
+            <div class="zone-trend-price">${fmtVal(z.latest_median_usd)}</div>
+            <div class="zone-trend-sub">${z.latest_ppm2_usd ? `$${fmtNum(Math.round(z.latest_ppm2_usd))}/m²` : ""} · ${t("adsCount", { n: z.latest_supply || 0 })}</div>
+          </div>`);
+      }
+      zonesBox.innerHTML = tiles.join("");
+    }
+    renderMonthlyCohortsStrip(cohortsBox, mh.monthly_cohorts);
+  } catch (e) {
+    chartBox.innerHTML = `<div class="muted small">${esc(e.message)}</div>`;
+  }
+}
+
+window.openHistoryTarget = function (target) {
+  state.historyTarget = target;
+  setPulseSubView("analytics");
+  const sel = $("historyDistrictSelect");
+  if (sel) sel.value = target;
+  renderMarketHistoryView();
+  $("pulseHistoryCard")?.scrollIntoView({ behavior: "smooth", block: "start" });
+};
+
+function renderSamePhotoConflicts(p) {
+  const box = $("pulsePhotoConflicts");
+  const btn = $("btnScanPhotoHashes");
+  if (!box) return;
+  const conflicts = (p && p.same_photo_conflicts) || [];
+  const unhashed = Number((p && p.summary && p.summary.unhashed_photos_count) || 0);
+  if (btn) {
+    btn.textContent = unhashed > 0 ? `${t("btnScanPhotos")} (${unhashed})` : t("btnScanPhotos");
+  }
+  if (!conflicts.length) {
+    box.innerHTML = `<p class="muted small" style="margin:6px 0">${t("noPhotoConflictsYet")}</p>`;
+    return;
+  }
+  const rate = (p && p.summary && p.summary.usd_to_tmt_rate) || 19.5;
+  box.innerHTML = conflicts
+    .map((c) => {
+      const minStr = c.min_usd ? fmtCurr(c.min_usd, c.min_usd * rate) : "—";
+      const maxStr = c.max_usd ? fmtCurr(c.max_usd, c.max_usd * rate) : "—";
+      const savStr = c.savings_usd ? fmtNum(c.savings_usd) : "0";
+      const peersHtml = (c.peers || [])
+        .map(
+          (pr, idx) => `
+          <div class="dup-peer-row">
+            <div>
+              <strong style="color:${idx === 0 ? "#34d399" : "var(--text)"}">${pr.usd ? `$${fmtNum(pr.usd)}` : "—"}</strong>
+              ${pr.is_owner ? " 👤" : ""}${pr.is_vip ? " ⭐" : ""}
+              <span class="muted">${esc((pr.title || "").slice(0, 38))}</span>
+            </div>
+            <a class="btn btn-secondary btn-xs" href="${esc(pr.full_url)}" target="_blank" rel="noopener noreferrer">↗</a>
+          </div>`
+        )
+        .join("");
+      return `
+        <div class="photo-conflict-card">
+          <div class="photo-conflict-head">
+            ${c.image_url ? `<img src="${esc(c.image_url)}" alt="" class="photo-conflict-thumb" loading="lazy" />` : ""}
+            <div style="min-width:0;flex:1">
+              <div class="photo-conflict-prices">
+                <span style="color:#34d399">${minStr}</span>
+                <span class="muted">vs</span>
+                <span style="color:#fb7185">${maxStr}</span>
+                <span class="pill pill-green">${t("samePhotoSave", { s: savStr })}${c.spread_pct ? ` (−${c.spread_pct}%)` : ""}</span>
+              </div>
+              <div class="muted small" style="margin-top:2px">
+                📍 ${esc(c.district || "Ashgabat")} · 📸 ${c.cluster_size}x
+              </div>
+            </div>
+          </div>
+          <div class="photo-conflict-peers">${peersHtml}</div>
+        </div>`;
+    })
+    .join("");
+}
+
 async function renderMarketHistoryView() {
   const box = $("historyTrendChart");
   const meta = $("historyTrendMeta");
+  const cohortsBox = $("historyMonthlyCohorts");
   if (!box) return;
+  syncHistoryRangeButtons();
   const target = state.historyTarget || "__CITY__";
   const metric = state.historyMetric || "median_usd";
+  const days = Number(state.historyDays || 30);
 
   const formatMetric = (v) => {
     if (metric === "median_usd") return `$${fmtNum(Math.round(v))}`;
@@ -4418,25 +4617,28 @@ async function renderMarketHistoryView() {
   try {
     let points = [];
     let summary = null;
+    let cohorts = [];
     if (target === "__CITY__" || target.startsWith("__ZONE__:")) {
-      if (!state.marketHistory) {
-        state.marketHistory = await api("/api/market-history?days=90");
-      }
+      const mh = await getMarketHistoryForDays(days);
+      cohorts = mh.monthly_cohorts || [];
       if (target === "__CITY__") {
-        points = state.marketHistory.city || [];
+        points = mh.city || [];
+        summary = mh.city_summary || null;
       } else {
         const z = target.split(":")[1];
-        points = (state.marketHistory.zones || {})[z] || [];
+        points = (mh.zones || {})[z] || [];
+        summary = (mh.zone_summaries || []).find((x) => x.zone === z) || null;
       }
     } else {
-      const ck = target.toLowerCase();
+      const ck = `${target.toLowerCase()}:${days}`;
       let res = state.districtHistoryCache.get(ck);
       if (!res) {
-        res = await api(`/api/districts/${encodeURIComponent(target)}/history?days=90`);
+        res = await api(`/api/districts/${encodeURIComponent(target)}/history?days=${days}`);
         state.districtHistoryCache.set(ck, res);
       }
       points = res.points || [];
       summary = res.summary || null;
+      cohorts = res.monthly_cohorts || [];
     }
 
     const accent =
@@ -4446,19 +4648,15 @@ async function renderMarketHistoryView() {
         ? "#38bdf8"
         : "#f59e0b";
     box.innerHTML = buildTrendSvg(points, metric, formatMetric, accent, 108);
+    renderMonthlyCohortsStrip(cohortsBox, cohorts);
 
     if (meta) {
       const chips = [];
-      chips.push(`<span>📅 ${points.length} ${state.lang === "ru" ? "точек" : state.lang === "tm" ? "nokat" : "snapshots"}</span>`);
+      chips.push(`<span>📅 ${t("historyWindowNote", { d: days, n: points.length })}</span>`);
       if (summary) {
+        const chg = summary.price_change_pct !== undefined ? summary.price_change_pct : summary.change_pct;
         if (summary.trend) {
-          const tl =
-            summary.trend === "cooling"
-              ? (state.lang === "ru" ? "↘ Охлаждение" : state.lang === "tm" ? "↘ Arzanlaýar" : "↘ Cooling")
-              : summary.trend === "heating"
-              ? (state.lang === "ru" ? "↗ Рост" : state.lang === "tm" ? "↗ Gymmatlaýar" : "↗ Heating")
-              : (state.lang === "ru" ? "→ Стабильно" : state.lang === "tm" ? "→ Durnukly" : "→ Stable");
-          chips.push(`<span class="trend-pill trend-${summary.trend}">${tl}</span>`);
+          chips.push(_trendPillHtml(summary.trend, chg));
         }
         if (summary.rent_yield && summary.rent_yield.gross_yield_pct) {
           const rentLbl = state.lang === "ru" ? "Аренда" : state.lang === "tm" ? "Kireýine" : "Est. Rent";
@@ -4474,16 +4672,18 @@ async function renderMarketHistoryView() {
   }
 }
 
-window.loadDistrictInspectorHistory = async function (districtName) {
+window.loadDistrictInspectorHistory = async function (districtName, daysOverride) {
   const slot = $("mapInspHistorySlot");
   if (!slot || !districtName) return;
-  const ck = districtName.toLowerCase();
+  if (daysOverride) state.inspHistoryDays = Number(daysOverride);
+  const days = Number(state.inspHistoryDays || state.historyDays || 30);
+  const ck = `${districtName.toLowerCase()}:${days}`;
   const cached = state.districtHistoryCache.get(ck);
   if (!cached) {
     slot.innerHTML = `<div class="muted small">${state.lang === "ru" ? "Загрузка истории…" : state.lang === "tm" ? "Taryh ýüklenýär…" : "Loading history…"}</div>`;
   }
   try {
-    const res = cached || (await api(`/api/districts/${encodeURIComponent(districtName)}/history?days=90`));
+    const res = cached || (await api(`/api/districts/${encodeURIComponent(districtName)}/history?days=${days}`));
     if (!cached) state.districtHistoryCache.set(ck, res);
     const pts = res.points || [];
     const s = res.summary || {};
@@ -4495,8 +4695,16 @@ window.loadDistrictInspectorHistory = async function (districtName) {
       s.rent_yield && s.rent_yield.gross_yield_pct
         ? `<div class="small muted" style="margin-top:4px">💹 ${rent2Lbl}: <b>~$${s.rent_yield.est_rent_usd_mo}/mo</b> · <b style="color:#34d399">${s.rent_yield.gross_yield_pct}%/yr</b> (${s.rent_yield.payback_years} ${yrsLbl})</div>`
         : "";
+    const dAttr = escJsAttr(districtName);
     slot.innerHTML = `
-      <div class="small" style="font-weight:700;margin-bottom:4px;color:#cbd5e1">📈 ${trendHdr} (${pts.length})</div>
+      <div class="insp-hist-head">
+        <div class="small" style="font-weight:700;color:var(--text)">📈 ${trendHdr} (${pts.length})</div>
+        <div class="insp-range-switch">
+          <button type="button" class="insp-range-btn ${days === 30 ? "active" : ""}" onclick="loadDistrictInspectorHistory('${dAttr}', 30)">${t("range1M")}</button>
+          <button type="button" class="insp-range-btn ${days === 90 ? "active" : ""}" onclick="loadDistrictInspectorHistory('${dAttr}', 90)">${t("range3M")}</button>
+          <button type="button" class="insp-range-btn ${days === 365 ? "active" : ""}" onclick="loadDistrictInspectorHistory('${dAttr}', 365)">${t("range1Y")}</button>
+        </div>
+      </div>
       ${svg}
       ${yieldHtml}
     `;
@@ -4574,20 +4782,27 @@ function buildProExpandHtml(m, isSaved) {
   // 1b. ✨ Gemini AI On-Demand Tools (Deal Audit, Photo Truth-Check, Negotiation Script)
   parts.push(buildAiListingSectionHtml(m));
 
-  // 2. Duplicate / Makler Cluster Inspector
+  // 2. Duplicate / Makler & Same-Photo Cluster Inspector
   if (dup && dup.cluster_size >= 2 && (dup.peers || []).length >= 2) {
     const sav = dup.savings_vs_highest_usd > 0 ? ` · ${state.lang === "ru" ? "Разница" : state.lang === "tm" ? "Tapawut" : "Spread"}: $${fmtNum(dup.savings_vs_highest_usd)}` : "";
+    const isPhoto = Boolean(dup.same_photo);
+    const boxTitle = dup.same_photo_diff_price
+      ? t("samePhotoDiffTitle")
+      : isPhoto
+      ? t("samePhotoBadge")
+      : `👥 ${t("dupClusterLbl")}`;
     parts.push(`
-      <div class="dup-cluster-box">
-        <div class="pro-mini-label" style="color:#c4b5fd">👥 ${t("dupClusterLbl")} (${dup.cluster_size}${sav})</div>
+      <div class="dup-cluster-box ${isPhoto ? "same-photo" : ""}">
+        <div class="pro-mini-label" style="color:${isPhoto ? "#fb7185" : "#c4b5fd"}">${boxTitle} (${dup.cluster_size}${sav})</div>
         ${dup.peers
           .map(
-            (pr) => `
+            (pr, idx) => `
           <div class="dup-peer-row">
             <div>
-              <strong>${pr.usd ? `$${fmtNum(pr.usd)}` : "—"}</strong>
+              <strong style="color:${idx === 0 && dup.savings_vs_highest_usd > 0 ? "#34d399" : "var(--text)"}">${pr.usd ? `$${fmtNum(pr.usd)}` : "—"}</strong>
               ${pr.is_owner ? " 👤" : ""}${pr.is_vip ? " ⭐" : ""}
-              <span class="muted">${esc(pr.title.slice(0, 40))}</span>
+              ${pr.district ? `<span class="muted">· ${esc(pr.district)}</span>` : ""}
+              <span class="muted">${esc(pr.title.slice(0, 38))}</span>
             </div>
             <a class="btn btn-secondary btn-xs" href="${esc(pr.full_url)}" target="_blank" rel="noopener noreferrer">↗</a>
           </div>`
@@ -4729,12 +4944,43 @@ document.querySelectorAll("#historyMetricSwitch .lang-btn").forEach((btn) => {
   });
 });
 
+document.querySelectorAll("#historyRangeSwitch .lang-btn, #briefingHistoryRangeSwitch .lang-btn").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    state.historyDays = Number(btn.dataset.hdays || 30);
+    localStorage.setItem("tmcars_hist_days", String(state.historyDays));
+    syncHistoryRangeButtons();
+    renderBriefingMarketTrend();
+    renderMarketHistoryView();
+  });
+});
+
+$("btnOpenFullHistory")?.addEventListener("click", () => {
+  setPulseSubView("analytics");
+  $("pulseHistoryCard")?.scrollIntoView({ behavior: "smooth", block: "start" });
+});
+
+$("btnScanPhotoHashes")?.addEventListener("click", async () => {
+  const btn = $("btnScanPhotoHashes");
+  if (btn) btn.disabled = true;
+  try {
+    const res = await api("/api/listings/hash-photos?limit=50", { method: "POST" });
+    toast(t("toastPhotosHashed", { n: res.hashed || 0, rem: res.remaining || 0 }));
+    await Promise.all([loadMatches(), loadPulse()]);
+  } catch (e) {
+    toast(e.message, "err");
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+});
+
 $("btnRunCensusTick")?.addEventListener("click", async () => {
   const btn = $("btnRunCensusTick");
   if (btn) btn.disabled = true;
   try {
     const res = await api("/api/census/tick?batch_size=10", { method: "POST" });
     state.marketHistory = null;
+    state.marketHistoryByDays = {};
+    state.districtHistoryCache.clear();
     toast(t("toastCensusDone", { n: res.updated || 0, rem: res.remaining || 0 }));
     await loadPulse();
   } catch (e) {
