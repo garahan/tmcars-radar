@@ -5460,15 +5460,58 @@ window.copyAiText = async function (txt) {
   }
 };
 
+function fetchImageAsBase64InBrowser(url, maxDim = 768, timeoutMs = 6000) {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    let done = false;
+    const finish = (val) => {
+      if (done) return;
+      done = true;
+      clearTimeout(timer);
+      resolve(val);
+    };
+    const timer = setTimeout(() => finish(null), timeoutMs);
+    img.onload = () => {
+      try {
+        const scale = Math.min(1, maxDim / Math.max(img.naturalWidth || 1, img.naturalHeight || 1));
+        const w = Math.max(1, Math.round((img.naturalWidth || 320) * scale));
+        const h = Math.max(1, Math.round((img.naturalHeight || 240) * scale));
+        const cv = document.createElement("canvas");
+        cv.width = w;
+        cv.height = h;
+        const ctx = cv.getContext("2d");
+        if (!ctx) return finish(null);
+        ctx.drawImage(img, 0, 0, w, h);
+        const dataUrl = cv.toDataURL("image/jpeg", 0.84);
+        const b64 = dataUrl.split(",")[1];
+        finish(b64 ? { image_b64: b64, mime_type: "image/jpeg" } : null);
+      } catch {
+        finish(null);
+      }
+    };
+    img.onerror = () => finish(null);
+    img.src = url;
+  });
+}
+
 window.runAiListingTool = async function (kind, matchId) {
   const key = `${kind}:${matchId}`;
   if (state.aiLoading.has(key)) return;
   state.aiLoading.add(key);
   patchCompactRowInPlace(matchId);
   try {
-    const res = await api(`/api/ai/${kind}/${matchId}?lang=${encodeURIComponent(state.lang)}`, {
-      method: "POST",
-    });
+    let fetchOpts = { method: "POST" };
+    if (kind === "photo") {
+      const m = _findMatchById(matchId);
+      if (m && m.image_url) {
+        const b64Payload = await fetchImageAsBase64InBrowser(m.image_url);
+        if (b64Payload) {
+          fetchOpts.body = JSON.stringify(b64Payload);
+        }
+      }
+    }
+    const res = await api(`/api/ai/${kind}/${matchId}?lang=${encodeURIComponent(state.lang)}`, fetchOpts);
     if (!state.aiResults[matchId]) state.aiResults[matchId] = {};
     state.aiResults[matchId][kind] = res;
     if (res.status) {

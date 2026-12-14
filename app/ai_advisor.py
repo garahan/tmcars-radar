@@ -304,10 +304,18 @@ class GeminiAdvisor:
         }
 
     # ---------- 2. 📸 AI Photo Truth-Check (Multimodal Vision) ----------
-    async def inspect_listing_photo(self, match: Dict[str, Any], *, lang: str = "en", force: bool = False) -> Dict[str, Any]:
+    async def inspect_listing_photo(
+        self,
+        match: Dict[str, Any],
+        *,
+        lang: str = "en",
+        force: bool = False,
+        image_b64_override: Optional[str] = None,
+        mime_type_override: Optional[str] = None,
+    ) -> Dict[str, Any]:
         lang_code = lang if lang in LANG_NAMES else "en"
         img_url = str(match.get("image_url") or "").strip()
-        if not img_url:
+        if not img_url and not image_b64_override:
             raise ValueError("This listing has no photo available to inspect.")
 
         sig_payload = {"id": match.get("id"), "img": img_url, "title": match.get("title"), "lang": lang_code}
@@ -320,13 +328,17 @@ class GeminiAdvisor:
         cfg = self._get_config()
         self._require_quota(cfg)
 
-        # Fetch listing photo bytes cleanly (auto-failover to EU Vercel Edge relay when CDN blocks US Lambda)
-        raw_bytes, ct = await download_image_bytes(img_url, timeout_seconds=10.0)
-        if not raw_bytes:
-            raise RuntimeError("Could not download listing photo from TmCars CDN.")
+        if image_b64_override and len(image_b64_override) <= 2_500_000:
+            img_b64 = image_b64_override.strip()
+            ct = (mime_type_override or "image/jpeg").split(";")[0].strip().lower()
+        else:
+            # Fetch listing photo bytes cleanly (auto-failover to EU Vercel Edge relay when CDN blocks US Lambda)
+            raw_bytes, ct = await download_image_bytes(img_url, timeout_seconds=10.0)
+            if not raw_bytes:
+                raise RuntimeError("Could not download listing photo from TmCars CDN.")
+            img_b64 = base64.b64encode(raw_bytes).decode("ascii")
         if ct not in ("image/jpeg", "image/png", "image/webp"):
             ct = "image/jpeg"
-        img_b64 = base64.b64encode(raw_bytes).decode("ascii")
 
         schema = {
             "type": "object",

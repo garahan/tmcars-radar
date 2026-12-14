@@ -252,6 +252,11 @@ class SavePhotoHashesRequest(BaseModel):
     hashes: Dict[str, str] = Field(default_factory=dict)
 
 
+class AiPhotoRequest(BaseModel):
+    image_b64: Optional[str] = None
+    mime_type: Optional[str] = None
+
+
 class AiTestRequest(BaseModel):
     gemini_api_key: Optional[str] = None
 
@@ -735,6 +740,7 @@ async def api_ai_audit(
 @app.post("/api/ai/photo/{match_id}", dependencies=[Depends(require_auth)])
 async def api_ai_photo(
     match_id: int,
+    body: Optional[AiPhotoRequest] = None,
     lang: str = Query(default="en"),
     force: bool = Query(default=False),
 ):
@@ -742,7 +748,13 @@ async def api_ai_photo(
     if not match:
         raise HTTPException(status_code=404, detail="Listing match not found")
     try:
-        return await ai_advisor.inspect_listing_photo(match, lang=lang, force=force)
+        return await ai_advisor.inspect_listing_photo(
+            match,
+            lang=lang,
+            force=force,
+            image_b64_override=body.image_b64 if body else None,
+            mime_type_override=body.mime_type if body else None,
+        )
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
     except AiConfigError as exc:
