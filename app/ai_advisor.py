@@ -23,7 +23,7 @@ INTERACTIONS_ENDPOINT = "https://generativelanguage.googleapis.com/v1beta/intera
 API_REVISION = "2026-05-20"
 
 DEFAULT_FAST_MODEL = "gemini-3.5-flash-lite"
-DEFAULT_VISION_MODEL = "gemini-4-hydrogen"
+DEFAULT_VISION_MODEL = "gemini-3.5-flash-lite"
 
 LANG_NAMES = {
     "en": "English",
@@ -102,10 +102,10 @@ class GeminiAdvisor:
             daily_limit = 25
         fast_model = (s.get("ai_model_fast") or DEFAULT_FAST_MODEL).strip() or DEFAULT_FAST_MODEL
         vision_model = (s.get("ai_model_vision") or DEFAULT_VISION_MODEL).strip() or DEFAULT_VISION_MODEL
-        # Never allow deprecated legacy models even if someone edited settings manually
+        # Never allow deprecated legacy models or heavy slow models on serverless free tier
         if any(fast_model.startswith(p) for p in ("gemini-2.5", "gemini-2.0", "gemini-1.5")):
             fast_model = DEFAULT_FAST_MODEL
-        if any(vision_model.startswith(p) for p in ("gemini-2.5", "gemini-2.0", "gemini-1.5")):
+        if any(vision_model.startswith(p) for p in ("gemini-2.5", "gemini-2.0", "gemini-1.5", "gemini-4-hydrogen")):
             vision_model = DEFAULT_VISION_MODEL
         return {
             "api_key": api_key,
@@ -745,3 +745,154 @@ class GeminiAdvisor:
         except Exception as exc:
             logger.debug("Weekly AI analyst note skipped: %s", exc)
             return None
+
+
+    # ---------- 7. 🧭 AI Daily Buyer Co-Pilot Briefing (Mistake Prevention + Must-Call Plan) ----------
+    async def generate_daily_briefing(
+        self,
+        matches: List[Dict[str, Any]],
+        saved_matches: List[Dict[str, Any]],
+        macro: Dict[str, Any],
+        *,
+        lang: str = "en",
+        force: bool = False,
+    ) -> Dict[str, Any]:
+        """
+        High-leverage single-call daily briefing (cached per 6-hour window + match digest):
+        identifies today's #1 must-call bargains, specific traps/makler markups to avoid,
+        market timing signal, and smart next moves across your active radars.
+        """
+        lang_code = lang if lang in LANG_NAMES else "en"
+        from datetime import datetime, timezone
+
+        now_utc = datetime.now(timezone.utc)
+        bucket = f"{now_utc.date().isoformat()}-b{now_utc.hour // 6}"
+
+        # Select compact, highest-signal subset (saves >85% tokens!)
+        by_opp = sorted(matches, key=lambda x: int(x.get("opportunity_score") or 0), reverse=True)
+        top_opps = [
+            {
+                "match_id": m.get("match_id"),
+                "title": str(m.get("title") or "")[:68],
+                "district": m.get("district"),
+                "price_usd": (m.get("normalized_price") or {}).get("usd"),
+                "area_m2": m.get("area_m2"),
+                "rooms": m.get("rooms"),
+                "score": m.get("opportunity_score"),
+                "fair_diff_pct": (m.get("fair_value") or {}).get("diff_pct"),
+                "fair_usd": (m.get("fair_value") or {}).get("fair_usd"),
+                "dom": m.get("days_on_market"),
+                "neg_level": (m.get("negotiation") or {}).get("level"),
+                "is_owner": bool((m.get("tags") or {}).get("is_owner_text")),
+                "is_urgent": bool((m.get("tags") or {}).get("is_urgent")),
+                "dup_size": (m.get("duplicate_cluster") or {}).get("cluster_size", 1),
+                "dup_min_usd": (m.get("duplicate_cluster") or {}).get("cluster_min_usd"),
+            }
+            for m in by_opp[:8]
+        ]
+
+        traps_candidates = [
+            {
+                "match_id": m.get("match_id"),
+                "title": str(m.get("title") or "")[:64],
+                "district": m.get("district"),
+                "price_usd": (m.get("normalized_price") or {}).get("usd"),
+                "fair_diff_pct": (m.get("fair_value") or {}).get("diff_pct"),
+                "ipoteka": bool((m.get("tags") or {}).get("is_ipoteka")),
+                "snos": bool((m.get("tags") or {}).get("is_demolition")),
+                "karobka": bool((m.get("tags") or {}).get("is_karobka")),
+                "is_vip": bool(m.get("is_vip")),
+                "dup_spread": (m.get("duplicate_cluster") or {}).get("savings_vs_highest_usd", 0),
+            }
+            for m in matches
+            if (m.get("tags") or {}).get("is_ipoteka")
+            or (m.get("tags") or {}).get("is_demolition")
+            or ((m.get("fair_value") or {}).get("diff_pct") or 0) >= 12.0
+            or ((m.get("duplicate_cluster") or {}).get("savings_vs_highest_usd") or 0) >= 2000
+        ][:5]
+
+        sig = {"bucket": bucket, "top": [x["match_id"] for x in top_opps], "saved": len(saved_matches), "lang": lang_code}
+        cache_key = f"briefing:{bucket}:{lang_code}:{_sha_short(sig)}"
+        if not force:
+            cached = self.db.get_ai_cache(cache_key)
+            if cached:
+                return {**cached, "status": self.get_status()}
+
+        cfg = self._get_config()
+        self._require_quota(cfg)
+
+        schema = {
+            "type": "object",
+            "properties": {
+                "market_signal": {"type": "string", "enum": ["buyers_market", "balanced", "competitive"]},
+                "headline": {"type": "string"},
+                "must_call_today": {
+                    "type": "array",
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "match_id": {"type": "integer"},
+                            "title": {"type": "string"},
+                            "district": {"type": "string"},
+                            "price_usd": {"type": "integer"},
+                            "reason": {"type": "string"},
+                        },
+                        "required": ["match_id", "title", "reason"],
+                    },
+                },
+                "traps_to_avoid": {
+                    "type": "array",
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "match_id": {"type": "integer"},
+                            "title": {"type": "string"},
+                            "trap_reason": {"type": "string"},
+                        },
+                        "required": ["match_id", "title", "trap_reason"],
+                    },
+                },
+                "smart_strategy": {"type": "string"},
+            },
+            "required": ["market_signal", "headline", "must_call_today", "traps_to_avoid", "smart_strategy"],
+        }
+
+        payload = {
+            "city_median_usd": macro.get("city_median_usd"),
+            "city_median_ppm2": macro.get("city_median_ppm2"),
+            "mkr30": macro.get("mkr30"),
+            "total_active_matches": len(matches),
+            "saved_shortlist_count": len(saved_matches),
+            "sitting_21d_count": macro.get("sitting_21d_count"),
+            "top_opportunities": top_opps,
+            "potential_traps": traps_candidates,
+        }
+        sys_prompt = (
+            "You are a sharp personal Ashgabat real estate buyer co-pilot helping a buyer hunting smartly "
+            "without making costly mistakes or missing underpriced deals. Pick 1-3 exact `match_id` items "
+            "from `top_opportunities` to call FIRST today, flag 1-3 exact `match_id` traps from `potential_traps` "
+            "(ipoteka traps, demolition risk, overpriced listings, or agency markups where a cheaper copy exists), "
+            "and write a crisp 2-sentence action strategy. Use ONLY match_ids present in the input JSON. "
+            f"Respond STRICTLY in {LANG_NAMES[lang_code]}."
+        )
+
+        text, tokens, used_model = await self._call_interactions(
+            api_key=cfg["api_key"],
+            model=cfg["fast_model"],
+            system_instruction=sys_prompt,
+            input_payload=json.dumps(payload, ensure_ascii=False),
+            json_schema=schema,
+            max_output_tokens=750,
+        )
+        parsed = _parse_json_safe(text)
+        with self.db.batch_writes():
+            self.db.set_ai_cache(cache_key, "briefing", used_model, parsed, tokens)
+            self.db.increment_ai_usage(tokens)
+        return {
+            "task_type": "briefing",
+            "model": used_model,
+            "data": parsed,
+            "tokens_used": tokens,
+            "cached": False,
+            "status": self.get_status(),
+        }

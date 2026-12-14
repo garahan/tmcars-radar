@@ -1,4 +1,4 @@
-const CACHE_NAME = "tmcars-radar-shell-v5";
+const CACHE_NAME = "tmcars-radar-shell-v6";
 const SHELL_ASSETS = [
   "/",
   "/manifest.json",

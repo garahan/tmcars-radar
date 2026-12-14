@@ -2667,3 +2667,60 @@ select.input {
 :root[data-theme="light"] .ai-verdict-negotiate { color: #b45309; }
 :root[data-theme="light"] .ai-verdict-caution { color: #c2410c; }
 :root[data-theme="light"] .ai-verdict-skip { color: #b91c1c; }
+
+
+/* ========== AI Co-Pilot Briefing & Pro Market Data Visualizations ========== */
+.briefing-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.briefing-col {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  padding: 9px 11px;
+}
+
+.briefing-item {
+  padding: 6px 0;
+  border-top: 1px solid var(--border);
+  cursor: pointer;
+}
+
+.briefing-item:first-of-type {
+  border-top: none;
+  padding-top: 2px;
+}
+
+.briefing-item:hover {
+  opacity: 0.9;
+}
+
+.viz-svg-wrap {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 8px 10px;
+  overflow: hidden;
+}
+
+.yield-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 8px;
+}
+
+.yield-tile {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  padding: 9px 10px;
+  cursor: pointer;
+}
+
+.yield-tile:hover {
+  border-color: var(--accent);
+}

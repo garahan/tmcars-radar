@@ -20,7 +20,7 @@
       }
     } catch (e) {}
   </script>
-  <link rel="stylesheet" href="/static/styles.css?v=20261214ai" />
+  <link rel="stylesheet" href="/static/styles.css?v=20261214pro" />
 </head>
 <body>
   <!-- LOGIN OVERLAY (shown only when APP_PASSWORD is set) -->
@@ -250,6 +250,18 @@
         <div class="kpi-grid" id="pulseKpis"></div>
         <div id="pulseBenchmarkStrip" class="benchmark-strip hidden"></div>
 
+        <!-- ✨ AI Daily Buyer Co-Pilot Briefing (Must-Call + Trap Shield, cached 6h) -->
+        <div class="card mt-16" id="aiBriefingCard">
+          <div class="card-header-row" style="margin-bottom:6px;flex-wrap:wrap;gap:8px">
+            <div>
+              <h3 style="margin:0" data-i18n="aiBriefTitle">🧭 AI Buyer Co-Pilot — Daily Briefing</h3>
+              <p class="muted small" style="margin:2px 0 0" data-i18n="aiBriefSub">Highlights today's must-call deals, hidden traps to avoid, and your smartest next move (1 cached call / 6h).</p>
+            </div>
+            <button type="button" class="btn btn-primary btn-xs" id="btnAiBriefing" data-i18n="btnAiBriefing">✨ Run Briefing</button>
+          </div>
+          <div id="aiBriefingBody" class="muted small" data-i18n="aiBriefEmpty">Tap "✨ Run Briefing" to analyze your live matches &amp; Ashgabat market for today's best calls and traps to avoid.</div>
+        </div>
+
         <div class="card mt-16" id="secOppBoard">
           <div class="card-header-row" style="margin-bottom:6px">
             <div>
@@ -378,6 +390,28 @@
           <p class="muted small" style="margin:0 0 10px" data-i18n="zonesMatrixSub">True full-market median price, $/m² &amp; $40k–$55k availability across all 5 zones.</p>
           <div id="pulseZonesMatrix"></div>
         </div>
+
+        <!-- Pro Market Data Visualizations: P25-Median-P75 Box-Plot + Value vs Availability Quadrant + Rental Yield -->
+        <div class="settings-grid" style="margin-bottom:16px" id="secProViz">
+          <div class="card">
+            <h3 style="margin:0 0 3px" data-i18n="boxPlotTitle">📦 District Price Range (P25 — Median — P75)</h3>
+            <p class="muted small" style="margin:0 0 10px" data-i18n="boxPlotSub">Shaded band = $40k–$55k budget zone. See instantly where typical market prices actually sit.</p>
+            <div id="pulseBoxPlot"></div>
+          </div>
+          <div class="card">
+            <h3 style="margin:0 0 3px" data-i18n="quadTitle">🎯 Value vs. Availability Quadrant</h3>
+            <p class="muted small" style="margin:0 0 10px" data-i18n="quadSub">Top-left green quadrant = lowest $/m² + most $40k–$55k choices. Bubble size = supply. Tap any bubble.</p>
+            <div id="pulseQuadrantChart"></div>
+            <div id="quadrantInspector" class="scatter-inspector hidden"></div>
+          </div>
+        </div>
+
+        <div class="card" style="margin-bottom:16px" id="secYieldBoard">
+          <h3 style="margin:0 0 3px" data-i18n="yieldBoardTitle">💹 Top Districts by Estimated Rental Yield (ROI)</h3>
+          <p class="muted small" style="margin:0 0 10px" data-i18n="yieldBoardSub">Estimated annual gross rent return &amp; payback years for a typical 2-room flat (capital protection check).</p>
+          <div id="pulseYieldBoard"></div>
+        </div>
+
         <div class="settings-grid" id="secCharts">
           <div class="card">
             <h3 style="margin:0 0 3px" data-i18n="histTitle">📊 Price Distribution &amp; Sweet Spot</h3>
@@ -929,7 +963,7 @@
 
   <div class="toast-container" id="toastContainer"></div>
 
-  <script src="/static/ashgabat-map.js?v=20261214ai" defer></script>
-  <script src="/static/app.js?v=20261214ai" defer></script>
+  <script src="/static/ashgabat-map.js?v=20261214pro" defer></script>
+  <script src="/static/app.js?v=20261214pro" defer></script>
 </body>
 </html>

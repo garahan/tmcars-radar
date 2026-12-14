@@ -403,6 +403,16 @@ const I18N = {
     toastScriptCopied: "Negotiation message copied!",
     toastAiSaved: "AI settings saved!",
     toastAiTestOk: "Gemini connected ({model})! ✨",
+    aiBriefTitle: "🧭 AI Buyer Co-Pilot — Daily Briefing",
+    aiBriefSub: "Highlights today's must-call deals, hidden traps to avoid, and your smartest next move (1 cached call / 6h).",
+    btnAiBriefing: "✨ Run Briefing",
+    aiBriefEmpty: "Tap \"✨ Run Briefing\" to analyze your live matches & Ashgabat market for today's best calls and traps to avoid.",
+    boxPlotTitle: "📦 District Price Range (P25 — Median — P75)",
+    boxPlotSub: "Shaded band = $40k–$55k budget zone. See instantly where typical market prices actually sit.",
+    quadTitle: "🎯 Value vs. Availability Quadrant",
+    quadSub: "Top-left green quadrant = lowest $/m² + most $40k–$55k choices. Bubble size = supply. Tap any bubble.",
+    yieldBoardTitle: "💹 Top Districts by Estimated Rental Yield (ROI)",
+    yieldBoardSub: "Estimated annual gross rent return & payback years for a typical 2-room flat (capital protection check).",
   },
   ru: {
     logoSub: "Недвижимость · Jaýlar",
@@ -806,6 +816,16 @@ const I18N = {
     toastScriptCopied: "Текст для переговоров скопирован!",
     toastAiSaved: "Настройки ИИ сохранены!",
     toastAiTestOk: "Gemini подключён ({model})! ✨",
+    aiBriefTitle: "🧭 ИИ-штурман покупателя — Сводка дня",
+    aiBriefSub: "Показывает кому звонить в первую очередь, какие ловушки обойти и лучший шаг сегодня (кэш 6ч).",
+    btnAiBriefing: "✨ Запустить сводку",
+    aiBriefEmpty: "Нажмите «✨ Запустить сводку» — ИИ проверит ваши объявления и рынок Ашхабада, выделив лучшие шансы и ловушки.",
+    boxPlotTitle: "📦 Разброс цен по районам (P25 — Медиана — P75)",
+    boxPlotSub: "Зелёная полоса = ваш бюджет $40k–$55k. Сразу видно, где реальный рынок попадает в цель.",
+    quadTitle: "🎯 Квадрант: Выгода ($/м²) vs Выбор ($40k–$55k)",
+    quadSub: "Верхний левый угол = самый низкий $/м² и больше всего вариантов в бюджете. Нажмите на круг.",
+    yieldBoardTitle: "💹 Рейтинг районов по арендной доходности (ROI)",
+    yieldBoardSub: "Ориентировочная годовая доходность и окупаемость типовой 2-комнатной квартиры (защита капитала).",
   },
   tm: {
     logoSub: "Emläk · Jaýlar",
@@ -1208,6 +1228,16 @@ const I18N = {
     toastScriptCopied: "Söwda haty göçürildi!",
     toastAiSaved: "AI sazlamalary saklandy!",
     toastAiTestOk: "Gemini birikdirildi ({model})! ✨",
+    aiBriefTitle: "🧭 AI Alyjy Ýolbeledi — Günlik Jemleme",
+    aiBriefSub: "Şu gün ilki kime jaň etmelidigini, haýsy duzaklardan gaçmalydygyny we iň akylly ädimi görkezýär (6s keş).",
+    btnAiBriefing: "✨ Jemlemäni döret",
+    aiBriefEmpty: "«✨ Jemlemäni döret» basyň — AI siziň bildirişleriňizi we Aşgabat bazaryny seljerip iň gowy mümkinçilikleri görkezer.",
+    boxPlotTitle: "📦 Etraplaryň baha aralygy (P25 — Ortaça — P75)",
+    boxPlotSub: "Ýaşyl zolak = $40k–$55k býujet zolagy. Hakyky bazar bahalarynyň nirede ýerleşýändigini görüň.",
+    quadTitle: "🎯 Peýda ($/m²) vs Saýlaw ($40k–$55k) kwadranty",
+    quadSub: "Ýokarky çep burç = iň arzan $/m² we $40k–$55k-da iň köp saýlaw. Islendik nokada basyň.",
+    yieldBoardTitle: "💹 Kireýine girdeji (ROI) boýunça iň gowy etraplar",
+    yieldBoardSub: "Adaty 2 otagly kwartira üçin çaklanylýan ýyllyk girdeji we öwezini dolma möhleti.",
   },
 };
 
@@ -2151,9 +2181,10 @@ function renderPulse() {
     window.AshgabatMap.render(getMapRenderOpts());
   }
 
-  // 0b. Populate District Price History selector & render trend chart
+  // 0b. Populate District Price History selector & render trend chart + Pro Market Data Visualizations
   populateHistorySelector(p);
   renderMarketHistoryView();
+  renderProMarketVisualizations(p);
 
   // 1. KPI Hero Grid
   const medPriceMain = fmtCurr(s.median_usd, s.median_tmt);
@@ -5052,6 +5083,283 @@ $("btnTestAiKey")?.addEventListener("click", async () => {
     });
     toast(t("toastAiTestOk", { model: res.model || "Gemini" }));
   } catch (e) {
+    toast(e.message, "err");
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+});
+
+// =========================================================================
+// 📊 PRO MARKET DATA VISUALIZATIONS (Box-Plot P25-P50-P75, Value Quadrant, Rental Yield)
+// =========================================================================
+
+const ZONE_VIZ_COLORS = {
+  Center: "#10b981",
+  East: "#38bdf8",
+  South: "#f43f5e",
+  West: "#f59e0b",
+  North: "#a78bfa",
+};
+
+const ZONE_RENT_2R_MO = {
+  Center: 410,
+  East: 430,
+  South: 720,
+  West: 320,
+  North: 310,
+};
+
+function renderProMarketVisualizations(p) {
+  if (!p) return;
+  const dists = (p.districts || []).filter((d) => d.median_usd && d.count >= 5);
+
+  // 1. 📦 District Price Range Box-Plot (P25 — Median — P75) with $40k–$55k Target Band
+  const boxEl = $("pulseBoxPlot");
+  if (boxEl) {
+    const withRanges = dists
+      .filter((d) => d.p25_usd && d.p75_usd && d.median_usd <= 260000)
+      .sort((a, b) => {
+        if (a.district === "30 mkr") return -1;
+        if (b.district === "30 mkr") return 1;
+        return (b.count || 0) - (a.count || 0);
+      })
+      .slice(0, 11)
+      .sort((a, b) => (a.median_usd || 0) - (b.median_usd || 0));
+
+    if (!withRanges.length) {
+      boxEl.innerHTML = `<p class="muted small">${t("noPulseData")}</p>`;
+    } else {
+      const maxX = Math.max(160000, ...withRanges.map((d) => d.p75_usd || d.median_usd)) * 1.05;
+      const minX = 20000;
+      const w = 360;
+      const leftPad = 86;
+      const rightPad = 14;
+      const rowH = 22;
+      const topPad = 20;
+      const h = topPad + withRanges.length * rowH + 18;
+      const xOf = (v) => leftPad + ((Math.max(minX, Math.min(maxX, v)) - minX) / (maxX - minX)) * (w - leftPad - rightPad);
+
+      const x40 = xOf(40000);
+      const x55 = xOf(55000);
+      const ticks = [40000, 55000, 100000, 150000, 200000].filter((tk) => tk <= maxX);
+
+      const rowsSvg = withRanges
+        .map((d, idx) => {
+          const y = topPad + idx * rowH + 11;
+          const x1 = xOf(d.p25_usd);
+          const xm = xOf(d.median_usd);
+          const x2 = xOf(d.p75_usd);
+          const zCol = ZONE_VIZ_COLORS[d.zone] || "#10b981";
+          const is30 = d.district === "30 mkr";
+          return `
+            <g style="cursor:pointer" onclick="openDistrictInFeed('${escJsAttr(d.district)}')">
+              <text x="${leftPad - 6}" y="${y + 3}" text-anchor="end" font-size="9.2" font-weight="${is30 ? "800" : "600"}" fill="${is30 ? "#34d399" : "currentColor"}">${esc(d.district.slice(0, 13))}</text>
+              <line x1="${x1.toFixed(1)}" y1="${y}" x2="${x2.toFixed(1)}" y2="${y}" stroke="${zCol}" stroke-width="5" stroke-opacity="0.35" stroke-linecap="round" />
+              <circle cx="${xm.toFixed(1)}" cy="${y}" r="${is30 ? 4.4 : 3.4}" fill="${zCol}" />
+              <text x="${(x2 + 4).toFixed(1)}" y="${y + 3}" font-size="8.2" fill="var(--muted)">$${Math.round(d.median_usd / 1000)}k</text>
+            </g>`;
+        })
+        .join("");
+
+      boxEl.innerHTML = `
+        <div class="viz-svg-wrap">
+          <svg viewBox="0 0 ${w} ${h}" style="width:100%;height:auto;display:block">
+            <rect x="${x40.toFixed(1)}" y="${topPad - 4}" width="${Math.max(4, x55 - x40).toFixed(1)}" height="${h - topPad - 12}" fill="#10b981" fill-opacity="0.13" />
+            <text x="${((x40 + x55) / 2).toFixed(1)}" y="11" text-anchor="middle" font-size="8.2" font-weight="700" fill="#34d399">$40–55k</text>
+            ${ticks
+              .map((tk) => {
+                const tx = xOf(tk).toFixed(1);
+                return `<line x1="${tx}" y1="${topPad - 4}" x2="${tx}" y2="${h - 14}" stroke="var(--border)" stroke-dasharray="2 2" />
+                        <text x="${tx}" y="${h - 3}" text-anchor="middle" font-size="8" fill="var(--muted)">$${Math.round(tk / 1000)}k</text>`;
+              })
+              .join("")}
+            ${rowsSvg}
+          </svg>
+        </div>`;
+    }
+  }
+
+  // 2. 🎯 Value vs. Availability Quadrant Bubble Chart ($/m² vs % in $40k–$55k)
+  const quadEl = $("pulseQuadrantChart");
+  if (quadEl) {
+    const qDists = dists.filter(
+      (d) => d.median_usd_per_m2 && d.median_usd_per_m2 >= 350 && d.median_usd_per_m2 <= 1800 && d.budget_40_55_pct !== undefined
+    );
+    if (qDists.length < 4) {
+      quadEl.innerHTML = `<p class="muted small">${t("noPulseData")}</p>`;
+    } else {
+      const w = 360;
+      const h = 230;
+      const padL = 34;
+      const padR = 14;
+      const padT = 18;
+      const padB = 26;
+      const minX = 450;
+      const maxX = Math.max(1500, ...qDists.map((d) => d.median_usd_per_m2)) + 60;
+      const maxY = Math.max(50, ...qDists.map((d) => Number(d.budget_40_55_pct || 0))) + 5;
+      const xOf = (v) => padL + ((v - minX) / (maxX - minX)) * (w - padL - padR);
+      const yOf = (v) => h - padB - (v / maxY) * (h - padT - padB);
+      const midX = xOf(1050);
+      const midY = yOf(20);
+      const maxCnt = Math.max(1, ...qDists.map((d) => d.count || 1));
+
+      const bubbles = qDists
+        .map((d) => {
+          const cx = xOf(d.median_usd_per_m2);
+          const cy = yOf(Number(d.budget_40_55_pct || 0));
+          const r = Math.max(4.5, Math.min(13, 4 + Math.sqrt((d.count || 1) / maxCnt) * 9));
+          const col = ZONE_VIZ_COLORS[d.zone] || "#38bdf8";
+          const showLbl = d.district === "30 mkr" || Number(d.budget_40_55_pct || 0) >= 24 || (d.count || 0) >= 350;
+          return `
+            <g style="cursor:pointer" onclick="inspectQuadrantDistrict('${escJsAttr(d.district)}')">
+              <circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${r.toFixed(1)}" fill="${col}" fill-opacity="0.48" stroke="${col}" stroke-width="${d.district === "30 mkr" ? 2.2 : 1.2}" />
+              ${showLbl ? `<text x="${cx.toFixed(1)}" y="${(cy - r - 2.5).toFixed(1)}" text-anchor="middle" font-size="8" font-weight="700" fill="currentColor">${esc(d.district.slice(0, 10))}</text>` : ""}
+            </g>`;
+        })
+        .join("");
+
+      quadEl.innerHTML = `
+        <div class="viz-svg-wrap">
+          <svg viewBox="0 0 ${w} ${h}" style="width:100%;height:auto;display:block">
+            <rect x="${padL}" y="${padT}" width="${Math.max(10, midX - padL).toFixed(1)}" height="${Math.max(10, midY - padT).toFixed(1)}" fill="#10b981" fill-opacity="0.1" />
+            <text x="${padL + 6}" y="${padT + 12}" font-size="8.2" font-weight="700" fill="#34d399">🏆 Sweet Spot</text>
+            <line x1="${midX.toFixed(1)}" y1="${padT}" x2="${midX.toFixed(1)}" y2="${h - padB}" stroke="var(--border-strong)" stroke-dasharray="3 3" />
+            <line x1="${padL}" y1="${midY.toFixed(1)}" x2="${w - padR}" y2="${midY.toFixed(1)}" stroke="var(--border-strong)" stroke-dasharray="3 3" />
+            <line x1="${padL}" y1="${h - padB}" x2="${w - padR}" y2="${h - padB}" stroke="var(--border)" />
+            <line x1="${padL}" y1="${padT}" x2="${padL}" y2="${h - padB}" stroke="var(--border)" />
+            ${bubbles}
+            <text x="${w / 2 + 10}" y="${h - 5}" text-anchor="middle" font-size="8.5" fill="var(--muted)">Median $/m² (← Better Value)</text>
+            <text x="11" y="${h / 2}" text-anchor="middle" font-size="8.5" fill="var(--muted)" transform="rotate(-90 11 ${h / 2})">% in $40–55k</text>
+          </svg>
+        </div>`;
+    }
+  }
+
+  // 3. 💹 Estimated Rental Yield & Payback Leaderboard (Top 8 Capital-Protection Districts)
+  const yldEl = $("pulseYieldBoard");
+  if (yldEl) {
+    const scored = dists
+      .filter((d) => d.median_usd >= 30000 && d.median_usd <= 220000)
+      .map((d) => {
+        const rentMo = ZONE_RENT_2R_MO[d.zone] || 380;
+        const grossPct = +(((rentMo * 12) / d.median_usd) * 100).toFixed(1);
+        const payback = +(d.median_usd / (rentMo * 12)).toFixed(1);
+        return { ...d, rentMo, grossPct, payback };
+      })
+      .sort((a, b) => b.grossPct - a.grossPct)
+      .slice(0, 8);
+
+    yldEl.innerHTML = scored.length
+      ? `<div class="yield-grid">${scored
+          .map(
+            (d) => `
+          <div class="yield-tile" onclick="openDistrictInFeed('${escJsAttr(d.district)}')">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:4px">
+              <strong style="font-size:0.82rem">${esc(d.district)}</strong>
+              <span class="pro-pill pro-pill-good">${d.grossPct}%/yr</span>
+            </div>
+            <div class="muted small" style="margin-top:4px">$${fmtNum(d.median_usd)} · ~$${d.rentMo}/mo</div>
+            <div class="muted small">⏳ ${d.payback} ${state.lang === "ru" ? "лет" : state.lang === "tm" ? "ýyl" : "yrs"} · ${d.count} ${t("sortCount")}</div>
+          </div>`
+          )
+          .join("")}</div>`
+      : `<p class="muted small">${t("noPulseData")}</p>`;
+  }
+}
+
+window.inspectQuadrantDistrict = function (distName) {
+  const box = $("quadrantInspector");
+  if (!box || !state.pulse) return;
+  const d = (state.pulse.districts || []).find((x) => x.district === distName);
+  if (!d) return;
+  box.classList.remove("hidden");
+  box.innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+      <div>
+        <strong>📍 ${esc(d.district)}</strong> <span class="muted small">(${esc(d.zone || "")})</span>
+        <div class="small muted">Median: <b>$${fmtNum(d.median_usd)}</b> · <b>$${fmtNum(Math.round(d.median_usd_per_m2))}/m²</b> · 🎯 40–55k: <b style="color:#34d399">${d.budget_40_55_pct}%</b> · ${d.count} ads</div>
+      </div>
+      <button type="button" class="btn btn-primary btn-xs" onclick="openDistrictInFeed('${escJsAttr(d.district)}')">🏠 Feed</button>
+    </div>`;
+};
+
+window.jumpToMatch = function (matchId) {
+  state.expandedMatchIds.add(matchId);
+  switchTab("feed");
+  renderFeedView();
+  setTimeout(() => {
+    const el = document.getElementById(`crow-${matchId}`);
+    if (el) el.scrollIntoView({ behavior: "smooth", block: "center" });
+  }, 80);
+};
+
+$("btnAiBriefing")?.addEventListener("click", async () => {
+  const btn = $("btnAiBriefing");
+  const body = $("aiBriefingBody");
+  if (!body) return;
+  if (btn) btn.disabled = true;
+  body.innerHTML = `<div class="muted small">⏳ ${t("aiThinking")}</div>`;
+  try {
+    const res = await api("/api/ai/briefing", {
+      method: "POST",
+      body: JSON.stringify({ lang: state.lang, force: false }),
+    });
+    const d = res.data || {};
+    if (res.status) {
+      state.aiStatus = res.status;
+      renderAiStatus();
+    }
+    const sigMap = {
+      buyers_market: { cls: "pro-pill-good", lbl: state.lang === "ru" ? "🟢 Рынок покупателя" : state.lang === "tm" ? "🟢 Alyjy bazary" : "🟢 Buyer's Market" },
+      balanced: { cls: "pro-pill-neg", lbl: state.lang === "ru" ? "🟡 Сбалансированный" : state.lang === "tm" ? "🟡 Deňagramly" : "🟡 Balanced" },
+      competitive: { cls: "pro-pill-warn", lbl: state.lang === "ru" ? "🔴 Высокий спрос" : state.lang === "tm" ? "🔴 Ýokary isleg" : "🔴 Competitive" },
+    };
+    const sig = sigMap[d.market_signal] || sigMap.balanced;
+
+    const callsHtml = (d.must_call_today || []).length
+      ? d.must_call_today
+          .map(
+            (c) => `
+          <div class="briefing-item" onclick="jumpToMatch(${Number(c.match_id)})">
+            <div style="font-weight:700;font-size:0.82rem;color:#34d399">📞 ${esc(c.title)}${c.price_usd ? ` · $${fmtNum(c.price_usd)}` : ""}</div>
+            <div class="small muted">${c.district ? `📍 ${esc(c.district)} — ` : ""}${esc(c.reason)}</div>
+          </div>`
+          )
+          .join("")
+      : `<div class="small muted">—</div>`;
+
+    const trapsHtml = (d.traps_to_avoid || []).length
+      ? d.traps_to_avoid
+          .map(
+            (tr) => `
+          <div class="briefing-item" onclick="jumpToMatch(${Number(tr.match_id)})">
+            <div style="font-weight:700;font-size:0.82rem;color:#fb7185">⚠️ ${esc(tr.title)}</div>
+            <div class="small muted">${esc(tr.trap_reason)}</div>
+          </div>`
+          )
+          .join("")
+      : `<div class="small muted">${state.lang === "ru" ? "Критических ловушек не найдено." : state.lang === "tm" ? "Howply duzak tapylmady." : "No major traps detected right now."}</div>`;
+
+    body.innerHTML = `
+      <div class="ai-result-head">
+        <span class="pro-pill ${sig.cls}">${sig.lbl}</span>
+        <span class="muted small">✨ ${esc(res.model || "Gemini")}${res.cached ? " · cached ($0)" : ""}</span>
+      </div>
+      <div style="font-weight:700;font-size:0.9rem;margin-bottom:6px">${esc(d.headline || "")}</div>
+      <div class="briefing-grid">
+        <div class="briefing-col">
+          <div class="pro-mini-label" style="color:#34d399">🎯 ${state.lang === "ru" ? "Звонить сегодня в первую очередь" : state.lang === "tm" ? "Şu gün ilki jaň etmeli" : "Must-Call Today"}</div>
+          ${callsHtml}
+        </div>
+        <div class="briefing-col">
+          <div class="pro-mini-label" style="color:#fb7185">🛡️ ${state.lang === "ru" ? "Ловушки и переплаты (обходить)" : state.lang === "tm" ? "Gaçmaly duzaklar" : "Traps to Avoid"}</div>
+          ${trapsHtml}
+        </div>
+      </div>
+      ${d.smart_strategy ? `<div class="small" style="margin-top:8px;padding:8px 10px;background:var(--accent-soft);border-radius:9px"><strong>🧭 ${state.lang === "ru" ? "План действий" : state.lang === "tm" ? "Hereket meýilnamasy" : "Smart Strategy"}:</strong> ${esc(d.smart_strategy)}</div>` : ""}
+    `;
+  } catch (e) {
+    body.innerHTML = `<div class="small" style="color:#fb7185">⚠️ ${esc(e.message)}</div>`;
     toast(e.message, "err");
   } finally {
     if (btn) btn.disabled = false;

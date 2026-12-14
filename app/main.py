@@ -754,3 +754,21 @@ async def api_ai_compare_saved(body: AiCompareRequest):
         raise HTTPException(status_code=429, detail=str(exc))
     except Exception as exc:
         raise HTTPException(status_code=502, detail=str(exc))
+
+
+
+@app.post("/api/ai/briefing", dependencies=[Depends(require_auth)])
+async def api_ai_briefing(body: AiCompareRequest):
+    matches = db.list_matches(include_baseline=True, status_filter="all", limit=120)
+    saved = db.list_matches(include_baseline=True, status_filter="saved", limit=50)
+    macro = db.get_weekly_macro_summary()
+    try:
+        return await ai_advisor.generate_daily_briefing(
+            matches, saved, macro, lang=body.lang, force=body.force
+        )
+    except AiConfigError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    except AiQuotaError as exc:
+        raise HTTPException(status_code=429, detail=str(exc))
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail=str(exc))

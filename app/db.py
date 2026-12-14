@@ -105,7 +105,7 @@ DEFAULT_SETTINGS: Dict[str, str] = {
     "ai_enabled": "true",
     "ai_daily_limit": "25",
     "ai_model_fast": "gemini-3.5-flash-lite",
-    "ai_model_vision": "gemini-4-hydrogen",
+    "ai_model_vision": "gemini-3.5-flash-lite",
 }
 
 

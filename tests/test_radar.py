@@ -670,7 +670,7 @@ async def test_gemini_ai_advisor_caching_validation_and_quota_guard(tmp_path: Pa
     st0 = advisor.get_status()
     assert st0["configured"] is False
     assert st0["models"]["fast"] == "gemini-3.5-flash-lite"
-    assert st0["models"]["vision"] == "gemini-4-hydrogen"
+    assert st0["models"]["vision"] == "gemini-3.5-flash-lite"
 
     # Configure fake key + strict daily cap = 2 and even test legacy model auto-upgrade
     db.update_settings({
