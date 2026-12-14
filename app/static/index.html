@@ -20,7 +20,7 @@
       }
     } catch (e) {}
   </script>
-  <link rel="stylesheet" href="/static/styles.css?v=20261214k" />
+  <link rel="stylesheet" href="/static/styles.css?v=20261214ai" />
 </head>
 <body>
   <!-- LOGIN OVERLAY (shown only when APP_PASSWORD is set) -->
@@ -454,12 +454,14 @@
       </div>
       <!-- Side-by-Side Comparison Matrix (auto-appears when 2+ properties are saved) -->
       <div id="savedCompareCard" class="card compare-card hidden" style="margin-bottom:14px">
-        <div class="card-header-row" style="margin-bottom:8px">
+        <div class="card-header-row" style="margin-bottom:8px;flex-wrap:wrap;gap:8px">
           <div>
             <h3 style="margin:0" data-i18n="compareTitle">⚖️ Side-by-Side Decision Matrix</h3>
             <p class="muted small" style="margin:2px 0 0" data-i18n="compareSub">Best price, best $/m², largest size &amp; top score highlighted in green.</p>
           </div>
+          <button type="button" class="btn btn-primary btn-xs" id="btnAiCompareSaved" data-i18n="btnAiCompare">🤖 AI Pick Winner</button>
         </div>
+        <div id="aiCompareResult" class="ai-result-box hidden" style="margin-bottom:10px"></div>
         <div class="table-wrap" id="savedCompareTable"></div>
       </div>
       <div class="matches-grid" id="savedList"></div>
@@ -540,6 +542,47 @@
             </div>
             <span class="theme-name" data-i18n="themeLight">VS Light+</span>
           </button>
+        </div>
+      </div>
+
+      <!-- Gemini AI Advisor Card (Strictly Free-Tier, Permanent Cache + Daily Hard Cap) -->
+      <div class="card" style="margin-bottom:14px">
+        <div class="card-header-row" style="margin-bottom:6px;flex-wrap:wrap;gap:8px">
+          <div>
+            <h3 style="margin:0" data-i18n="aiCardTitle">✨ Gemini AI Advisor (Free Tier)</h3>
+            <p class="muted small" style="margin:2px 0 0" data-i18n="aiCardSub">On-demand Deal Audits, Photo Truth-Check, Negotiation Scripts &amp; Smart Radar Builder. Cached forever at $0.</p>
+          </div>
+          <span class="pill pill-muted" id="aiStatusBadge">○ Setup Key</span>
+        </div>
+        <div class="ai-quota-row">
+          <div class="small muted" id="aiQuotaMeta">0 / 25 calls today · 0 cached</div>
+          <div class="ai-quota-track"><div class="ai-quota-fill" id="aiQuotaFill" style="width:0%"></div></div>
+        </div>
+        <div class="form-row" style="margin-top:10px">
+          <label class="toggle-row">
+            <input type="checkbox" id="setAiEnabled" checked />
+            <span data-i18n="aiEnableLabel">Enable Gemini AI Tools (0 background scan calls)</span>
+          </label>
+        </div>
+        <div class="form-grid-2">
+          <div class="form-row">
+            <label data-i18n="aiKeyLabel">Gemini API Key (Free AI Studio)</label>
+            <input type="password" id="setGeminiApiKey" class="input" placeholder="AIzaSy…" autocomplete="off" />
+          </div>
+          <div class="form-row">
+            <label data-i18n="aiLimitLabel">Daily Free-Tier Cap</label>
+            <select id="setAiDailyLimit" class="input">
+              <option value="10">10 calls / day</option>
+              <option value="25" selected>25 calls / day (recommended)</option>
+              <option value="50">50 calls / day</option>
+              <option value="100">100 calls / day</option>
+            </select>
+          </div>
+        </div>
+        <div class="btn-row" style="margin-top:6px">
+          <button type="button" class="btn btn-primary btn-sm" id="btnSaveAiSettings" data-i18n="btnSaveAi">Save AI Settings</button>
+          <button type="button" class="btn btn-secondary btn-sm" id="btnTestAiKey" data-i18n="btnTestAi">✨ Test Key</button>
+          <a class="btn btn-secondary btn-sm" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" data-i18n="btnGetFreeKey">Get Free Key ↗</a>
         </div>
       </div>
 
@@ -748,6 +791,16 @@
         <div class="modal-body">
           <input type="hidden" id="editRadarId" value="" />
 
+          <!-- ✨ Natural-Language AI Filter Builder (TM / RU / EN) -->
+          <div class="ai-radar-box">
+            <div class="preset-label" data-i18n="aiRadarLabel">✨ AI Filter Builder (Describe in TM / RU / EN)</div>
+            <div style="display:flex;gap:6px;align-items:center">
+              <input type="text" id="aiRadarPrompt" class="input input-compact" style="flex:1" data-i18n-placeholder="aiRadarPh" placeholder="e.g. 30 mkr 2 rooms owner $45k-$52k, no karobka" />
+              <button type="button" class="btn btn-primary btn-sm" id="btnAiParseRadar" data-i18n="btnAiFill">✨ Fill</button>
+            </div>
+            <div id="aiRadarFeedback" class="small muted hidden" style="margin-top:5px"></div>
+          </div>
+
           <!-- 1-Tap Personal Hunt Shortcuts ($40k–$55k & 30 mkr focus) -->
           <div class="preset-bar" id="modalPresets">
             <div class="preset-label" data-i18n="quickPresetsLabel">Quick Shortcuts ($40k – $55k)</div>
@@ -876,7 +929,7 @@
 
   <div class="toast-container" id="toastContainer"></div>
 
-  <script src="/static/ashgabat-map.js?v=20261214k" defer></script>
-  <script src="/static/app.js?v=20261214k" defer></script>
+  <script src="/static/ashgabat-map.js?v=20261214ai" defer></script>
+  <script src="/static/app.js?v=20261214ai" defer></script>
 </body>
 </html>

@@ -64,9 +64,10 @@ def is_in_quiet_hours(settings: Dict[str, str], now_utc: Optional[datetime] = No
 
 
 class RadarScanner:
-    def __init__(self, db: Database, notifier: TelegramNotifier) -> None:
+    def __init__(self, db: Database, notifier: TelegramNotifier, ai_advisor: Any = None) -> None:
         self.db = db
         self.notifier = notifier
+        self.ai_advisor = ai_advisor
         self._scan_lock: Optional[asyncio.Lock] = None
         self._stop_event: Optional[asyncio.Event] = None
         self._scheduler_task: Optional[asyncio.Task] = None
@@ -386,6 +387,13 @@ class RadarScanner:
             if settings.get("weekly_macro_last_sent") == today_str:
                 return False
         msg = self.format_weekly_macro_message()
+        if self.ai_advisor is not None:
+            try:
+                note = await self.ai_advisor.generate_weekly_market_note(self.db.get_weekly_macro_summary(), lang="ru")
+                if note:
+                    msg += f"\n\n✨ <b>AI Analyst Note:</b>\n{note}"
+            except Exception:
+                pass
         sent = await self.notifier.send_text(msg)
         if sent:
             self.db.update_settings({"weekly_macro_last_sent": datetime.now(timezone.utc).date().isoformat()})
@@ -809,7 +817,15 @@ class RadarScanner:
             )
 
         if cmd == "/macro":
-            return self.format_weekly_macro_message()
+            msg = self.format_weekly_macro_message()
+            if self.ai_advisor is not None:
+                try:
+                    note = await self.ai_advisor.generate_weekly_market_note(self.db.get_weekly_macro_summary(), lang="ru")
+                    if note:
+                        msg += f"\n\n✨ <b>AI Analyst Note:</b>\n{note}"
+                except Exception:
+                    pass
+            return msg
 
         if cmd == "/digest":
             count = await self.flush_morning_digest_if_ready(force=True)

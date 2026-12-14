@@ -383,6 +383,26 @@ const I18N = {
     themeKarakum: "Karakum Gold",
     themeNord: "Nord Frost",
     themeLight: "VS Light+",
+    aiCardTitle: "✨ Gemini AI Advisor (Free Tier)",
+    aiCardSub: "On-demand Deal Audits, Photo Truth-Check, Negotiation Scripts & Smart Radar Builder. Cached forever at $0.",
+    aiEnableLabel: "Enable Gemini AI Tools (0 background scan calls)",
+    aiKeyLabel: "Gemini API Key (Free AI Studio)",
+    aiLimitLabel: "Daily Free-Tier Cap",
+    btnSaveAi: "Save AI Settings",
+    btnTestAi: "✨ Test Key",
+    btnGetFreeKey: "Get Free Key ↗",
+    aiRadarLabel: "✨ AI Filter Builder (Describe in TM / RU / EN)",
+    aiRadarPh: "e.g. 30 mkr 2 rooms owner $45k-$52k, no karobka",
+    btnAiFill: "✨ Fill",
+    btnAiCompare: "🤖 AI Pick Winner",
+    btnAiAudit: "🧠 AI Audit",
+    btnAiPhoto: "📸 Photo Check",
+    btnAiScript: "💬 Script",
+    aiThinking: "Analyzing…",
+    aiCopyScript: "📋 Copy Message",
+    toastScriptCopied: "Negotiation message copied!",
+    toastAiSaved: "AI settings saved!",
+    toastAiTestOk: "Gemini connected ({model})! ✨",
   },
   ru: {
     logoSub: "Недвижимость · Jaýlar",
@@ -766,6 +786,26 @@ const I18N = {
     themeKarakum: "Каракум Золото",
     themeNord: "Nord Frost",
     themeLight: "VS Light+",
+    aiCardTitle: "✨ ИИ-советник Gemini (Бесплатный тариф)",
+    aiCardSub: "Аудит объявлений, проверка фото, скрипт торга и умный конструктор радаров. Кэшируется навсегда ($0).",
+    aiEnableLabel: "Включить ИИ-инструменты Gemini (0 вызовов в фоне)",
+    aiKeyLabel: "Ключ Gemini API (бесплатно в AI Studio)",
+    aiLimitLabel: "Дневной лимит (защита квоты)",
+    btnSaveAi: "Сохранить ИИ",
+    btnTestAi: "✨ Проверить",
+    btnGetFreeKey: "Получить ключ ↗",
+    aiRadarLabel: "✨ ИИ-конструктор фильтров (пишите на RU / TM / EN)",
+    aiRadarPh: "напр. 30 мкр 2 комн от хозяина $45k-$52k, не коробка",
+    btnAiFill: "✨ Заполнить",
+    btnAiCompare: "🤖 ИИ выбор лучшего",
+    btnAiAudit: "🧠 ИИ-аудит",
+    btnAiPhoto: "📸 Проверка фото",
+    btnAiScript: "💬 Скрипт торга",
+    aiThinking: "Анализирую…",
+    aiCopyScript: "📋 Скопировать текст",
+    toastScriptCopied: "Текст для переговоров скопирован!",
+    toastAiSaved: "Настройки ИИ сохранены!",
+    toastAiTestOk: "Gemini подключён ({model})! ✨",
   },
   tm: {
     logoSub: "Emläk · Jaýlar",
@@ -1148,6 +1188,26 @@ const I18N = {
     themeKarakum: "Garagum Altyn",
     themeNord: "Nord Frost",
     themeLight: "VS Light+",
+    aiCardTitle: "✨ Gemini AI Maslahatçy (Mugt tarif)",
+    aiCardSub: "Jaý barlagy, surat hakykaty, söwda haty we akylly radar dörediji. Hemişelik keşde saklanýar ($0).",
+    aiEnableLabel: "Gemini AI gurallaryny aç (fon barlagynda 0 çagyryş)",
+    aiKeyLabel: "Gemini API Açary (AI Studio-da mugt)",
+    aiLimitLabel: "Gündelik çäk (kwota goragy)",
+    btnSaveAi: "AI sakla",
+    btnTestAi: "✨ Barla",
+    btnGetFreeKey: "Mugt açar al ↗",
+    aiRadarLabel: "✨ AI Süzgüç Dörediji (TM / RU / EN ýazyň)",
+    aiRadarPh: "mysal: 30 mkr 2 otag eýesinden $45k-$52k, karobka däl",
+    btnAiFill: "✨ Doldur",
+    btnAiCompare: "🤖 AI iň gowusyny saýla",
+    btnAiAudit: "🧠 AI Barlag",
+    btnAiPhoto: "📸 Surat barlagy",
+    btnAiScript: "💬 Söwda haty",
+    aiThinking: "Seljerilýär…",
+    aiCopyScript: "📋 Haty göçür",
+    toastScriptCopied: "Söwda haty göçürildi!",
+    toastAiSaved: "AI sazlamalary saklandy!",
+    toastAiTestOk: "Gemini birikdirildi ({model})! ✨",
   },
 };
 
@@ -1345,6 +1405,9 @@ const state = {
   marketHistory: null,
   districtHistoryCache: new Map(),
   roiTierOverrides: {},
+  aiStatus: null,
+  aiResults: {},
+  aiLoading: new Set(),
   expandedMatchIds: new Set(),
   feedFilters: {
     q: "",
@@ -1586,6 +1649,10 @@ function applyBootstrapPayload(data, { isInitial = false } = {}) {
   if (data.market_history) state.marketHistory = data.market_history;
   if (data.health) state.health = data.health;
   if (data.settings) applySettingsToUi(data.settings);
+  if (data.ai_status) {
+    state.aiStatus = data.ai_status;
+    renderAiStatus();
+  }
 
   updateBadges();
   renderRadars();
@@ -1824,6 +1891,9 @@ function applySettingsToUi(settingsObj) {
     state.pulseCurrency = state.settings.display_currency === "TMT" ? "TMT" : "USD";
     syncCurrencyButtons();
   }
+  if ($("setAiEnabled")) $("setAiEnabled").checked = (state.settings.ai_enabled ?? "true") === "true";
+  if ($("setGeminiApiKey")) $("setGeminiApiKey").value = state.settings.gemini_api_key || "";
+  if ($("setAiDailyLimit")) $("setAiDailyLimit").value = String(state.settings.ai_daily_limit || "25");
   if (!localStorage.getItem("tmcars_radar_theme") && state.settings.ui_theme) {
     applyTheme(state.settings.ui_theme, { persistCloud: false });
   } else {
@@ -4470,6 +4540,9 @@ function buildProExpandHtml(m, isSaved) {
     parts.push(`<div class="pro-panel-grid">${cards.join("")}</div>`);
   }
 
+  // 1b. ✨ Gemini AI On-Demand Tools (Deal Audit, Photo Truth-Check, Negotiation Script)
+  parts.push(buildAiListingSectionHtml(m));
+
   // 2. Duplicate / Makler Cluster Inspector
   if (dup && dup.cluster_size >= 2 && (dup.peers || []).length >= 2) {
     const sav = dup.savings_vs_highest_usd > 0 ? ` · ${state.lang === "ru" ? "Разница" : state.lang === "tm" ? "Tapawut" : "Spread"}: $${fmtNum(dup.savings_vs_highest_usd)}` : "";
@@ -4708,4 +4781,281 @@ document.querySelectorAll("#themePickerGrid .theme-card").forEach((btn) => {
 });
 
 applyTheme(getCurrentTheme(), { persistCloud: false });
+
+// =========================================================================
+// ✨ GEMINI AI ADVISOR (Free Tier: Deal Audit, Photo Vision, Scripts, Radar Builder, Finalists)
+// =========================================================================
+
+function renderAiStatus() {
+  const st = state.aiStatus;
+  const badge = $("aiStatusBadge");
+  const meta = $("aiQuotaMeta");
+  const fill = $("aiQuotaFill");
+  if (!st) return;
+  if (badge) {
+    if (st.ready) {
+      badge.className = "pill pill-green";
+      badge.textContent = state.lang === "ru" ? "● Готов" : state.lang === "tm" ? "● Taýyn" : "● Ready";
+    } else if (st.configured && !st.enabled) {
+      badge.className = "pill pill-muted";
+      badge.textContent = state.lang === "ru" ? "○ Выкл" : state.lang === "tm" ? "○ Öçük" : "○ Paused";
+    } else {
+      badge.className = "pill pill-muted";
+      badge.textContent = state.lang === "ru" ? "○ Нужен ключ" : state.lang === "tm" ? "○ Açar gerek" : "○ Setup Key";
+    }
+  }
+  const used = st.daily_used || 0;
+  const lim = st.daily_limit || 25;
+  const cached = st.cache_entries || 0;
+  if (meta) {
+    meta.textContent =
+      state.lang === "ru"
+        ? `Сегодня: ${used} / ${lim} запросов · В кэше: ${cached} ($0 повторно)`
+        : state.lang === "tm"
+        ? `Şu gün: ${used} / ${lim} çagyryş · Keşde: ${cached} (gaýtadan $0)`
+        : `Today: ${used} / ${lim} calls · Cached: ${cached} ($0 repeat)`;
+  }
+  if (fill) {
+    fill.style.width = `${Math.min(100, Math.round((used / Math.max(1, lim)) * 100))}%`;
+  }
+}
+
+function buildAiListingSectionHtml(m) {
+  const mid = m.match_id;
+  const res = state.aiResults[mid] || {};
+  const busyAudit = state.aiLoading.has(`audit:${mid}`);
+  const busyPhoto = state.aiLoading.has(`photo:${mid}`);
+  const busyNeg = state.aiLoading.has(`negotiate:${mid}`);
+
+  const btns = [
+    `<button type="button" class="ai-action-btn" ${busyAudit ? "disabled" : ""} onclick="runAiListingTool('audit', ${mid})">${busyAudit ? `⏳ ${t("aiThinking")}` : t("btnAiAudit")}</button>`,
+    m.image_url
+      ? `<button type="button" class="ai-action-btn" ${busyPhoto ? "disabled" : ""} onclick="runAiListingTool('photo', ${mid})">${busyPhoto ? `⏳ ${t("aiThinking")}` : t("btnAiPhoto")}</button>`
+      : "",
+    `<button type="button" class="ai-action-btn" ${busyNeg ? "disabled" : ""} onclick="runAiListingTool('negotiate', ${mid})">${busyNeg ? `⏳ ${t("aiThinking")}` : t("btnAiScript")}</button>`,
+  ].filter(Boolean);
+
+  const panels = [];
+
+  if (res.audit) {
+    const a = res.audit.data || {};
+    const vCls = `ai-verdict-${a.verdict || "caution"}`;
+    const cachedTag = res.audit.cached ? " · cached" : "";
+    panels.push(`
+      <div class="ai-result-box">
+        <div class="ai-result-head">
+          <span class="ai-verdict-pill ${vCls}">${esc((a.verdict || "").replace("_", " "))}</span>
+          <span class="muted small">✨ ${esc(res.audit.model || "Gemini")}${cachedTag}</span>
+        </div>
+        <div style="font-weight:700;margin-bottom:5px">${esc(a.headline || "")}</div>
+        ${(a.pros || []).length ? `<div class="small" style="color:#34d399;font-weight:700">✅ Pros</div><ul class="ai-list">${a.pros.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}
+        ${(a.red_flags || []).length ? `<div class="small" style="color:#fb7185;font-weight:700">🚩 Red Flags</div><ul class="ai-list">${a.red_flags.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}
+        ${(a.phone_questions || []).length ? `<div class="small" style="color:#38bdf8;font-weight:700">📞 Ask on Phone</div><ul class="ai-list">${a.phone_questions.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}
+        ${a.negotiation_tip ? `<div class="small muted">💡 ${esc(a.negotiation_tip)}</div>` : ""}
+      </div>`);
+  }
+
+  if (res.photo) {
+    const ph = res.photo.data || {};
+    const claimBadge = ph.matches_seller_claim
+      ? `<span class="pro-pill pro-pill-good">✓ Matches Claim</span>`
+      : `<span class="pro-pill pro-pill-warn">⚠ Differs from Claim</span>`;
+    panels.push(`
+      <div class="ai-result-box">
+        <div class="ai-result-head">
+          <strong>📸 ${esc((ph.renovation_grade || "").replace("_", " ").toUpperCase())}</strong>
+          ${claimBadge}
+        </div>
+        <div style="margin-bottom:4px">${esc(ph.summary || "")}</div>
+        <div class="small" style="margin-bottom:4px">🛠️ Est. Repair: <strong>$${fmtNum(ph.estimated_repair_usd || 0)}</strong></div>
+        ${(ph.visual_clues || []).length ? `<ul class="ai-list">${ph.visual_clues.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}
+      </div>`);
+  }
+
+  if (res.negotiate) {
+    const ng = res.negotiate.data || {};
+    panels.push(`
+      <div class="ai-result-box">
+        <div class="ai-result-head">
+          <strong>💬 ${t("btnAiScript")}</strong>
+          <span class="small">🎯 $${fmtNum(ng.target_offer_usd || 0)} · Max $${fmtNum(ng.walk_away_usd || 0)}</span>
+        </div>
+        <div class="ai-script-quote">${esc(ng.opening_message || "")}</div>
+        <button type="button" class="btn btn-secondary btn-xs" onclick="copyAiText('${escJsAttr(ng.opening_message || "")}')">${t("aiCopyScript")}</button>
+        ${ng.if_seller_resists ? `<div class="small muted" style="margin-top:6px"><strong>↩️ Counter:</strong> ${esc(ng.if_seller_resists)}</div>` : ""}
+      </div>`);
+  }
+
+  return `<div class="ai-action-bar">${btns.join("")}</div>${panels.join("")}`;
+}
+
+window.copyAiText = async function (txt) {
+  try {
+    await navigator.clipboard.writeText(txt);
+    toast(t("toastScriptCopied"));
+  } catch {
+    prompt("Copy:", txt);
+  }
+};
+
+window.runAiListingTool = async function (kind, matchId) {
+  const key = `${kind}:${matchId}`;
+  if (state.aiLoading.has(key)) return;
+  state.aiLoading.add(key);
+  patchCompactRowInPlace(matchId);
+  try {
+    const res = await api(`/api/ai/${kind}/${matchId}?lang=${encodeURIComponent(state.lang)}`, {
+      method: "POST",
+    });
+    if (!state.aiResults[matchId]) state.aiResults[matchId] = {};
+    state.aiResults[matchId][kind] = res;
+    if (res.status) {
+      state.aiStatus = res.status;
+      renderAiStatus();
+    }
+    // Photo Truth-Check automatically updates the Turnkey ROI Calculator tier!
+    if (kind === "photo" && res.data && res.data.suggested_roi_tier) {
+      state.roiTierOverrides[matchId] = res.data.suggested_roi_tier;
+    }
+  } catch (e) {
+    toast(e.message, "err");
+  } finally {
+    state.aiLoading.delete(key);
+    if (!patchCompactRowInPlace(matchId)) {
+      if (state.activeTab === "saved") renderSavedView();
+      else renderFeedView();
+    }
+  }
+};
+
+$("btnAiParseRadar")?.addEventListener("click", async () => {
+  const input = $("aiRadarPrompt");
+  const btn = $("btnAiParseRadar");
+  const fb = $("aiRadarFeedback");
+  const text = (input?.value || "").trim();
+  if (!text) return;
+  if (btn) btn.disabled = true;
+  if (fb) {
+    fb.classList.remove("hidden");
+    fb.textContent = `⏳ ${t("aiThinking")}`;
+  }
+  try {
+    const res = await api("/api/ai/parse-radar", {
+      method: "POST",
+      body: JSON.stringify({ prompt: text, lang: state.lang }),
+    });
+    const d = res.data || {};
+    const f = d.filters || {};
+    $("fName").value = d.name || text.slice(0, 48);
+    if (d.subcategory_id) $("fSubcategory").value = String(d.subcategory_id);
+    if (f.city) $("fCity").value = f.city;
+    $("fPriceStart").value = f.priceStart ?? "";
+    $("fPriceEnd").value = f.priceEnd ?? "";
+    $("fBusinessAd").value = f.businessAd || "";
+    $("fIncludePhoto").checked = !!f.includePhoto;
+    $("fIncludeUnpriced").checked = !!f.includeUnpriced;
+    state.selectedSubCities = new Set((f.subCityIds || []).map(String));
+    state.selectedOpts = {};
+    for (const [k, vals] of Object.entries(f.opts || {})) {
+      state.selectedOpts[k] = new Set(vals);
+    }
+    renderSubCities();
+    renderDynamicOptions();
+    updateUrlPreview();
+    if (res.status) {
+      state.aiStatus = res.status;
+      renderAiStatus();
+    }
+    if (fb) fb.textContent = `✨ ${d.explanation || "Filters applied!"}`;
+    toast("✨ AI filled your TmCars filters!");
+  } catch (e) {
+    if (fb) fb.textContent = `⚠️ ${e.message}`;
+    toast(e.message, "err");
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+});
+
+$("btnAiCompareSaved")?.addEventListener("click", async () => {
+  const btn = $("btnAiCompareSaved");
+  const box = $("aiCompareResult");
+  if (!box) return;
+  if (btn) btn.disabled = true;
+  box.classList.remove("hidden");
+  box.innerHTML = `<div class="muted small">⏳ ${t("aiThinking")}</div>`;
+  try {
+    const res = await api("/api/ai/compare-saved", {
+      method: "POST",
+      body: JSON.stringify({ lang: state.lang, force: false }),
+    });
+    const d = res.data || {};
+    if (res.status) {
+      state.aiStatus = res.status;
+      renderAiStatus();
+    }
+    const rows = (d.rankings || [])
+      .map((r, i) => {
+        const badges = [
+          r.match_id === d.best_to_live_id ? `<span class="pro-pill pro-pill-good">🏠 Best to Live</span>` : "",
+          r.match_id === d.best_for_roi_id ? `<span class="pro-pill pro-pill-neg">💹 Best ROI</span>` : "",
+        ].filter(Boolean).join(" ");
+        return `
+        <div class="dup-peer-row" style="flex-direction:column;align-items:flex-start;gap:3px">
+          <div><strong>#${i + 1} ${esc(r.label)}</strong> ${badges}</div>
+          <div class="small">${esc(r.verdict)}</div>
+          <div class="small muted">✅ ${esc(r.key_edge)} · ⚠️ ${esc(r.main_risk)}</div>
+        </div>`;
+      })
+      .join("");
+    box.innerHTML = `
+      <div class="ai-result-head">
+        <strong>🤖 ${esc(d.headline || "AI Finalist Showdown")}</strong>
+        <span class="muted small">✨ ${esc(res.model || "Gemini")}${res.cached ? " · cached" : ""}</span>
+      </div>
+      <div class="small" style="margin-bottom:8px">${esc(d.winner_reason || "")}</div>
+      ${rows}
+      ${d.next_step ? `<div class="small" style="margin-top:8px;color:var(--accent-bright)"><strong>👉 Next:</strong> ${esc(d.next_step)}</div>` : ""}
+    `;
+  } catch (e) {
+    box.innerHTML = `<div class="small" style="color:#fb7185">⚠️ ${esc(e.message)}</div>`;
+    toast(e.message, "err");
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+});
+
+$("btnSaveAiSettings")?.addEventListener("click", async () => {
+  try {
+    await api("/api/settings", {
+      method: "PUT",
+      body: JSON.stringify({
+        ai_enabled: $("setAiEnabled").checked,
+        gemini_api_key: $("setGeminiApiKey").value.trim(),
+        ai_daily_limit: Number($("setAiDailyLimit").value || 25),
+      }),
+    });
+    state.aiStatus = await api("/api/ai/status");
+    renderAiStatus();
+    toast(t("toastAiSaved"));
+  } catch (e) {
+    toast(e.message, "err");
+  }
+});
+
+$("btnTestAiKey")?.addEventListener("click", async () => {
+  const btn = $("btnTestAiKey");
+  if (btn) btn.disabled = true;
+  try {
+    const res = await api("/api/ai/test", {
+      method: "POST",
+      body: JSON.stringify({ gemini_api_key: $("setGeminiApiKey").value.trim() || null }),
+    });
+    toast(t("toastAiTestOk", { model: res.model || "Gemini" }));
+  } catch (e) {
+    toast(e.message, "err");
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+});
+
 init();

@@ -28,6 +28,7 @@ from app.config import (
     DATABASE_URL,
     DB_PATH,
     DEFAULT_TIMEZONE,
+    ENV_GEMINI_API_KEY,
     ENV_TELEGRAM_BOT_TOKEN,
     ENV_TELEGRAM_CHAT_ID,
 )
@@ -100,6 +101,11 @@ DEFAULT_SETTINGS: Dict[str, str] = {
     "weekly_macro_enabled": "true",
     "weekly_macro_last_sent": "",
     "ui_theme": "midnight",
+    "gemini_api_key": ENV_GEMINI_API_KEY,
+    "ai_enabled": "true",
+    "ai_daily_limit": "25",
+    "ai_model_fast": "gemini-3.5-flash-lite",
+    "ai_model_vision": "gemini-4-hydrogen",
 }
 
 
@@ -229,6 +235,27 @@ class Database:
                     )
                     c.execute(
                         "CREATE INDEX IF NOT EXISTS idx_district_snapshots_dist_date ON district_snapshots(district, snapshot_date DESC)"
+                    )
+                    c.execute(
+                        """
+                        CREATE TABLE IF NOT EXISTS ai_cache (
+                            cache_key TEXT PRIMARY KEY,
+                            task_type TEXT NOT NULL,
+                            model TEXT NOT NULL,
+                            response_json TEXT NOT NULL,
+                            tokens_used INTEGER NOT NULL DEFAULT 0,
+                            created_at TEXT NOT NULL
+                        )
+                        """
+                    )
+                    c.execute(
+                        """
+                        CREATE TABLE IF NOT EXISTS ai_usage (
+                            usage_date TEXT PRIMARY KEY,
+                            calls_count INTEGER NOT NULL DEFAULT 0,
+                            tokens_total INTEGER NOT NULL DEFAULT 0
+                        )
+                        """
                     )
                     c.commit()
                     c.close()
@@ -497,6 +524,23 @@ class Database:
             """
             CREATE INDEX IF NOT EXISTS idx_district_snapshots_dist_date
                 ON district_snapshots(district, snapshot_date DESC)
+            """,
+            """
+            CREATE TABLE IF NOT EXISTS ai_cache (
+                cache_key TEXT PRIMARY KEY,
+                task_type TEXT NOT NULL,
+                model TEXT NOT NULL,
+                response_json TEXT NOT NULL,
+                tokens_used INTEGER NOT NULL DEFAULT 0,
+                created_at TEXT NOT NULL
+            )
+            """,
+            """
+            CREATE TABLE IF NOT EXISTS ai_usage (
+                usage_date TEXT PRIMARY KEY,
+                calls_count INTEGER NOT NULL DEFAULT 0,
+                tokens_total INTEGER NOT NULL DEFAULT 0
+            )
             """,
         ]
 
@@ -2244,3 +2288,95 @@ class Database:
             "duplicate_clusters_count": dup_clusters,
             "census_status": self.get_census_status(),
         }
+
+
+    # ---------- AI Advisor Cache & Strict Daily Free-Tier Quota ----------
+    def get_match_by_id(self, match_id: int) -> Optional[Dict[str, Any]]:
+        """Retrieve a single fully-enriched match (with Fair Value, Duplicates, ROI, Negotiation)."""
+        matches = self.list_matches(include_baseline=True, status_filter="all", limit=300)
+        for m in matches:
+            if int(m.get("match_id") or 0) == int(match_id):
+                return m
+        # Fallback: also check hidden/saved beyond 300 if needed
+        saved = self.list_matches(include_baseline=True, status_filter="saved", limit=200)
+        for m in saved:
+            if int(m.get("match_id") or 0) == int(match_id):
+                return m
+        return None
+
+    def get_ai_cache(self, cache_key: str) -> Optional[Dict[str, Any]]:
+        with self.connect(write=False) as conn:
+            row = self._fetchone(
+                conn,
+                "SELECT cache_key, task_type, model, response_json, tokens_used, created_at FROM ai_cache WHERE cache_key = ?",
+                (cache_key,),
+            )
+            if not row:
+                return None
+            try:
+                data = json.loads(row["response_json"])
+            except Exception:
+                return None
+            return {
+                "cache_key": row["cache_key"],
+                "task_type": row["task_type"],
+                "model": row["model"],
+                "data": data,
+                "tokens_used": int(row["tokens_used"] or 0),
+                "created_at": row["created_at"],
+                "cached": True,
+            }
+
+    def set_ai_cache(
+        self,
+        cache_key: str,
+        task_type: str,
+        model: str,
+        data: Dict[str, Any],
+        tokens_used: int = 0,
+    ) -> None:
+        now = utc_now_iso()
+        with self.connect() as conn:
+            self._exec(
+                conn,
+                """
+                INSERT INTO ai_cache (cache_key, task_type, model, response_json, tokens_used, created_at)
+                VALUES (?, ?, ?, ?, ?, ?)
+                ON CONFLICT(cache_key) DO UPDATE SET
+                    model = excluded.model,
+                    response_json = excluded.response_json,
+                    tokens_used = excluded.tokens_used,
+                    created_at = excluded.created_at
+                """,
+                (cache_key, task_type, model, json.dumps(data, ensure_ascii=False), int(tokens_used or 0), now),
+            )
+
+    def get_ai_usage_today(self) -> Dict[str, int]:
+        today = utc_now_iso()[:10]
+        with self.connect(write=False) as conn:
+            row = self._fetchone(
+                conn,
+                "SELECT calls_count, tokens_total FROM ai_usage WHERE usage_date = ?",
+                (today,),
+            )
+            cnt_row = self._fetchone(conn, "SELECT COUNT(*) AS c FROM ai_cache")
+        return {
+            "calls_today": int((row or {}).get("calls_count") or 0),
+            "tokens_today": int((row or {}).get("tokens_total") or 0),
+            "cache_entries": int((cnt_row or {}).get("c") or 0),
+        }
+
+    def increment_ai_usage(self, tokens_used: int = 0) -> None:
+        today = utc_now_iso()[:10]
+        with self.connect() as conn:
+            self._exec(
+                conn,
+                """
+                INSERT INTO ai_usage (usage_date, calls_count, tokens_total)
+                VALUES (?, 1, ?)
+                ON CONFLICT(usage_date) DO UPDATE SET
+                    calls_count = ai_usage.calls_count + 1,
+                    tokens_total = ai_usage.tokens_total + excluded.tokens_total
+                """,
+                (today, int(tokens_used or 0)),
+            )

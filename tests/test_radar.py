@@ -656,3 +656,92 @@ def test_bootstrap_endpoint_service_worker_and_cache_headers():
     assert lite.status_code == 200
     ldata = lite.json()
     assert "radars" in ldata and "matches" in ldata and "pulse" not in ldata
+
+
+@pytest.mark.anyio
+async def test_gemini_ai_advisor_caching_validation_and_quota_guard(tmp_path: Path):
+    import json
+    from app.ai_advisor import AiConfigError, AiQuotaError, GeminiAdvisor
+
+    db = Database(db_path=tmp_path / "ai.db")
+    advisor = GeminiAdvisor(db)
+
+    # Without key -> clean AiConfigError, never crashes
+    st0 = advisor.get_status()
+    assert st0["configured"] is False
+    assert st0["models"]["fast"] == "gemini-3.5-flash-lite"
+    assert st0["models"]["vision"] == "gemini-4-hydrogen"
+
+    # Configure fake key + strict daily cap = 2 and even test legacy model auto-upgrade
+    db.update_settings({
+        "gemini_api_key": "AIzaSy-test-key",
+        "ai_daily_limit": "2",
+        "ai_model_fast": "gemini-2.5-flash",
+    })
+    assert advisor.get_status()["models"]["fast"] == "gemini-3.5-flash-lite"
+
+    radar = db.create_radar("30 mkr AI", REAL_ESTATE_SALE_SUBCAT_ID, {"city": "AG"})
+    db.upsert_listing_and_check_price_drop({
+        "id": 9901,
+        "title": "30 mkr 2 kom 60m2 Eýesinden 47000$",
+        "href": "/others/9901",
+        "price": 47000,
+        "parsed_price": None,
+        "effective_price": 47000,
+        "area_m2": 60.0,
+        "price_per_m2": 783.3,
+        "city_name": "Ашхабад",
+        "description": "dokument tayyn propiska bosh",
+        "image_url": None,
+        "is_vip": False,
+        "elapsed_time": "düýn",
+    })
+    db.record_match(radar["id"], 9901, is_baseline=False)
+    match = db.list_matches(radar_id=radar["id"], include_baseline=True)[0]
+
+    audit_payload = json.dumps({
+        "verdict": "strong_buy",
+        "headline": "Underpriced clean owner flat in 30 mkr",
+        "pros": ["Below fair value", "Docs ready"],
+        "red_flags": ["Verify floor level"],
+        "included_items": [],
+        "phone_questions": ["Which floor?", "Corner unit?", "Final cash price?"],
+        "negotiation_tip": "Offer $45,000 cash.",
+    })
+    mock_call = AsyncMock(return_value=(audit_payload, 210, "gemini-3.5-flash-lite"))
+
+    with patch.object(advisor, "_call_interactions", mock_call):
+        r1 = await advisor.audit_listing(match, lang="en")
+        assert r1["cached"] is False
+        assert r1["data"]["verdict"] == "strong_buy"
+        assert r1["status"]["daily_used"] == 1
+
+        # 2nd call hits permanent DB cache -> 0 API calls!
+        r2 = await advisor.audit_listing(match, lang="en")
+        assert r2["cached"] is True
+        assert mock_call.await_count == 1
+
+    # Test Natural-Language Radar Builder strips invalid/hallucinated subCityIds
+    parse_payload = json.dumps({
+        "name": "30 mkr 2-room Owners",
+        "deal_type": "sale",
+        "city": "AG",
+        "subCityIds": ["2497626275", "9999999999_FAKE"],
+        "emlakgornush": ["kwartira", "fake_type"],
+        "otagsany": ["ks2"],
+        "priceStart": 45000,
+        "priceEnd": 52000,
+        "businessAd": "false",
+        "includePhoto": True,
+        "includeUnpriced": False,
+        "explanation": "Matched 30 mkr 2-room flats from owners.",
+    })
+    with patch.object(advisor, "_call_interactions", AsyncMock(return_value=(parse_payload, 180, "gemini-3.5-flash-lite"))):
+        pr = await advisor.parse_natural_radar("30 mkr 2 rooms owner 45k-52k", lang="en")
+        assert pr["data"]["filters"]["subCityIds"] == ["2497626275"]
+        assert pr["data"]["filters"]["opts"]["emlakgornush"] == ["kwartira"]
+        assert "subCityIds=2497626275" in pr["data"]["target_url"]
+
+    # Now daily_used == 2 == daily_limit -> 3rd uncached call MUST raise AiQuotaError!
+    with pytest.raises(AiQuotaError):
+        await advisor.audit_listing(match, lang="ru")

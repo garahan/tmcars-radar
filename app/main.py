@@ -22,6 +22,7 @@ from app.config import (
     IS_VERCEL,
     get_catalog,
 )
+from app.ai_advisor import AiConfigError, AiQuotaError, GeminiAdvisor
 from app.db import Database
 from app.scanner import RadarScanner, is_in_quiet_hours
 from app.telegram_notifier import TelegramNotifier
@@ -82,7 +83,8 @@ def _load_market_snapshot(usd_rate: float) -> Optional[Dict[str, Any]]:
 
 db = Database(db_path=DB_PATH, database_url=DATABASE_URL)
 notifier = TelegramNotifier(db.get_settings)
-scanner = RadarScanner(db, notifier)
+ai_advisor = GeminiAdvisor(db)
+scanner = RadarScanner(db, notifier, ai_advisor=ai_advisor)
 
 
 def _session_token() -> str:
@@ -226,6 +228,23 @@ class SettingsUpdateRequest(BaseModel):
     display_currency: Optional[str] = None
     weekly_macro_enabled: Optional[bool] = None
     ui_theme: Optional[str] = None
+    gemini_api_key: Optional[str] = None
+    ai_enabled: Optional[bool] = None
+    ai_daily_limit: Optional[int] = Field(default=None, ge=1, le=200)
+
+
+class AiRadarPromptRequest(BaseModel):
+    prompt: str = Field(..., min_length=2, max_length=500)
+    lang: str = Field(default="en")
+
+
+class AiCompareRequest(BaseModel):
+    lang: str = Field(default="en")
+    force: bool = False
+
+
+class AiTestRequest(BaseModel):
+    gemini_api_key: Optional[str] = None
 
 
 class TestTelegramRequest(BaseModel):
@@ -515,6 +534,7 @@ async def api_bootstrap(
         payload["settings"] = settings
         payload["pulse"] = _build_market_pulse_payload(scope=scope, preloaded_matches=matches)
         payload["market_history"] = db.get_market_history(days=90)
+        payload["ai_status"] = ai_advisor.get_status()
     return payload
 
 
@@ -627,3 +647,110 @@ async def api_flush_digest():
 async def api_send_weekly_macro():
     sent = await scanner.send_weekly_macro_if_due(force=True)
     return {"sent": sent}
+
+
+
+# ---------- Gemini AI Advisor Endpoints (Free-Tier First, Cached & Quota-Guarded) ----------
+@app.get("/api/ai/status", dependencies=[Depends(require_auth)])
+async def api_ai_status():
+    return ai_advisor.get_status()
+
+
+@app.post("/api/ai/test", dependencies=[Depends(require_auth)])
+async def api_ai_test(body: AiTestRequest):
+    try:
+        return await ai_advisor.test_connection(api_key_override=body.gemini_api_key)
+    except AiConfigError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    except AiQuotaError as exc:
+        raise HTTPException(status_code=429, detail=str(exc))
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail=str(exc))
+
+
+@app.post("/api/ai/audit/{match_id}", dependencies=[Depends(require_auth)])
+async def api_ai_audit(
+    match_id: int,
+    lang: str = Query(default="en"),
+    force: bool = Query(default=False),
+):
+    match = db.get_match_by_id(match_id)
+    if not match:
+        raise HTTPException(status_code=404, detail="Listing match not found")
+    try:
+        return await ai_advisor.audit_listing(match, lang=lang, force=force)
+    except AiConfigError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    except AiQuotaError as exc:
+        raise HTTPException(status_code=429, detail=str(exc))
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail=str(exc))
+
+
+@app.post("/api/ai/photo/{match_id}", dependencies=[Depends(require_auth)])
+async def api_ai_photo(
+    match_id: int,
+    lang: str = Query(default="en"),
+    force: bool = Query(default=False),
+):
+    match = db.get_match_by_id(match_id)
+    if not match:
+        raise HTTPException(status_code=404, detail="Listing match not found")
+    try:
+        return await ai_advisor.inspect_listing_photo(match, lang=lang, force=force)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    except AiConfigError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    except AiQuotaError as exc:
+        raise HTTPException(status_code=429, detail=str(exc))
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail=str(exc))
+
+
+@app.post("/api/ai/negotiate/{match_id}", dependencies=[Depends(require_auth)])
+async def api_ai_negotiate(
+    match_id: int,
+    lang: str = Query(default="en"),
+    force: bool = Query(default=False),
+):
+    match = db.get_match_by_id(match_id)
+    if not match:
+        raise HTTPException(status_code=404, detail="Listing match not found")
+    try:
+        return await ai_advisor.generate_negotiation_script(match, lang=lang, force=force)
+    except AiConfigError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    except AiQuotaError as exc:
+        raise HTTPException(status_code=429, detail=str(exc))
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail=str(exc))
+
+
+@app.post("/api/ai/parse-radar", dependencies=[Depends(require_auth)])
+async def api_ai_parse_radar(body: AiRadarPromptRequest):
+    try:
+        return await ai_advisor.parse_natural_radar(body.prompt, lang=body.lang)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    except AiConfigError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    except AiQuotaError as exc:
+        raise HTTPException(status_code=429, detail=str(exc))
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail=str(exc))
+
+
+@app.post("/api/ai/compare-saved", dependencies=[Depends(require_auth)])
+async def api_ai_compare_saved(body: AiCompareRequest):
+    saved = db.list_matches(include_baseline=True, status_filter="saved", limit=50)
+    try:
+        return await ai_advisor.compare_saved_finalists(saved, lang=body.lang, force=body.force)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    except AiConfigError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    except AiQuotaError as exc:
+        raise HTTPException(status_code=429, detail=str(exc))
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail=str(exc))

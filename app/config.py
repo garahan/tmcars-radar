@@ -43,6 +43,7 @@ CRON_SECRET = os.getenv("CRON_SECRET", "").strip()
 
 ENV_TELEGRAM_BOT_TOKEN = os.getenv("TELEGRAM_BOT_TOKEN", "").strip()
 ENV_TELEGRAM_CHAT_ID = os.getenv("TELEGRAM_CHAT_ID", "").strip()
+ENV_GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "").strip()
 DEFAULT_TIMEZONE = os.getenv("DEFAULT_TIMEZONE", "Asia/Ashgabat").strip()
 
 _RAW_PUBLIC_URL = (
