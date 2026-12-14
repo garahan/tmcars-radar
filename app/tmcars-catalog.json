@@ -1,0 +1,4461 @@
+{
+  "source": "https://tmcars.info",
+  "capturedAt": "2026-12-13",
+  "regions": [
+    {
+      "id": 1495,
+      "code": "AG",
+      "slug": "ashgabat",
+      "name": "Aşgabat",
+      "name_ru": "Ашхабад",
+      "displayCode": "AG",
+      "cities": [
+        {
+          "id": 2497626252,
+          "name": "Arzuw",
+          "name_ru": "Арзув",
+          "slug": null,
+          "cities": null
+        },
+        {
+          "id": 2497626253,
+          "name": "Atatürk köç.",
+          "name_ru": "Улица Ататурка",
+          "slug": null,
+          "cities": null
+        },
+        {
+          "id": 2497626254,
+          "name": "\"Altyn Asyr\" Gündogar bazary (Jygyllyk)",
+          "name_ru": "\"Алтын Асыр\" Гундогар базары ( Толкучка)",
+          "slug": null,
+          "cities": null
+        },
+        {
+          "id": 2497626255,
+          "name": "Arçabil şaýoly",
+          "name_ru": "Арчабиль шаёлы",
+          "slug": null,
+          "cities": null
+        },
+        {
+          "id": 2497626256,
+          "name": "Bagyr",
+          "name_ru": "Багир",
+          "slug": null,
+          "cities": null
+        },
+        {
+          "id": 2497626257,
+          "name": "Berzeňňi",
+          "name_ru": "Берзенги",
+          "slug": null,
+          "cities": null
+        },
+        {
+          "id": 2497626258,
+          "name": "Bekrewe",
+          "name_ru": "Бекреве",
+          "slug": null,
+          "cities": null
+        },
+        {
+          "id": 2497626259,
+          "name": "Bedew",
+          "name_ru": "Бедев",
+          "slug": null,
+          "cities": null
+        },
+        {
+          "id": 2497626260,
+          "name": "Podwoýski köç. (Bitarap Türkmenistan şaýoly)",
+          "name_ru": "ул. Подвойского (Битарап Туркменистан шаёлы)",
+          "slug": null,
+          "cities": null
+        },
+        {
+          "id": 2497626261,
+          "name": "Büzmeýin",
+          "name_ru": "Бузмеин",
+          "slug": null,
+          "cities": null
+        },
+        {
+          "id": 2497626262,
+          "name": "Büzmeýin GRES",
+          "name_ru": "Бузмеин ГРЭС",
+          "slug": null,
+          "cities": null
+        },
+        {
+          "id": 2497626263,
+          "name": "Çandybil şaýoly",
+          "name_ru": "Чандыбиль шаёлы",
+          "slug": null,
+          "cities": null
+        },
+        {
+          "id": 2497626264,
+          "name": "WDNH Söwda Merkezi",
+          "name_ru": "ВДНХ торговый центр",
+          "slug": null,
+          "cities": null
+        },
+        {
+          "id": 2497626265,
+          "name": "1 mkr",
+          "name_ru": "1 мкр",
+          "slug": null,
+          "cities": null
+        },
+        {
+          "id": 2497626266,
+          "name": "2 mkr",
+          "name_ru": "2 мкр",
+          "slug": null,
+          "cities": null
+        },
+        {
+          "id": 2497626267,
+          "name": "3 mkr",
+          "name_ru": "3 мкр",
+          "slug": null,
+          "cities": null
+        },
+        {
+          "id": 2497626268,
+          "name": "4 mkr",
+          "name_ru": "4 мкр",
+          "slug": null,
+          "cities": null
+        },
+        {
+          "id": 2497626269,
+          "name": "6 mkr",
+          "name_ru": "6 мкр",
+          "slug": null,
+          "cities": null
+        },
+        {
+          "id": 2497626270,
+          "name": "5 mkr",
+          "name_ru": "5 мкр",
+          "slug": null,
+          "cities": null
+        },
+        {
+          "id": 2497626271,
+          "name": "8 mkr",
+          "name_ru": "8 мкр",
+          "slug": null,
+          "cities": null
+        },
+        {
+          "id": 2497626272,
+          "name": "9 mkr",
+          "name_ru": "9 мкр",
+          "slug": null,
+          "cities": null
+        },
+        {
+          "id": 2497626273,
+          "name": "10 mkr",
+          "name_ru": "10 мкр",
+          "slug": null,
+          "cities": null
+        },
+        {
+          "id": 2497626274,
+          "name": "11 mkr",
+          "name_ru": "11 мкр",
+          "slug": null,
+          "cities": null
+        },
+        {
+          "id": 2497626275,
+          "name": "30 mkr",
+          "name_ru": "30 мкр",
+          "slug": null,
+          "cities": null
+        },
+        {
+          "id": 2497626276,
+          "name": "Howdan \"A\"",
+          "name_ru": "Гаудан \"А\"",
+          "slug": null,
+          "cities": null
+        },
+        {
+          "id": 2497626277,
+          "name": "Howdan \"B\"",
+          "name_ru": "Гаудан \"Б\"",
+          "slug": null,
+          "cities": null
+        },
+        {
+          "id": 2497626278,
+          "name": "Howdan \"W\"",
+          "name_ru": "Гаудан \"В\"",
+          "slug": null,
+          "cities": null
+        },
+        {
+          "id": 2497626279,
+          "name": "Türkmenbaşy şaýoly",
+          "name_ru": "ул. Туркменбаши шаёлы (Ленина)",
+          "slug": null,
+          "cities": null
+        },
+        {
+          "id": 2497626280,
+          "name": "Aýtakow (Oguzhan köç.)",
+          "name_ru": "Айтакова (ул. Огузхана)",
+          "slug": null,
+          "cities": null
+        },
+        {
+          "id": 2497626281,
+          "name": "14-nji tapgyr (Sowhozny köç)",
+          "name_ru": "14 этап - Элитки (Улица Совхозная)",
+          "slug": null,
+          "cities": null
+        },
+        {
+          "id": 2497626282,
+          "name": "15-nji tapgyr",
+          "name_ru": "15-й этап",
+          "slug": null,
+          "cities": null
+        },
+        {
+          "id": 2497626283,
+          "name": "Moskowskiý köç. (10 ýyl abadançylyk şaýoly)",
+          "name_ru": "ул. Московская (10 йыл абаданчылык ш.)",
+          "slug": null,
+          "cities": null
+        },
+        {
+          "id": 2497626284,
+          "name": "Nebitgaz (Andalib-Ankara köç.)",
+          "name_ru": "Нефтегаз (ул. Андалиб-Юбилейная)",
+          "slug": null,
+          "cities": null
+        },
+        {
+          "id": 2497626285,
+          "name": "Olimpiýa şäherçesi",
+          "name_ru": "Олимпийский городок",
+          "slug": null,
+          "cities": null
+        },
+        {
+          "id": 2497626286,
+          "name": "Sowetskiý köç. (Garaşsyzlyk şaýoly)",
+          "name_ru": "ул. Советская (Гарашсызлык шаёлы)",
+          "slug": null,
+          "cities": null
+        },
+        {
+          "id": 2497626287,
+          "name": "Garadamak",
+          "name_ru": "Гарадамак",
+          "slug": null,
+          "cities": null
+        },
+        {
+          "id": 2497626288,
+          "name": "Garadamak Şor",
+          "name_ru": "Гарадамак Шор",
+          "slug": null,
+          "cities": null
+        },
+        {
+          "id": 2497626289,
+          "name": "Gökje",
+          "name_ru": "Гёкдже",
+          "slug": null,
+          "cities": null
+        },
+        {
+          "id": 2497626290,
+          "name": "G.Kuliýew köç. (Obýezdnoý)",
+          "name_ru": "Улица Г. Кулиева (Объездная)",
+          "slug": null,
+          "cities": null
+        },
+        {
+          "id": 2497626291,
+          "name": "Gurtly",
+          "name_ru": "Гуртли",
+          "slug": null,
+          "cities": null
+        },
+        {
+          "id": 2497626292,
+          "name": "Dosaaf",
+          "name_ru": "Досааф",
+          "slug": null,
+          "cities": null
+        },
+        {
+          "id": 2497626293,
+          "name": "Kim raýon",
+          "name_ru": "Ким район",
+          "slug": null,
+          "cities": null
+        },
+        {
+          "id": 2497626294,
+          "name": "Köpetdag şaýoly",
+          "name_ru": "Кёпетдаг шаёлы",
+          "slug": null,
+          "cities": null
+        },
+        {
+          "id": 2497626295,
+          "name": "Köşi",
+          "name_ru": "Кëши",
+          "slug": null,
+          "cities": null
+        },
+        {
+          "id": 2497626296,
+          "name": "Parahat 1",
+          "name_ru": "Мир 1",
+          "slug": null,
+          "cities": null
+        },
+        {
+          "id": 2497626297,
+          "name": "Parahat 2",
+          "name_ru": "Мир 2",
+          "slug": null,
+          "cities": null
+        },
+        {
+          "id": 2497626299,
+          "name": "Parahat 3",
+          "name_ru": "Мир 3",
+          "slug": null,
+          "cities": null
+        },
+        {
+          "id": 2497626300,
+          "name": "Parahat 4",
+          "name_ru": "Мир 4",
+          "slug": null,
+          "cities": null
+        },
+        {
+          "id": 2497626301,
+          "name": "Parahat 6",
+          "name_ru": "Мир 6",
+          "slug": null,
+          "cities": null
+        },
+        {
+          "id": 2497626303,
+          "name": "Parahat 5",
+          "name_ru": "Мир 5",
+          "slug": null,
+          "cities": null
+        },
+        {
+          "id": 2497626304,
+          "name": "Parahat 7",
+          "name_ru": "Мир 7",
+          "slug": null,
+          "cities": null
+        },
+        {
+          "id": 2497626305,
+          "name": "Parahat 8",
+          "name_ru": "Мир 8",
+          "slug": null,
+          "cities": null
+        },
+        {
+          "id": 2497626306,
+          "name": "Gagarin köç, köne Howa menzili",
+          "name_ru": "Район ст. Аэропорта, ул. Гагарина",
+          "slug": null,
+          "cities": null
+        },
+        {
+          "id": 2497626307,
+          "name": "Gypjak",
+          "name_ru": "Кипджак",
+          "slug": null,
+          "cities": null
+        },
+        {
+          "id": 2497626308,
+          "name": "Ruhabat (90-njy razýezd)",
+          "name_ru": "Рухабат (90-й разьезд)",
+          "slug": null,
+          "cities": null
+        },
+        {
+          "id": 2497626309,
+          "name": "Täze zaman",
+          "name_ru": "Тязе заман",
+          "slug": null,
+          "cities": null
+        },
+        {
+          "id": 2497626310,
+          "name": "\"Berkarar\" SDAM",
+          "name_ru": "ТРЦ \"Беркарар\"",
+          "slug": null,
+          "cities": null
+        },
+        {
+          "id": 4421811108,
+          "name": "Täze zaman 2-nji tapgyr",
+          "name_ru": "Тязе заман 2-й этап",
+          "slug": "taze-zaman-2-nji-tapgyr",
+          "cities": null
+        },
+        {
+          "id": 2497626311,
+          "name": "Garaşsyzlygyň 15 ýyllygy Söwda Merkezi",
+          "name_ru": "Торговый центр \"15 лет Независимости\"",
+          "slug": null,
+          "cities": null
+        },
+        {
+          "id": 2497626312,
+          "name": "Çoganly",
+          "name_ru": "Чоганлы",
+          "slug": null,
+          "cities": null
+        },
+        {
+          "id": 2497626313,
+          "name": "Hitrowka",
+          "name_ru": "Хитровка",
+          "slug": null,
+          "cities": null
+        },
+        {
+          "id": 2497626314,
+          "name": "Herrikgala",
+          "name_ru": "Херрикгала",
+          "slug": null,
+          "cities": null
+        },
+        {
+          "id": 2497626315,
+          "name": "Şor daça",
+          "name_ru": "Шор дача",
+          "slug": null,
+          "cities": null
+        },
+        {
+          "id": 2497626316,
+          "name": "Ýalkym",
+          "name_ru": "Ялкым",
+          "slug": null,
+          "cities": null
+        },
+        {
+          "id": 2497626317,
+          "name": "Ýanbaş",
+          "name_ru": "Янбаш",
+          "slug": null,
+          "cities": null
+        },
+        {
+          "id": 3518041469,
+          "name": "Çehow köç. (A.Nyýazow şaýoly)",
+          "name_ru": "ул. Чехова -  Элитки (А.Ниязов шаёлы)",
+          "slug": null,
+          "cities": null
+        },
+        {
+          "id": 3518042741,
+          "name": "13-nji tapgyr",
+          "name_ru": "13-й этап",
+          "slug": null,
+          "cities": null
+        },
+        {
+          "id": 2868820848,
+          "name": "16-njy tapgyr",
+          "name_ru": "16-й этап",
+          "slug": null,
+          "cities": null
+        }
+      ]
+    },
+    {
+      "id": 3269047593,
+      "code": "ARKADAG",
+      "slug": "arkadag",
+      "name": "Arkadag",
+      "name_ru": "Аркадаг",
+      "displayCode": "AK",
+      "cities": [
+        {
+          "id": 4453382841,
+          "name": "Kärizek etraby",
+          "name_ru": "Кяризек этрап",
+          "slug": "karizek-etraby",
+          "cities": null
+        },
+        {
+          "id": 4453383208,
+          "name": "Gorjaw etraby",
+          "name_ru": "Горджав этрап",
+          "slug": "gorjaw-etraby",
+          "cities": null
+        }
+      ]
+    },
+    {
+      "id": 45740,
+      "code": "AH",
+      "slug": "ahal",
+      "name": "Ahal welaýaty",
+      "name_ru": "Ахалский велаят",
+      "displayCode": "AH",
+      "cities": [
+        {
+          "id": 2043161933,
+          "name": "Ak bugdaý etraby",
+          "name_ru": "Ак-Бугдайский этрап",
+          "slug": null,
+          "cities": null
+        },
+        {
+          "id": 2043162771,
+          "name": "Ýaşlyk",
+          "name_ru": "Яшлык",
+          "slug": null,
+          "cities": null
+        },
+        {
+          "id": 1446386427,
+          "name": "Bäherden",
+          "name_ru": "Бахарден",
+          "slug": null,
+          "cities": null
+        },
+        {
+          "id": 1446386551,
+          "name": "Babadaýhan",
+          "name_ru": "Бабадайхан",
+          "slug": null,
+          "cities": null
+        },
+        {
+          "id": 1446386666,
+          "name": "Gökdepe",
+          "name_ru": "Гёкдепе",
+          "slug": null,
+          "cities": null
+        },
+        {
+          "id": 1446386755,
+          "name": "Kaka",
+          "name_ru": "Кака",
+          "slug": null,
+          "cities": null
+        },
+        {
+          "id": 57168,
+          "name": "Änew",
+          "name_ru": "Анев",
+          "slug": null,
+          "cities": null
+        },
+        {
+          "id": 57169,
+          "name": "Tejen",
+          "name_ru": "Теджен",
+          "slug": null,
+          "cities": null
+        },
+        {
+          "id": 1449130625,
+          "name": "Sarahs",
+          "name_ru": "Серахс",
+          "slug": null,
+          "cities": null
+        }
+      ]
+    },
+    {
+      "id": 1446387274,
+      "code": "BL001",
+      "slug": "balkan",
+      "name": "Balkan welaýaty",
+      "name_ru": "Балканский велаят",
+      "displayCode": "BN",
+      "cities": [
+        {
+          "id": 1446386247,
+          "name": "Magtymguly",
+          "name_ru": "Махтумкули",
+          "slug": null,
+          "cities": null
+        },
+        {
+          "id": 1446387515,
+          "name": "Bereket",
+          "name_ru": "Берекет",
+          "slug": null,
+          "cities": null
+        },
+        {
+          "id": 1446387568,
+          "name": "Etrek",
+          "name_ru": "Этрек",
+          "slug": null,
+          "cities": null
+        },
+        {
+          "id": 1446387623,
+          "name": "Esenguly",
+          "name_ru": "Эсенгулы",
+          "slug": null,
+          "cities": null
+        },
+        {
+          "id": 1446387759,
+          "name": "Gumdag",
+          "name_ru": "Гумдаг",
+          "slug": null,
+          "cities": null
+        },
+        {
+          "id": 1499,
+          "name": "Balkanabat",
+          "name_ru": "Балканабат",
+          "slug": null,
+          "cities": null
+        },
+        {
+          "id": 1446387833,
+          "name": "Garabogaz",
+          "name_ru": "Карабогаз",
+          "slug": null,
+          "cities": null
+        },
+        {
+          "id": 1446387893,
+          "name": "Hazar",
+          "name_ru": "Хазар",
+          "slug": null,
+          "cities": null
+        },
+        {
+          "id": 1446388072,
+          "name": "Gyzylarbat",
+          "name_ru": "Гызыларбат",
+          "slug": null,
+          "cities": null
+        },
+        {
+          "id": 1500,
+          "name": "Türkmenbaşy",
+          "name_ru": "Туркменбаши",
+          "slug": null,
+          "cities": null
+        },
+        {
+          "id": 1449135553,
+          "name": "Jebel",
+          "name_ru": "Джебел",
+          "slug": null,
+          "cities": null
+        }
+      ]
+    },
+    {
+      "id": 1445801702,
+      "code": "MR002",
+      "slug": "mary",
+      "name": "Mary welaýaty",
+      "name_ru": "Марыйский велаят",
+      "displayCode": "MR",
+      "cities": [
+        {
+          "id": 1445212673,
+          "name": "Ýolöten",
+          "name_ru": "Ёлётен",
+          "slug": null,
+          "cities": null
+        },
+        {
+          "id": 1496,
+          "name": "Mary",
+          "name_ru": "Мары",
+          "slug": null,
+          "cities": null
+        },
+        {
+          "id": 1445802103,
+          "name": "Murgap",
+          "name_ru": "Мургап",
+          "slug": null,
+          "cities": null
+        },
+        {
+          "id": 1445802195,
+          "name": "Sakarçäge",
+          "name_ru": "Сакарчага",
+          "slug": null,
+          "cities": null
+        },
+        {
+          "id": 1445802370,
+          "name": "Serhetabat (Guşgy)",
+          "name_ru": "Серхетабат (Кушка)",
+          "slug": null,
+          "cities": null
+        },
+        {
+          "id": 1445802444,
+          "name": "Tagtabazar",
+          "name_ru": "Тагтабазар",
+          "slug": null,
+          "cities": null
+        },
+        {
+          "id": 1445802530,
+          "name": "Türkmengala",
+          "name_ru": "Туркменгала",
+          "slug": null,
+          "cities": null
+        },
+        {
+          "id": 1445802611,
+          "name": "Oguz han",
+          "name_ru": "Огуз хан",
+          "slug": null,
+          "cities": null
+        },
+        {
+          "id": 1501,
+          "name": "Baýramaly",
+          "name_ru": "Байрамали",
+          "slug": null,
+          "cities": null
+        },
+        {
+          "id": 1445802682,
+          "name": "Şatlyk",
+          "name_ru": "Шатлык",
+          "slug": null,
+          "cities": null
+        },
+        {
+          "id": 1818293560,
+          "name": "Wekilbazar",
+          "name_ru": "Векильбазар",
+          "slug": null,
+          "cities": null
+        },
+        {
+          "id": 1968771078,
+          "name": "Garagum etraby",
+          "name_ru": "Каракумский этрап",
+          "slug": null,
+          "cities": null
+        }
+      ]
+    },
+    {
+      "id": 1445212926,
+      "code": "LB",
+      "slug": "lebap",
+      "name": "Lebap welaýaty",
+      "name_ru": "Лебапский велаят",
+      "displayCode": "LB",
+      "cities": [
+        {
+          "id": 1445817204,
+          "name": "Darganata",
+          "name_ru": "Дарганата",
+          "slug": null,
+          "cities": null
+        },
+        {
+          "id": 1445817274,
+          "name": "Farap",
+          "name_ru": "Фарап",
+          "slug": null,
+          "cities": null
+        },
+        {
+          "id": 1445817363,
+          "name": "Gazojak",
+          "name_ru": "Газаджак",
+          "slug": null,
+          "cities": null
+        },
+        {
+          "id": 1445817466,
+          "name": "Dänew",
+          "name_ru": "Дянев",
+          "slug": null,
+          "cities": null
+        },
+        {
+          "id": 1497,
+          "name": "Türkmenabat",
+          "name_ru": "Туркменабат",
+          "slug": null,
+          "cities": null
+        },
+        {
+          "id": 1445817569,
+          "name": "Garabekewül",
+          "name_ru": "Гарабекевюл",
+          "slug": null,
+          "cities": null
+        },
+        {
+          "id": 1445817640,
+          "name": "Dostluk",
+          "name_ru": "Достлук",
+          "slug": null,
+          "cities": null
+        },
+        {
+          "id": 1445817793,
+          "name": "Hojambaz",
+          "name_ru": "Ходжамбаз",
+          "slug": null,
+          "cities": null
+        },
+        {
+          "id": 1445817950,
+          "name": "Köýtendag",
+          "name_ru": "Койтендаг",
+          "slug": null,
+          "cities": null
+        },
+        {
+          "id": 1502,
+          "name": "Kerki",
+          "name_ru": "Керки",
+          "slug": null,
+          "cities": null
+        },
+        {
+          "id": 1445818119,
+          "name": "Magdanly",
+          "name_ru": "Магданлы",
+          "slug": null,
+          "cities": null
+        },
+        {
+          "id": 1445818170,
+          "name": "Sakar",
+          "name_ru": "Сакар",
+          "slug": null,
+          "cities": null
+        },
+        {
+          "id": 1445818229,
+          "name": "Saýat",
+          "name_ru": "Саят",
+          "slug": null,
+          "cities": null
+        },
+        {
+          "id": 1445818326,
+          "name": "Seýdi",
+          "name_ru": "Сейди",
+          "slug": null,
+          "cities": null
+        },
+        {
+          "id": 1446675477,
+          "name": "Çärjew",
+          "name_ru": "Чарджоу",
+          "slug": null,
+          "cities": null
+        },
+        {
+          "id": 1452614257,
+          "name": "Halaç",
+          "name_ru": "Халач",
+          "slug": null,
+          "cities": null
+        }
+      ]
+    },
+    {
+      "id": 1446389066,
+      "code": "DZ006",
+      "slug": "dashoguz",
+      "name": "Daşoguz welaýaty",
+      "name_ru": "Дашогузский велаят",
+      "displayCode": "DZ",
+      "cities": [
+        {
+          "id": 1446388604,
+          "name": "Akdepe",
+          "name_ru": "Акдепе",
+          "slug": null,
+          "cities": null
+        },
+        {
+          "id": 1446388738,
+          "name": "Gurbansoltan Eje",
+          "name_ru": "Гурбансолтан Едже",
+          "slug": null,
+          "cities": null
+        },
+        {
+          "id": 1446388813,
+          "name": "Boldumsaz",
+          "name_ru": "Болдумсаз",
+          "slug": null,
+          "cities": null
+        },
+        {
+          "id": 1498,
+          "name": "Daşoguz",
+          "name_ru": "Дашогуз",
+          "slug": null,
+          "cities": null
+        },
+        {
+          "id": 1446388869,
+          "name": "Gubadag",
+          "name_ru": "Губадаг",
+          "slug": null,
+          "cities": null
+        },
+        {
+          "id": 1446388961,
+          "name": "Görogly (Tagta)",
+          "name_ru": "Гороглы (Тагта)",
+          "slug": null,
+          "cities": null
+        },
+        {
+          "id": 1446945272,
+          "name": "Türkmenbaşy etr.",
+          "name_ru": "етр. Туркменбаши",
+          "slug": null,
+          "cities": null
+        },
+        {
+          "id": 1824919372,
+          "name": "Ruhubelent etraby",
+          "name_ru": "Рухубелентский этрап",
+          "slug": null,
+          "cities": null
+        },
+        {
+          "id": 328785339,
+          "name": "Köneürgenç",
+          "name_ru": "Кёнеургенч",
+          "slug": null,
+          "cities": null
+        },
+        {
+          "id": 1449131764,
+          "name": "Şabat etr.",
+          "name_ru": "Шабатский этрап",
+          "slug": null,
+          "cities": null
+        }
+      ]
+    }
+  ],
+  "othersCategories": [
+    {
+      "id": 1446384987,
+      "categoryName": "Emläk",
+      "categoryNameRu": "Недвижимость",
+      "imgUrl": "https://tapgo.biz:8443/tmcars/category/image?code=RE",
+      "categories": [
+        {
+          "id": 1446384988,
+          "categoryName": "Satlyk jaýlar",
+          "categoryNameRu": "Продажа квартир и домов",
+          "categories": null,
+          "imgUrl": null,
+          "isPriced": true,
+          "slug": "satlyk-jaylar",
+          "slugRu": "prodaja-kvartir-i-domov",
+          "mainMenu": true,
+          "options": [
+            {
+              "id": 1,
+              "code": "emlakgornush",
+              "name": "Emläk görnüşi",
+              "nameRu": "Тип недвижимости",
+              "optVals": [
+                {
+                  "id": 1,
+                  "code": "kwartira",
+                  "name": "Kwartira",
+                  "nameRu": "Квартира"
+                },
+                {
+                  "id": 2,
+                  "code": "elitka",
+                  "name": "Elitka",
+                  "nameRu": "Элитка"
+                },
+                {
+                  "id": 3,
+                  "code": "polelitka",
+                  "name": "Polu-Elitka",
+                  "nameRu": "Полуэлитка"
+                },
+                {
+                  "id": 4,
+                  "code": "planjay",
+                  "name": "Plan jaý / Kottej",
+                  "nameRu": "Плановый Дом / Коттедж"
+                },
+                {
+                  "id": 5,
+                  "code": "dacha",
+                  "name": "Daça",
+                  "nameRu": "Дача"
+                }
+              ]
+            },
+            {
+              "id": 2,
+              "code": "otagsany",
+              "name": "Otag sany",
+              "nameRu": "Количество комнат",
+              "optVals": [
+                {
+                  "id": 6,
+                  "code": "ks1",
+                  "name": "1",
+                  "nameRu": "1"
+                },
+                {
+                  "id": 7,
+                  "code": "ks2",
+                  "name": "2",
+                  "nameRu": "2"
+                },
+                {
+                  "id": 8,
+                  "code": "ks3",
+                  "name": "3",
+                  "nameRu": "3"
+                },
+                {
+                  "id": 9,
+                  "code": "ks4",
+                  "name": "4",
+                  "nameRu": "4"
+                },
+                {
+                  "id": 10,
+                  "code": "ks5pl",
+                  "name": "5+",
+                  "nameRu": "5+"
+                }
+              ]
+            },
+            {
+              "id": 3,
+              "code": "gat",
+              "name": "Gat",
+              "nameRu": "Этаж",
+              "optVals": [
+                {
+                  "id": 11,
+                  "code": "g1",
+                  "name": "1",
+                  "nameRu": "1"
+                },
+                {
+                  "id": 12,
+                  "code": "g2",
+                  "name": "2",
+                  "nameRu": "2"
+                },
+                {
+                  "id": 13,
+                  "code": "g3",
+                  "name": "3",
+                  "nameRu": "3"
+                },
+                {
+                  "id": 14,
+                  "code": "g5",
+                  "name": "4",
+                  "nameRu": "4"
+                },
+                {
+                  "id": 45,
+                  "code": "g51",
+                  "name": "5",
+                  "nameRu": "5"
+                },
+                {
+                  "id": 15,
+                  "code": "g6",
+                  "name": "6",
+                  "nameRu": "6"
+                },
+                {
+                  "id": 16,
+                  "code": "g7",
+                  "name": "7",
+                  "nameRu": "7"
+                },
+                {
+                  "id": 17,
+                  "code": "g8",
+                  "name": "8",
+                  "nameRu": "8"
+                },
+                {
+                  "id": 18,
+                  "code": "g9",
+                  "name": "9",
+                  "nameRu": "9"
+                },
+                {
+                  "id": 19,
+                  "code": "g10",
+                  "name": "10",
+                  "nameRu": "10"
+                },
+                {
+                  "id": 20,
+                  "code": "g11",
+                  "name": "11",
+                  "nameRu": "11"
+                },
+                {
+                  "id": 21,
+                  "code": "g12",
+                  "name": "12",
+                  "nameRu": "12"
+                },
+                {
+                  "id": 22,
+                  "code": "g13",
+                  "name": "13",
+                  "nameRu": "13"
+                },
+                {
+                  "id": 23,
+                  "code": "g14",
+                  "name": "14",
+                  "nameRu": "14"
+                },
+                {
+                  "id": 24,
+                  "code": "g15pl",
+                  "name": "15+",
+                  "nameRu": "15+"
+                }
+              ]
+            },
+            {
+              "id": 7,
+              "code": "meydany",
+              "name": "Umumy meýdany",
+              "nameRu": "Общая площадь",
+              "optVals": [
+                {
+                  "id": 61,
+                  "code": "md1",
+                  "name": "30-50",
+                  "nameRu": "30-50"
+                },
+                {
+                  "id": 62,
+                  "code": "md2",
+                  "name": "50-80",
+                  "nameRu": "50-80"
+                },
+                {
+                  "id": 63,
+                  "code": "md3",
+                  "name": "80-110",
+                  "nameRu": "80-110"
+                },
+                {
+                  "id": 64,
+                  "code": "md4",
+                  "name": "110-140",
+                  "nameRu": "110-140"
+                },
+                {
+                  "id": 65,
+                  "code": "md5",
+                  "name": "140-170",
+                  "nameRu": "140-170"
+                },
+                {
+                  "id": 66,
+                  "code": "md6",
+                  "name": "170-220",
+                  "nameRu": "170-220"
+                },
+                {
+                  "id": 67,
+                  "code": "md7",
+                  "name": "220-300",
+                  "nameRu": "220-300"
+                },
+                {
+                  "id": 68,
+                  "code": "md8",
+                  "name": "300-500",
+                  "nameRu": "300-500"
+                },
+                {
+                  "id": 69,
+                  "code": "md9",
+                  "name": "500+",
+                  "nameRu": "500+"
+                }
+              ]
+            },
+            {
+              "id": 4,
+              "code": "bgat",
+              "name": "Binadaky Gat Sany",
+              "nameRu": "Этажность дома",
+              "optVals": [
+                {
+                  "id": 25,
+                  "code": "bg1",
+                  "name": "1",
+                  "nameRu": "1"
+                },
+                {
+                  "id": 26,
+                  "code": "bg2",
+                  "name": "2",
+                  "nameRu": "2"
+                },
+                {
+                  "id": 27,
+                  "code": "bg3",
+                  "name": "3",
+                  "nameRu": "3"
+                },
+                {
+                  "id": 28,
+                  "code": "bg5",
+                  "name": "4",
+                  "nameRu": "4"
+                },
+                {
+                  "id": 46,
+                  "code": "bg51",
+                  "name": "5",
+                  "nameRu": "5"
+                },
+                {
+                  "id": 29,
+                  "code": "bg6",
+                  "name": "6",
+                  "nameRu": "6"
+                },
+                {
+                  "id": 30,
+                  "code": "bg7",
+                  "name": "7",
+                  "nameRu": "7"
+                },
+                {
+                  "id": 31,
+                  "code": "bg8",
+                  "name": "8",
+                  "nameRu": "8"
+                },
+                {
+                  "id": 32,
+                  "code": "bg9",
+                  "name": "9",
+                  "nameRu": "9"
+                },
+                {
+                  "id": 33,
+                  "code": "bg10",
+                  "name": "10",
+                  "nameRu": "10"
+                },
+                {
+                  "id": 34,
+                  "code": "bg11",
+                  "name": "11",
+                  "nameRu": "11"
+                },
+                {
+                  "id": 35,
+                  "code": "bg12",
+                  "name": "12",
+                  "nameRu": "12"
+                },
+                {
+                  "id": 36,
+                  "code": "bg13",
+                  "name": "13",
+                  "nameRu": "13"
+                },
+                {
+                  "id": 37,
+                  "code": "bg14",
+                  "name": "14",
+                  "nameRu": "14"
+                },
+                {
+                  "id": 38,
+                  "code": "bg15pl",
+                  "name": "15+",
+                  "nameRu": "15+"
+                }
+              ]
+            },
+            {
+              "id": 5,
+              "code": "rem",
+              "name": "Remont",
+              "nameRu": "Ремонт",
+              "optVals": [
+                {
+                  "id": 39,
+                  "code": "rkosm",
+                  "name": "Kosmetiçeskiý",
+                  "nameRu": "Косметический"
+                },
+                {
+                  "id": 40,
+                  "code": "rgos",
+                  "name": "Gos. remont",
+                  "nameRu": "Гос. ремонт"
+                },
+                {
+                  "id": 41,
+                  "code": "ryewro",
+                  "name": "Ýewro remont",
+                  "nameRu": "Евроремонт"
+                },
+                {
+                  "id": 42,
+                  "code": "rdiz",
+                  "name": "Dizaýnerski",
+                  "nameRu": "Дизайнерский"
+                },
+                {
+                  "id": 43,
+                  "code": "rorta",
+                  "name": "Orta",
+                  "nameRu": "Средний"
+                },
+                {
+                  "id": 44,
+                  "code": "rgerek",
+                  "name": "Remont etmeli",
+                  "nameRu": "Требуется ремонт"
+                }
+              ]
+            },
+            {
+              "id": 8,
+              "code": "swap",
+              "name": "Obmen",
+              "nameRu": "Обмен",
+              "optVals": [
+                {
+                  "id": 70,
+                  "code": "oyes",
+                  "name": "Hawa",
+                  "nameRu": "Да"
+                },
+                {
+                  "id": 71,
+                  "code": "ono",
+                  "name": "Ýok",
+                  "nameRu": "Нет"
+                }
+              ]
+            },
+            {
+              "id": 9,
+              "code": "lift",
+              "name": "Lift",
+              "nameRu": "Лифт",
+              "optVals": [
+                {
+                  "id": 72,
+                  "code": "lyes",
+                  "name": "Bar",
+                  "nameRu": "Есть"
+                },
+                {
+                  "id": 73,
+                  "code": "lno",
+                  "name": "Ýok",
+                  "nameRu": "Нет"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": 1446384989,
+          "categoryName": "Satlyk söwda we hususy emläkler",
+          "categoryNameRu": "Продажа коммерческой и частной недвижимости",
+          "categories": null,
+          "imgUrl": null,
+          "isPriced": true,
+          "slug": "satlyk-sowda-we-hususy-emlakler",
+          "slugRu": "prodaja-kommerceskoy-i-castnoy-nedvijimosti",
+          "mainMenu": null,
+          "options": []
+        },
+        {
+          "id": 1446384990,
+          "categoryName": "Kireýne jaýlar",
+          "categoryNameRu": "Аренда комнаты, квартиры и дома",
+          "categories": null,
+          "imgUrl": null,
+          "isPriced": true,
+          "slug": "kireyne-jaylar",
+          "slugRu": "arenda-komnaty-kvartiry-i-doma",
+          "mainMenu": true,
+          "options": []
+        },
+        {
+          "id": 1446384991,
+          "categoryName": "Kireýine ofislar",
+          "categoryNameRu": "Аренда офиса",
+          "categories": null,
+          "imgUrl": null,
+          "isPriced": true,
+          "slug": "kireyine-ofislar",
+          "slugRu": "arenda-ofisa",
+          "mainMenu": true,
+          "options": []
+        },
+        {
+          "id": 1446384992,
+          "categoryName": "Kireýine söwda we hususy emläkler",
+          "categoryNameRu": "Аренда коммерческой и частной недвижимости",
+          "categories": null,
+          "imgUrl": null,
+          "isPriced": true,
+          "slug": "kireyine-sowda-we-hususy-emlakler",
+          "slugRu": "arenda-kommerceskoy-i-castnoy-nedvijimosti",
+          "mainMenu": null,
+          "options": []
+        },
+        {
+          "id": 1446384993,
+          "categoryName": "Beýleki emläkler",
+          "categoryNameRu": "Другая недвижимость",
+          "categories": null,
+          "imgUrl": null,
+          "isPriced": true,
+          "slug": "beyleki-emlakler",
+          "slugRu": "drugaya-nedvijimost",
+          "mainMenu": null,
+          "options": []
+        },
+        {
+          "id": 1472416114,
+          "categoryName": "Кireýne jaý gözleýänler",
+          "categoryNameRu": "Спрос на аренду комнаты, квартиры..",
+          "categories": null,
+          "imgUrl": null,
+          "isPriced": true,
+          "slug": "kireyne-jay-gozleyanler",
+          "slugRu": "spros-na-arendu-komnaty-kvartiry..",
+          "mainMenu": true,
+          "options": []
+        }
+      ],
+      "slug": "emlak",
+      "slugRu": "nedvijimost",
+      "mainMenu": true
+    },
+    {
+      "id": 1446384994,
+      "categoryName": "Telefonlar",
+      "categoryNameRu": "Телефоны",
+      "imgUrl": "https://tapgo.biz:8443/tmcars/category/image?code=MOB",
+      "categories": [
+        {
+          "id": 1446384995,
+          "categoryName": "Telefonlar",
+          "categoryNameRu": "Телефоны",
+          "categories": null,
+          "imgUrl": null,
+          "isPriced": true,
+          "slug": "mobile-telefonlar",
+          "slugRu": "mobilnye-telefony",
+          "mainMenu": true,
+          "options": []
+        },
+        {
+          "id": 1446384996,
+          "categoryName": "Planşetlar",
+          "categoryNameRu": "Планшеты",
+          "categories": null,
+          "imgUrl": null,
+          "isPriced": true,
+          "slug": "plansetlar",
+          "slugRu": "planshety",
+          "mainMenu": null,
+          "options": []
+        },
+        {
+          "id": 1446384997,
+          "categoryName": "Öý we ofis telefonlar",
+          "categoryNameRu": "Стационарные телефоны",
+          "categories": null,
+          "imgUrl": null,
+          "isPriced": true,
+          "slug": "oy-we-ofis-telefonlar",
+          "slugRu": "statsionarnye-telefony",
+          "mainMenu": true,
+          "options": []
+        },
+        {
+          "id": 1446384998,
+          "categoryName": "Akylly sagatlar we brasletlar",
+          "categoryNameRu": "Умные часы и браслеты",
+          "categories": null,
+          "imgUrl": null,
+          "isPriced": true,
+          "slug": "akylly-sagatlar-we-brasletlar",
+          "slugRu": "umnye-casy-i-braslety",
+          "mainMenu": true,
+          "options": []
+        },
+        {
+          "id": 1446384999,
+          "categoryName": "Aksesuarlar",
+          "categoryNameRu": "Аксессуары",
+          "categories": null,
+          "imgUrl": null,
+          "isPriced": true,
+          "slug": "mobile-aksesuarlar",
+          "slugRu": "mobilnye-aksessuary",
+          "mainMenu": true,
+          "options": []
+        },
+        {
+          "id": 1446385000,
+          "categoryName": "Nauşniklar",
+          "categoryNameRu": "Наушники",
+          "categories": null,
+          "imgUrl": null,
+          "isPriced": true,
+          "slug": "nausniklar",
+          "slugRu": "naushniki",
+          "mainMenu": null,
+          "options": []
+        },
+        {
+          "id": 1446385001,
+          "categoryName": "Ätiýaçlyk şaýlary",
+          "categoryNameRu": "Запчасти",
+          "categories": null,
+          "imgUrl": null,
+          "isPriced": true,
+          "slug": "atiyaclyk-saylary",
+          "slugRu": "zapcasti",
+          "mainMenu": null,
+          "options": []
+        },
+        {
+          "id": 4131397427,
+          "categoryName": "Telefon alýan",
+          "categoryNameRu": "Спрос на телефоны",
+          "categories": null,
+          "imgUrl": null,
+          "isPriced": true,
+          "slug": null,
+          "slugRu": null,
+          "mainMenu": null,
+          "options": []
+        }
+      ],
+      "slug": "telefonlar",
+      "slugRu": "telefony",
+      "mainMenu": true
+    },
+    {
+      "id": 1446385002,
+      "categoryName": "Iş we Işgär",
+      "categoryNameRu": "Работа",
+      "imgUrl": "https://tapgo.biz:8443/tmcars/category/image?code=JOB",
+      "categories": [
+        {
+          "id": 1446385003,
+          "categoryName": "Wakansiýalar",
+          "categoryNameRu": "Вакансии",
+          "categories": null,
+          "imgUrl": null,
+          "isPriced": true,
+          "slug": "isgar-gozleyan",
+          "slugRu": "vakansii",
+          "mainMenu": true,
+          "options": []
+        },
+        {
+          "id": 1446385004,
+          "categoryName": "Iş gözleýän",
+          "categoryNameRu": "Резюме",
+          "categories": null,
+          "imgUrl": null,
+          "isPriced": true,
+          "slug": "is-gozleyan",
+          "slugRu": "rezyume",
+          "mainMenu": true,
+          "options": []
+        }
+      ],
+      "slug": "is-we-isgar",
+      "slugRu": "rabota",
+      "mainMenu": true
+    },
+    {
+      "id": 1446385005,
+      "categoryName": "Hyzmatlar",
+      "categoryNameRu": "Услуги",
+      "imgUrl": "https://tapgo.biz:8443/tmcars/category/image?code=SV",
+      "categories": [
+        {
+          "id": 1446385006,
+          "categoryName": "Gurluşyk işleri",
+          "categoryNameRu": "Строительные и отделочные работы",
+          "categories": null,
+          "imgUrl": null,
+          "isPriced": false,
+          "slug": "gurlusyk-isleri",
+          "slugRu": "stroitelnye-i-otdelocnye-raboty",
+          "mainMenu": null,
+          "options": []
+        },
+        {
+          "id": 1446385007,
+          "categoryName": "Santehnika we elektrika hyzmatlary",
+          "categoryNameRu": "Сантехника и электрика",
+          "categories": null,
+          "imgUrl": null,
+          "isPriced": false,
+          "slug": "santehnika-we-elektrika-hyzmatlary",
+          "slugRu": "santehnika-i-elektrika",
+          "mainMenu": null,
+          "options": []
+        },
+        {
+          "id": 1446385008,
+          "categoryName": "Hojalyk tehnikalary abatlaýyş",
+          "categoryNameRu": "Ремонт бытовой техники",
+          "categories": null,
+          "imgUrl": null,
+          "isPriced": false,
+          "slug": "hojalyk-tehnikalary-abatlayys",
+          "slugRu": "remont-bytovoy-tehniki",
+          "mainMenu": true,
+          "options": []
+        },
+        {
+          "id": 1446385009,
+          "categoryName": "Gurnama işleri we hyzmat",
+          "categoryNameRu": "Установка и обслуживание",
+          "categories": null,
+          "imgUrl": null,
+          "isPriced": false,
+          "slug": "gurnama-isleri-we-hyzmat",
+          "slugRu": "ustanovka-i-obslujivanie",
+          "mainMenu": null,
+          "options": []
+        },
+        {
+          "id": 1446385010,
+          "categoryName": "Tikinçilik we aýakgap hyzmatlary",
+          "categoryNameRu": "Пошив, ремонт одежды и обуви",
+          "categories": null,
+          "imgUrl": null,
+          "isPriced": false,
+          "slug": "tikincilik-we-ayakgap-hyzmatlary",
+          "slugRu": "poshiv-remont-odejdy-i-obuvi",
+          "mainMenu": null,
+          "options": []
+        },
+        {
+          "id": 1446385011,
+          "categoryName": "Mahabat, poligrafiýa we neşirýat",
+          "categoryNameRu": "Реклама, полиграфия и издательство",
+          "categories": null,
+          "imgUrl": null,
+          "isPriced": false,
+          "slug": "mahabat-poligrafiya-we-nesiryat",
+          "slugRu": "reklama-poligrafiya-i-izdatelstvo",
+          "mainMenu": null,
+          "options": []
+        },
+        {
+          "id": 1446385012,
+          "categoryName": "Restawrasiýa",
+          "categoryNameRu": "Реставрация",
+          "categories": null,
+          "imgUrl": null,
+          "isPriced": false,
+          "slug": "restawrasiya",
+          "slugRu": "restavratsiya",
+          "mainMenu": null,
+          "options": []
+        },
+        {
+          "id": 1446385013,
+          "categoryName": "Awtoulaglary abatlaýyş",
+          "categoryNameRu": "Ремонт автомобилей",
+          "categories": null,
+          "imgUrl": null,
+          "isPriced": false,
+          "slug": "awtoulaglary-abatlayys",
+          "slugRu": "remont-avtomobiley",
+          "mainMenu": null,
+          "options": []
+        },
+        {
+          "id": 1446385014,
+          "categoryName": "Gözellik we saglyk hyzmatlary",
+          "categoryNameRu": "Красота и здоровье",
+          "categories": null,
+          "imgUrl": null,
+          "isPriced": false,
+          "slug": "gozellik-we-saglyk-hyzmatlary",
+          "slugRu": "uslugi-krasota-i-zdorove",
+          "mainMenu": null,
+          "options": []
+        },
+        {
+          "id": 1446385015,
+          "categoryName": "Kompýuter hyzmatlary",
+          "categoryNameRu": "Компьютерные услуги",
+          "categories": null,
+          "imgUrl": null,
+          "isPriced": false,
+          "slug": "kompyuter-hyzmatlary",
+          "slugRu": "kompyuternye-uslugi",
+          "mainMenu": true,
+          "options": []
+        },
+        {
+          "id": 1446385016,
+          "categoryName": "Foto we wideo hyzmatlary",
+          "categoryNameRu": "Фото и видео услуги",
+          "categories": null,
+          "imgUrl": null,
+          "isPriced": false,
+          "slug": "foto-we-wideo-hyzmatlary",
+          "slugRu": "foto-i-video-uslugi",
+          "mainMenu": null,
+          "options": []
+        },
+        {
+          "id": 1446385017,
+          "categoryName": "Hukukçy hyzmatlary",
+          "categoryNameRu": "Юридические услуги",
+          "categories": null,
+          "imgUrl": null,
+          "isPriced": false,
+          "slug": "hukukcy-hyzmatlary",
+          "slugRu": "yuridiceskie-uslugi",
+          "mainMenu": null,
+          "options": []
+        },
+        {
+          "id": 1446385018,
+          "categoryName": "Buhgalter we audit hyzmatlary",
+          "categoryNameRu": "Бухгалтерские и аудиторские услуги",
+          "categories": null,
+          "imgUrl": null,
+          "isPriced": false,
+          "slug": "buhgalter-we-audit-hyzmatlary",
+          "slugRu": "buhgalterskie-i-auditorskie-uslugi",
+          "mainMenu": null,
+          "options": []
+        },
+        {
+          "id": 1446385019,
+          "categoryName": "Terjime hyzmatlary",
+          "categoryNameRu": "Услуги перевода",
+          "categories": null,
+          "imgUrl": null,
+          "isPriced": false,
+          "slug": "terjime-hyzmatlary",
+          "slugRu": "uslugi-perevoda",
+          "mainMenu": null,
+          "options": []
+        },
+        {
+          "id": 1446385020,
+          "categoryName": "Rieltor hyzmatlary",
+          "categoryNameRu": "Риэлторские услуги",
+          "categories": null,
+          "imgUrl": null,
+          "isPriced": false,
+          "slug": "rieltor-hyzmatlary",
+          "slugRu": "rieltorskie-uslugi",
+          "mainMenu": true,
+          "options": []
+        },
+        {
+          "id": 1446385021,
+          "categoryName": "Tämizlik hyzmatlary",
+          "categoryNameRu": "Услуги по уборке",
+          "categories": null,
+          "imgUrl": null,
+          "isPriced": false,
+          "slug": "tamizlik-hyzmatlary",
+          "slugRu": "uslugi-po-uborke",
+          "mainMenu": null,
+          "options": []
+        },
+        {
+          "id": 1446385022,
+          "categoryName": "Bilim berme we türgenleşik",
+          "categoryNameRu": "Обучение и курсы",
+          "categories": null,
+          "imgUrl": null,
+          "isPriced": false,
+          "slug": "bilim-berme-we-turgenlesik",
+          "slugRu": "obucenie-i-kursy",
+          "mainMenu": null,
+          "options": []
+        },
+        {
+          "id": 1446385023,
+          "categoryName": "Iýmit ugry hyzmatlary",
+          "categoryNameRu": "Продукты питания",
+          "categories": null,
+          "imgUrl": null,
+          "isPriced": false,
+          "slug": "iymit-ugry-hyzmatlary",
+          "slugRu": "produkty-pitaniya",
+          "mainMenu": true,
+          "options": []
+        },
+        {
+          "id": 1446385024,
+          "categoryName": "Ulag we daşama hyzmatlary",
+          "categoryNameRu": "Транспорт и перевозки",
+          "categories": null,
+          "imgUrl": null,
+          "isPriced": false,
+          "slug": "ulag-we-dasama-hyzmatlary",
+          "slugRu": "transport-i-perevozki",
+          "mainMenu": null,
+          "options": []
+        },
+        {
+          "id": 1446385025,
+          "categoryName": "Baýramçylyk we dabara hyzmatlary",
+          "categoryNameRu": "Праздники и мероприятия",
+          "categories": null,
+          "imgUrl": null,
+          "isPriced": false,
+          "slug": "bayramcylyk-we-dabara-hyzmatlary",
+          "slugRu": "prazdniki-i-meropriyatiya",
+          "mainMenu": null,
+          "options": []
+        },
+        {
+          "id": 1781552054,
+          "categoryName": "Sagat we açar hyzmaty",
+          "categoryNameRu": "Часы и ключи",
+          "categories": null,
+          "imgUrl": null,
+          "isPriced": false,
+          "slug": "sagat-we-acar-hyzmaty",
+          "slugRu": "casy-i-klyuci",
+          "mainMenu": null,
+          "options": []
+        },
+        {
+          "id": 1446385182,
+          "categoryName": "Dizaýn we interýer hyzmatlar",
+          "categoryNameRu": "Дизайнерские и интерьерные услуги",
+          "categories": null,
+          "imgUrl": null,
+          "isPriced": false,
+          "slug": "dizayn-we-interyer-hyzmatlar",
+          "slugRu": "dizaynerskie-i-interernye-uslugi",
+          "mainMenu": null,
+          "options": []
+        },
+        {
+          "id": 1446385181,
+          "categoryName": "Syýahatçylyk hyzmatlary",
+          "categoryNameRu": "Туристические услуги",
+          "categories": null,
+          "imgUrl": null,
+          "isPriced": false,
+          "slug": "syhayatchykyk-hyzmaty",
+          "slugRu": "turisticeskiye-uslugi",
+          "mainMenu": null,
+          "options": []
+        },
+        {
+          "id": 4131397430,
+          "categoryName": "Ätiýaçlandyryş hyzmatlary",
+          "categoryNameRu": "Страховые услуги",
+          "categories": null,
+          "imgUrl": null,
+          "isPriced": false,
+          "slug": null,
+          "slugRu": null,
+          "mainMenu": null,
+          "options": []
+        }
+      ],
+      "slug": "hyzmatlar",
+      "slugRu": "uslugi",
+      "mainMenu": true
+    },
+    {
+      "id": 1446385026,
+      "categoryName": "Hojalyk tehnika",
+      "categoryNameRu": "Бытовая техника",
+      "imgUrl": "https://tapgo.biz:8443/tmcars/category/image?code=BYT",
+      "categories": [
+        {
+          "id": 1446385027,
+          "categoryName": "Ütükler we eşik üçin enjamlar",
+          "categoryNameRu": "Утюги и уход за одеждой",
+          "categories": null,
+          "imgUrl": null,
+          "isPriced": true,
+          "slug": "utukler-we-esik-ucin-enjamlar",
+          "slugRu": "utyugi-i-uhod-za-odejdoy",
+          "mainMenu": null,
+          "options": []
+        },
+        {
+          "id": 1446385028,
+          "categoryName": "Gap-çanak ýuwujy enjamlar",
+          "categoryNameRu": "Посудомоечные машины",
+          "categories": null,
+          "imgUrl": null,
+          "isPriced": true,
+          "slug": "gap-canak-yuwujy-enjamlar",
+          "slugRu": "posudomoecnye-mashiny",
+          "mainMenu": null,
+          "options": []
+        },
+        {
+          "id": 1446385029,
+          "categoryName": "Holodilnikler we morozilnikler",
+          "categoryNameRu": "Холодильники и морозильники",
+          "categories": null,
+          "imgUrl": null,
+          "isPriced": true,
+          "slug": "holodilnikler-we-morozilnikler",
+          "slugRu": "holodilniki-i-morozilniki",
+          "mainMenu": true,
+          "options": []
+        },
+        {
+          "id": 1446385030,
+          "categoryName": "Kondisionerlar we wentilýatorlar",
+          "categoryNameRu": "Кондиционеры и вентиляторы",
+          "categories": null,
+          "imgUrl": null,
+          "isPriced": true,
+          "slug": "kondisionerlar-we-wentilyatorlar",
+          "slugRu": "konditsionery-i-ventilyatory",
+          "mainMenu": true,
+          "options": []
+        },
+        {
+          "id": 1446385031,
+          "categoryName": "Iýmit taýýarlaýjy enjamlar",
+          "categoryNameRu": "Teхника для приготовление еды",
+          "categories": null,
+          "imgUrl": null,
+          "isPriced": true,
+          "slug": "iymit-tayyarlayjy-enjamlar",
+          "slugRu": "tehnika-dlya-prigotovlenie-edy",
+          "mainMenu": null,
+          "options": []
+        },
+        {
+          "id": 1446385032,
+          "categoryName": "Içgileri taýýarlaýjy enjamlar",
+          "categoryNameRu": "Teхника для приготовление напитков",
+          "categories": null,
+          "imgUrl": null,
+          "isPriced": true,
+          "slug": "icgileri-tayyarlayjy-enjamlar",
+          "slugRu": "tehnika-dlya-prigotovlenie-napitkov",
+          "mainMenu": null,
+          "options": []
+        },
+        {
+          "id": 1446385033,
+          "categoryName": "Kulerlar we suw filterlar",
+          "categoryNameRu": "Кулеры и фильтры для воды",
+          "categories": null,
+          "imgUrl": null,
+          "isPriced": true,
+          "slug": "kulerlar-we-suw-filterlar",
+          "slugRu": "kulery-i-filtry-dlya-vody",
+          "mainMenu": true,
+          "options": []
+        },
+        {
+          "id": 1446385034,
+          "categoryName": "Tozan sorujylar we bug bilen arassalaýjylar",
+          "categoryNameRu": "Пылесосы и пароочистители",
+          "categories": null,
+          "imgUrl": null,
+          "isPriced": true,
+          "slug": "tozan-sorujylar-we-bug-bilen-arassalayjylar",
+          "slugRu": "pylesosy-i-paroocistiteli",
+          "mainMenu": null,
+          "options": []
+        },
+        {
+          "id": 1446385035,
+          "categoryName": "Kir ýuwujy enjamlar",
+          "categoryNameRu": "Стиральные машины",
+          "categories": null,
+          "imgUrl": null,
+          "isPriced": true,
+          "slug": "kir-yuwujy-enjamlar",
+          "slugRu": "stiralnye-mashiny",
+          "mainMenu": null,
+          "options": []
+        },
+        {
+          "id": 1446385036,
+          "categoryName": "Gaz we tok plitalar",
+          "categoryNameRu": "Газовые и электрические плиты",
+          "categories": null,
+          "imgUrl": null,
+          "isPriced": true,
+          "slug": "gaz-we-tok-plitalar",
+          "slugRu": "gazovye-i-elektriceskie-plity",
+          "mainMenu": null,
+          "options": []
+        },
+        {
+          "id": 1446385037,
+          "categoryName": "Tikinçilik enjamlar",
+          "categoryNameRu": "Швейное оборудование",
+          "categories": null,
+          "imgUrl": null,
+          "isPriced": true,
+          "slug": "tikincilik-enjamlar",
+          "slugRu": "shveynoe-oborudovanie",
+          "mainMenu": null,
+          "options": []
+        },
+        {
+          "id": 1446385038,
+          "categoryName": "Başga harytlar we enjamlar",
+          "categoryNameRu": "Другие товары и оборудование",
+          "categories": null,
+          "imgUrl": null,
+          "isPriced": true,
+          "slug": "basga-harytlar-we-enjamlar",
+          "slugRu": "drugie-tovary-i-oborudovanie",
+          "mainMenu": null,
+          "options": []
+        },
+        {
+          "id": 1446385039,
+          "categoryName": "Ýyladyjy enjamlar",
+          "categoryNameRu": "Обогревательные приборы",
+          "categories": null,
+          "imgUrl": null,
+          "isPriced": true,
+          "slug": "yyladyjy-enjamlar",
+          "slugRu": "obogrevatelnye-pribory",
+          "mainMenu": true,
+          "options": []
+        },
+        {
+          "id": 4131397431,
+          "categoryName": "Tehnika alýan",
+          "categoryNameRu": "Спрос на быт. технику",
+          "categories": null,
+          "imgUrl": null,
+          "isPriced": true,
+          "slug": null,
+          "slugRu": null,
+          "mainMenu": null,
+          "options": []
+        }
+      ],
+      "slug": "hojalyk-tehnika",
+      "slugRu": "bytovaya-tehnika",
+      "mainMenu": true
+    },
+    {
+      "id": 1446385040,
+      "categoryName": "Çagalar üçin",
+      "categoryNameRu": "Детские товары",
+      "imgUrl": "https://tapgo.biz:8443/tmcars/category/image?code=TD",
+      "categories": [
+        {
+          "id": 1446385041,
+          "categoryName": "Egin-eşikler",
+          "categoryNameRu": "Одежда",
+          "categories": null,
+          "imgUrl": null,
+          "isPriced": true,
+          "slug": "egin-esikler",
+          "slugRu": "odejda",
+          "mainMenu": true,
+          "options": []
+        },
+        {
+          "id": 1446385042,
+          "categoryName": "Oýunjaklar",
+          "categoryNameRu": "Игрушки",
+          "categories": null,
+          "imgUrl": null,
+          "isPriced": true,
+          "slug": "oyunjaklar",
+          "slugRu": "igrushki",
+          "mainMenu": true,
+          "options": []
+        },
+        {
+          "id": 1446385043,
+          "categoryName": "Sagatlar we aksesuarlar",
+          "categoryNameRu": "Часы и аксессуары",
+          "categories": null,
+          "imgUrl": null,
+          "isPriced": true,
+          "slug": "caga-sagatlar-we-aksesuarlar",
+          "slugRu": "detskiye-casy-i-aksessuary",
+          "mainMenu": null,
+          "options": []
+        },
+        {
+          "id": 1446385044,
+          "categoryName": "Arabalar",
+          "categoryNameRu": "Коляски и ходунки",
+          "categories": null,
+          "imgUrl": null,
+          "isPriced": true,
+          "slug": "arabalar",
+          "slugRu": "kolyaski-i-hodunki",
+          "mainMenu": true,
+          "options": []
+        },
+        {
+          "id": 1446385045,
+          "categoryName": "Çagalar üçin mebel",
+          "categoryNameRu": "Мебель для детей",
+          "categories": null,
+          "imgUrl": null,
+          "isPriced": true,
+          "slug": "cagalar-ucin-mebel",
+          "slugRu": "mebel-dlya-detey",
+          "mainMenu": true,
+          "options": []
+        },
+        {
+          "id": 1446385046,
+          "categoryName": "Okuw üçin harytlar",
+          "categoryNameRu": "Товары для учебы",
+          "categories": null,
+          "imgUrl": null,
+          "isPriced": true,
+          "slug": "okuw-ucin-harytlar",
+          "slugRu": "tovary-dlya-uceby",
+          "mainMenu": null,
+          "options": []
+        },
+        {
+          "id": 1446385047,
+          "categoryName": "Himiýa we kosmetika",
+          "categoryNameRu": "Химия и косметика",
+          "categories": null,
+          "imgUrl": null,
+          "isPriced": true,
+          "slug": "himiya-we-kosmetika",
+          "slugRu": "himiya-i-kosmetika",
+          "mainMenu": null,
+          "options": []
+        },
+        {
+          "id": 1446385048,
+          "categoryName": "Çaga iýmiti",
+          "categoryNameRu": "Детское питание",
+          "categories": null,
+          "imgUrl": null,
+          "isPriced": true,
+          "slug": "caga-iymiti",
+          "slugRu": "detskoe-pitanie",
+          "mainMenu": null,
+          "options": []
+        },
+        {
+          "id": 1446385049,
+          "categoryName": "Başgalar",
+          "categoryNameRu": "Другое",
+          "categories": null,
+          "imgUrl": null,
+          "isPriced": true,
+          "slug": "basgalar",
+          "slugRu": "drugoe",
+          "mainMenu": null,
+          "options": []
+        }
+      ],
+      "slug": "cagalar-ucin",
+      "slugRu": "detskie-tovary",
+      "mainMenu": true
+    },
+    {
+      "id": 1446385050,
+      "categoryName": "Zenanlaryň geýimleri",
+      "categoryNameRu": "Женская одежда",
+      "imgUrl": "https://tapgo.biz:8443/tmcars/category/image?code=STW",
+      "categories": [
+        {
+          "id": 1446385051,
+          "categoryName": "Aýakgaplar",
+          "categoryNameRu": "Обувь",
+          "categories": null,
+          "imgUrl": null,
+          "isPriced": true,
+          "slug": "zenanlaryn-geyimleri-ayakgaplar",
+          "slugRu": "jenskaya-odejda-obuv",
+          "mainMenu": true,
+          "options": []
+        },
+        {
+          "id": 1446385052,
+          "categoryName": "Aksesuarlar",
+          "categoryNameRu": "Аксессуары",
+          "categories": null,
+          "imgUrl": null,
+          "isPriced": true,
+          "slug": "zenanlaryn-geyimleri-aksesuarlar",
+          "slugRu": "jenskaya-odejda-aksessuary",
+          "mainMenu": null,
+          "options": []
+        },
+        {
+          "id": 1446385053,
+          "categoryName": "Matalar",
+          "categoryNameRu": "Ткани",
+          "categories": null,
+          "imgUrl": null,
+          "isPriced": true,
+          "slug": "matalar",
+          "slugRu": "tkani",
+          "mainMenu": true,
+          "options": []
+        },
+        {
+          "id": 1446385054,
+          "categoryName": "Altyn-kümüş harytlar",
+          "categoryNameRu": "Ювелирные изделия",
+          "categories": null,
+          "imgUrl": null,
+          "isPriced": true,
+          "slug": "altyn-kumus-harytlar",
+          "slugRu": "yuvelirnye-izdeliya",
+          "mainMenu": true,
+          "options": []
+        },
+        {
+          "id": 1446385055,
+          "categoryName": "Balaklar we jynsy balaklar",
+          "categoryNameRu": "Брюки и жинсы",
+          "categories": null,
+          "imgUrl": null,
+          "isPriced": true,
+          "slug": "zenan-balaklar-we-jynsy-balaklar",
+          "slugRu": "jenskiye-bryuki-i-jinsy",
+          "mainMenu": null,
+          "options": []
+        },
+        {
+          "id": 1446385056,
+          "categoryName": "Futbolkalar",
+          "categoryNameRu": "Футболки",
+          "categories": null,
+          "imgUrl": null,
+          "isPriced": true,
+          "slug": "zenan-futbolkalar",
+          "slugRu": "jenskiye-futbolki",
+          "mainMenu": null,
+          "options": []
+        },
+        {
+          "id": 1446385057,
+          "categoryName": "Jempirler",
+          "categoryNameRu": "Свитера",
+          "categories": null,
+          "imgUrl": null,
+          "isPriced": true,
+          "slug": "zenan-jempirler",
+          "slugRu": "jenskiye-svitera",
+          "mainMenu": null,
+          "options": []
+        },
+        {
+          "id": 1446385058,
+          "categoryName": "Joraplar, kolgotkalar",
+          "categoryNameRu": "Носки, колготки",
+          "categories": null,
+          "imgUrl": null,
+          "isPriced": true,
+          "slug": "joraplar-kolgotkalar",
+          "slugRu": "noski-kolgotki",
+          "mainMenu": null,
+          "options": []
+        },
+        {
+          "id": 1446385059,
+          "categoryName": "Kelte balaklar",
+          "categoryNameRu": "Шорты и бермуды",
+          "categories": null,
+          "imgUrl": null,
+          "isPriced": true,
+          "slug": "zenan-kelte-balaklar",
+          "slugRu": "jenskiye-shorty-i-bermudy",
+          "mainMenu": null,
+          "options": []
+        },
+        {
+          "id": 1446385060,
+          "categoryName": "Koftalar we bluzkalar",
+          "categoryNameRu": "Кофты и блузки",
+          "categories": null,
+          "imgUrl": null,
+          "isPriced": true,
+          "slug": "koftalar-we-bluzkalar",
+          "slugRu": "kofty-i-bluzki",
+          "mainMenu": null,
+          "options": []
+        },
+        {
+          "id": 1446385061,
+          "categoryName": "Köýnekler we keteniler",
+          "categoryNameRu": "Платья",
+          "categories": null,
+          "imgUrl": null,
+          "isPriced": true,
+          "slug": "koynekler-we-keteniler",
+          "slugRu": "platya",
+          "mainMenu": true,
+          "options": []
+        },
+        {
+          "id": 1446385062,
+          "categoryName": "Kurtkalar, palto, penjekler we ýeňsizler",
+          "categoryNameRu": "Куртки, пиджаки, пальто и безрукавки",
+          "categories": null,
+          "imgUrl": null,
+          "isPriced": true,
+          "slug": "kurtkalar-palto-penjekler-we-yensizler",
+          "slugRu": "kurtki-pidjaki-palto-i-bezrukavki",
+          "mainMenu": null,
+          "options": []
+        },
+        {
+          "id": 1446385063,
+          "categoryName": "Öýmeler, ýaglyklar we şarflar",
+          "categoryNameRu": "Платки и шарфы",
+          "categories": null,
+          "imgUrl": null,
+          "isPriced": true,
+          "slug": "oymeler-yaglyklar-we-sarflar",
+          "slugRu": "platki-i-sharfy",
+          "mainMenu": null,
+          "options": []
+        },
+        {
+          "id": 1446385064,
+          "categoryName": "Sport geýimler",
+          "categoryNameRu": "Спортивная одежда",
+          "categories": null,
+          "imgUrl": null,
+          "isPriced": true,
+          "slug": "zenan-sport-geyimler",
+          "slugRu": "zhenskaya-sportivnaya-odejda",
+          "mainMenu": null,
+          "options": []
+        },
+        {
+          "id": 1446385065,
+          "categoryName": "Sumkalar we gapçyklar",
+          "categoryNameRu": "Сумочки, кошельки и портфели",
+          "categories": null,
+          "imgUrl": null,
+          "isPriced": true,
+          "slug": "sumkalar-we-gapcyklar",
+          "slugRu": "sumocki-koshelki-i-portfeli",
+          "mainMenu": null,
+          "options": []
+        },
+        {
+          "id": 1446385066,
+          "categoryName": "Ýörite geýimler",
+          "categoryNameRu": "Спецодежда",
+          "categories": null,
+          "imgUrl": null,
+          "isPriced": true,
+          "slug": "zenan-yorite-geyimler",
+          "slugRu": "zhenskaya-spetsodejda",
+          "mainMenu": null,
+          "options": []
+        },
+        {
+          "id": 1446385067,
+          "categoryName": "Ýubkalar",
+          "categoryNameRu": "Юбки",
+          "categories": null,
+          "imgUrl": null,
+          "isPriced": true,
+          "slug": "yubkalar",
+          "slugRu": "yubki",
+          "mainMenu": null,
+          "options": []
+        }
+      ],
+      "slug": "zenanlaryn-geyimleri",
+      "slugRu": "jenskaya-odejda",
+      "mainMenu": true
+    },
+    {
+      "id": 1446385068,
+      "categoryName": "Erkekleriň geýimleri",
+      "categoryNameRu": "Мужская одежда",
+      "imgUrl": "https://tapgo.biz:8443/tmcars/category/image?code=STM",
+      "categories": [
+        {
+          "id": 1446385069,
+          "categoryName": "Aýakgaplar",
+          "categoryNameRu": "Обувь",
+          "categories": null,
+          "imgUrl": null,
+          "isPriced": true,
+          "slug": "ayakgaplar",
+          "slugRu": "obuv",
+          "mainMenu": true,
+          "options": []
+        },
+        {
+          "id": 1446385070,
+          "categoryName": "Balaklar we jynsy jalbyrlar",
+          "categoryNameRu": "Брюки и джинсы",
+          "categories": null,
+          "imgUrl": null,
+          "isPriced": true,
+          "slug": "balaklar-we-jynsy-jalbyrlar",
+          "slugRu": "bryuki-i-djinsy",
+          "mainMenu": null,
+          "options": []
+        },
+        {
+          "id": 1446385071,
+          "categoryName": "Futbolkalar",
+          "categoryNameRu": "Футболки и майки",
+          "categories": null,
+          "imgUrl": null,
+          "isPriced": true,
+          "slug": "futbolkalar",
+          "slugRu": "futbolki-i-mayki",
+          "mainMenu": true,
+          "options": []
+        },
+        {
+          "id": 1446385072,
+          "categoryName": "Jempirler",
+          "categoryNameRu": "Свитера",
+          "categories": null,
+          "imgUrl": null,
+          "isPriced": true,
+          "slug": "jempirler",
+          "slugRu": "svitera",
+          "mainMenu": null,
+          "options": []
+        },
+        {
+          "id": 1446385073,
+          "categoryName": "Joraplar we iç geýimler",
+          "categoryNameRu": "Носки и нижнее белье",
+          "categories": null,
+          "imgUrl": null,
+          "isPriced": true,
+          "slug": "joraplar-we-ic-geyimler",
+          "slugRu": "noski-i-nijnee-bele",
+          "mainMenu": null,
+          "options": []
+        },
+        {
+          "id": 1446385074,
+          "categoryName": "Kelte balaklar",
+          "categoryNameRu": "Шорты и бермуды",
+          "categories": null,
+          "imgUrl": null,
+          "isPriced": true,
+          "slug": "kelte-balaklar",
+          "slugRu": "shorty-i-bermudy",
+          "mainMenu": null,
+          "options": []
+        },
+        {
+          "id": 1446385075,
+          "categoryName": "Köýnekler",
+          "categoryNameRu": "Рубашки",
+          "categories": null,
+          "imgUrl": null,
+          "isPriced": true,
+          "slug": "koynekler",
+          "slugRu": "rubashki",
+          "mainMenu": null,
+          "options": []
+        },
+        {
+          "id": 1446385076,
+          "categoryName": "Kurtkalar, palto we penjekler",
+          "categoryNameRu": "Куртки, пиджаки и пальто",
+          "categories": null,
+          "imgUrl": null,
+          "isPriced": true,
+          "slug": "kurtkalar-palto-we-penjekler",
+          "slugRu": "kurtki-pidjaki-i-palto",
+          "mainMenu": true,
+          "options": []
+        },
+        {
+          "id": 1446385077,
+          "categoryName": "Sagatlar we aksesuarlar",
+          "categoryNameRu": "Часы и аксессуары",
+          "categories": null,
+          "imgUrl": null,
+          "isPriced": true,
+          "slug": "sagatlar-we-aksesuarlar",
+          "slugRu": "casy-i-aksessuary",
+          "mainMenu": true,
+          "options": []
+        },
+        {
+          "id": 1446385078,
+          "categoryName": "Sport geýimler",
+          "categoryNameRu": "Спортивная одежда",
+          "categories": null,
+          "imgUrl": null,
+          "isPriced": true,
+          "slug": "sport-geyimler",
+          "slugRu": "sportivnaya-odejda",
+          "mainMenu": null,
+          "options": []
+        },
+        {
+          "id": 1446385079,
+          "categoryName": "Sumka, portfel we gapçyklar",
+          "categoryNameRu": "Сумки, портфели и портмоне",
+          "categories": null,
+          "imgUrl": null,
+          "isPriced": true,
+          "slug": "sumka-portfel-we-gapcyklar",
+          "slugRu": "sumki-portfeli-i-portmone",
+          "mainMenu": null,
+          "options": []
+        },
+        {
+          "id": 1446385080,
+          "categoryName": "Ýörite geýimler",
+          "categoryNameRu": "Спецодежда",
+          "categories": null,
+          "imgUrl": null,
+          "isPriced": true,
+          "slug": "yorite-geyimler",
+          "slugRu": "spetsodejda",
+          "mainMenu": null,
+          "options": []
+        }
+      ],
+      "slug": "erkeklerin-geyimleri",
+      "slugRu": "mujskaya-odejda",
+      "mainMenu": true
+    },
+    {
+      "id": 1446385081,
+      "categoryName": "Öý we ofis üçin",
+      "categoryNameRu": "Для дома и офиса",
+      "imgUrl": "https://tapgo.biz:8443/tmcars/category/image?code=HM",
+      "categories": [
+        {
+          "id": 1446385082,
+          "categoryName": "Gap-çanak we kuhnýa esbaplary",
+          "categoryNameRu": "Посуда и товары для кухни",
+          "categories": null,
+          "imgUrl": null,
+          "isPriced": true,
+          "slug": "gap-canak-we-kuhnya-esbaplary",
+          "slugRu": "posuda-i-tovary-dlya-kuhni",
+          "mainMenu": true,
+          "options": []
+        },
+        {
+          "id": 1446385083,
+          "categoryName": "Hojalyk harytlary",
+          "categoryNameRu": "Хозяйственные товары",
+          "categories": null,
+          "imgUrl": null,
+          "isPriced": true,
+          "slug": "hojalyk-harytlary",
+          "slugRu": "hozyaystvennye-tovary",
+          "mainMenu": null,
+          "options": []
+        },
+        {
+          "id": 1446385084,
+          "categoryName": "Hojalyk esbaplary",
+          "categoryNameRu": "Инструменты и инвентарь",
+          "categories": null,
+          "imgUrl": null,
+          "isPriced": true,
+          "slug": "hojalyk-esbaplary",
+          "slugRu": "instrumenty-i-inventar",
+          "mainMenu": null,
+          "options": []
+        },
+        {
+          "id": 1446385085,
+          "categoryName": "Yşyklandyrma we lýustralar",
+          "categoryNameRu": "Освещение и люстры",
+          "categories": null,
+          "imgUrl": null,
+          "isPriced": true,
+          "slug": "ysyklandyrma-we-lyustralar",
+          "slugRu": "osveschenie-i-lyustry",
+          "mainMenu": true,
+          "options": []
+        },
+        {
+          "id": 1446385086,
+          "categoryName": "Mebel we interýer",
+          "categoryNameRu": "Мебель и интерьер",
+          "categories": null,
+          "imgUrl": null,
+          "isPriced": true,
+          "slug": "mebel-we-interyer",
+          "slugRu": "mebel-i-interer",
+          "mainMenu": true,
+          "options": []
+        },
+        {
+          "id": 1446385087,
+          "categoryName": "Haly we tekstil",
+          "categoryNameRu": "Ковры и текстиль",
+          "categories": null,
+          "imgUrl": null,
+          "isPriced": true,
+          "slug": "haly-we-tekstil",
+          "slugRu": "kovry-i-tekstil",
+          "mainMenu": true,
+          "options": []
+        },
+        {
+          "id": 1446385088,
+          "categoryName": "Interýer bezegleri",
+          "categoryNameRu": "Оформление интерьера",
+          "categories": null,
+          "imgUrl": null,
+          "isPriced": true,
+          "slug": "interyer-bezegleri",
+          "slugRu": "oformlenie-interera",
+          "mainMenu": null,
+          "options": []
+        },
+        {
+          "id": 1446385089,
+          "categoryName": "Ösümlikler we güller",
+          "categoryNameRu": "Растения и цветы",
+          "categories": null,
+          "imgUrl": null,
+          "isPriced": true,
+          "slug": "osumlikler-we-guller",
+          "slugRu": "rasteniya-i-tsvety",
+          "mainMenu": null,
+          "options": []
+        },
+        {
+          "id": 1446385090,
+          "categoryName": "Perdeler we žalýuzler",
+          "categoryNameRu": "Занавески и жалюзи",
+          "categories": null,
+          "imgUrl": null,
+          "isPriced": true,
+          "slug": "perdeler-we-zalyuzler",
+          "slugRu": "zanaveski-i-jalyuzi",
+          "mainMenu": null,
+          "options": []
+        },
+        {
+          "id": 1446385091,
+          "categoryName": "Kanselariýa harytlary",
+          "categoryNameRu": "Канцелярия",
+          "categories": null,
+          "imgUrl": null,
+          "isPriced": true,
+          "slug": "kanselariya-harytlary",
+          "slugRu": "kantselyariya",
+          "mainMenu": null,
+          "options": []
+        },
+        {
+          "id": 1446385092,
+          "categoryName": "Hojalyk himiýa",
+          "categoryNameRu": "Бытовая химия",
+          "categories": null,
+          "imgUrl": null,
+          "isPriced": true,
+          "slug": "hojalyk-himiya",
+          "slugRu": "bytovaya-himiya",
+          "mainMenu": null,
+          "options": []
+        },
+        {
+          "id": 1446385093,
+          "categoryName": "Başgalar",
+          "categoryNameRu": "Другое",
+          "categories": null,
+          "imgUrl": null,
+          "isPriced": true,
+          "slug": "basgalar",
+          "slugRu": "drugoe",
+          "mainMenu": null,
+          "options": []
+        }
+      ],
+      "slug": "oy-we-ofis-ucin",
+      "slugRu": "dlya-doma-i-ofisa",
+      "mainMenu": true
+    },
+    {
+      "id": 1446385094,
+      "categoryName": "Gözellik we saglyk",
+      "categoryNameRu": "Красота и здоровье",
+      "imgUrl": "https://tapgo.biz:8443/tmcars/category/image?code=BEA",
+      "categories": [
+        {
+          "id": 1446385095,
+          "categoryName": "Saç üçin serişdeler",
+          "categoryNameRu": "Средства для волос",
+          "categories": null,
+          "imgUrl": null,
+          "isPriced": true,
+          "slug": "sac-ucin-serisdeler",
+          "slugRu": "sredstva-dlya-volos",
+          "mainMenu": null,
+          "options": []
+        },
+        {
+          "id": 1446385096,
+          "categoryName": "Deri üçin serişdeler",
+          "categoryNameRu": "Средства для кожи",
+          "categories": null,
+          "imgUrl": null,
+          "isPriced": true,
+          "slug": "deri-ucin-serisdeler",
+          "slugRu": "sredstva-dlya-koji",
+          "mainMenu": null,
+          "options": []
+        },
+        {
+          "id": 1446385097,
+          "categoryName": "Täzmizlik serişdeler",
+          "categoryNameRu": "Средства для гигиены",
+          "categories": null,
+          "imgUrl": null,
+          "isPriced": true,
+          "slug": "tazmizlik-serisdeler",
+          "slugRu": "sredstva-dlya-gigieny",
+          "mainMenu": null,
+          "options": []
+        },
+        {
+          "id": 1446385098,
+          "categoryName": "Parfumeriýa",
+          "categoryNameRu": "Парфюмерия",
+          "categories": null,
+          "imgUrl": null,
+          "isPriced": true,
+          "slug": "parfumeriya",
+          "slugRu": "parfyumeriya",
+          "mainMenu": true,
+          "options": []
+        },
+        {
+          "id": 1446385099,
+          "categoryName": "Kosmetika",
+          "categoryNameRu": "Косметика",
+          "categories": null,
+          "imgUrl": null,
+          "isPriced": true,
+          "slug": "kosmetika",
+          "slugRu": "kosmetika",
+          "mainMenu": true,
+          "options": []
+        },
+        {
+          "id": 1446385100,
+          "categoryName": "Enjamlar we aksesuarlar",
+          "categoryNameRu": "Аксессуары и приборы",
+          "categories": null,
+          "imgUrl": null,
+          "isPriced": true,
+          "slug": "enjamlar-we-aksesuarlar",
+          "slugRu": "aksessuary-i-pribory",
+          "mainMenu": true,
+          "options": []
+        },
+        {
+          "id": 1446385101,
+          "categoryName": "Başgalar",
+          "categoryNameRu": "Другое",
+          "categories": null,
+          "imgUrl": null,
+          "isPriced": true,
+          "slug": "basgalar",
+          "slugRu": "drugoe",
+          "mainMenu": null,
+          "options": []
+        }
+      ],
+      "slug": "gozellik-we-saglyk",
+      "slugRu": "krasota-i-zdorove",
+      "mainMenu": false
+    },
+    {
+      "id": 1446385102,
+      "categoryName": "Elektronika",
+      "categoryNameRu": "Электроника",
+      "imgUrl": "https://tapgo.biz:8443/tmcars/category/image?code=EL",
+      "categories": [
+        {
+          "id": 1446385103,
+          "categoryName": "Elektronika aksesuarlar",
+          "categoryNameRu": "Аксессуары",
+          "categories": null,
+          "imgUrl": null,
+          "isPriced": true,
+          "slug": "elektronika-aksesuarlar",
+          "slugRu": "aksessuary",
+          "mainMenu": null,
+          "options": []
+        },
+        {
+          "id": 1446385104,
+          "categoryName": "Telewizorlar",
+          "categoryNameRu": "Телевизоры",
+          "categories": null,
+          "imgUrl": null,
+          "isPriced": true,
+          "slug": "telewizorlar",
+          "slugRu": "televizory",
+          "mainMenu": true,
+          "options": []
+        },
+        {
+          "id": 1446385105,
+          "categoryName": "Öý kinoteatrlar",
+          "categoryNameRu": "Домашние кинотеатры",
+          "categories": null,
+          "imgUrl": null,
+          "isPriced": true,
+          "slug": "oy-kinoteatrlar",
+          "slugRu": "domashnie-kinoteatry",
+          "mainMenu": true,
+          "options": []
+        },
+        {
+          "id": 1446385106,
+          "categoryName": "DVD we Blu-ray pleýerlar",
+          "categoryNameRu": "DVD we Blu-ray плееры",
+          "categories": null,
+          "imgUrl": null,
+          "isPriced": true,
+          "slug": "dvd-we-blu-ray-pleyerlar",
+          "slugRu": "dvd-we-blu-ray-pleery",
+          "mainMenu": null,
+          "options": []
+        },
+        {
+          "id": 1446385107,
+          "categoryName": "Tunerlar we sputnik antenlar",
+          "categoryNameRu": "Спутниковые антены и тюнеры",
+          "categories": null,
+          "imgUrl": null,
+          "isPriced": true,
+          "slug": "tunerlar-we-sputnik-antenlar",
+          "slugRu": "sputnikovye-anteny-i-tyunery",
+          "mainMenu": true,
+          "options": []
+        },
+        {
+          "id": 1446385108,
+          "categoryName": "Magnitofonlar",
+          "categoryNameRu": "Магнитофоны",
+          "categories": null,
+          "imgUrl": null,
+          "isPriced": true,
+          "slug": "magnitofonlar",
+          "slugRu": "magnitofony",
+          "mainMenu": null,
+          "options": []
+        },
+        {
+          "id": 1446385109,
+          "categoryName": "Mikrofonlar",
+          "categoryNameRu": "Микрофоны",
+          "categories": null,
+          "imgUrl": null,
+          "isPriced": true,
+          "slug": "mikrofonlar",
+          "slugRu": "mikrofony",
+          "mainMenu": null,
+          "options": []
+        },
+        {
+          "id": 1446385110,
+          "categoryName": "MP3 pleýerlar",
+          "categoryNameRu": "MP3 плееры",
+          "categories": null,
+          "imgUrl": null,
+          "isPriced": true,
+          "slug": "mp3-pleyerlar",
+          "slugRu": "mp3-pleery",
+          "mainMenu": null,
+          "options": []
+        },
+        {
+          "id": 1446385111,
+          "categoryName": "Audio usilitellar",
+          "categoryNameRu": "Аудио усилители и ресиверы",
+          "categories": null,
+          "imgUrl": null,
+          "isPriced": true,
+          "slug": "audio-usilitellar",
+          "slugRu": "audio-usiliteli-i-resivery",
+          "mainMenu": null,
+          "options": []
+        },
+        {
+          "id": 1446385112,
+          "categoryName": "Kolonkalar we sabwuferlar",
+          "categoryNameRu": "Колонки и сабвуферы",
+          "categories": null,
+          "imgUrl": null,
+          "isPriced": true,
+          "slug": "kolonkalar-we-sabwuferlar",
+          "slugRu": "kolonki-i-sabvufery",
+          "mainMenu": true,
+          "options": []
+        },
+        {
+          "id": 1446385113,
+          "categoryName": "Başgalar",
+          "categoryNameRu": "Другое",
+          "categories": null,
+          "imgUrl": null,
+          "isPriced": true,
+          "slug": "basgalar",
+          "slugRu": "drugoe",
+          "mainMenu": null,
+          "options": []
+        }
+      ],
+      "slug": "elektronika",
+      "slugRu": "elektronika",
+      "mainMenu": true
+    },
+    {
+      "id": 1446385114,
+      "categoryName": "Biznes we Önümçilik",
+      "categoryNameRu": "Бизнес и Производство",
+      "imgUrl": "https://tapgo.biz:8443/tmcars/category/image?code=BIZ",
+      "categories": [
+        {
+          "id": 1446385115,
+          "categoryName": "Enjamlar we harytlar",
+          "categoryNameRu": "Оборудование и товары",
+          "categories": null,
+          "imgUrl": null,
+          "isPriced": true,
+          "slug": "enjamlar-we-harytlar",
+          "slugRu": "oborudovanie-i-tovary",
+          "mainMenu": true,
+          "options": []
+        },
+        {
+          "id": 1446385116,
+          "categoryName": "Taýýar işläp duran bizneslar",
+          "categoryNameRu": "Готовые бизнесы",
+          "categories": null,
+          "imgUrl": null,
+          "isPriced": true,
+          "slug": "tayyar-islap-duran-bizneslar",
+          "slugRu": "gotovye-biznesy",
+          "mainMenu": true,
+          "options": []
+        },
+        {
+          "id": 2309362972,
+          "categoryName": "Önümçilik we Iýmit",
+          "categoryNameRu": "Производство и питание",
+          "categories": null,
+          "imgUrl": null,
+          "isPriced": true,
+          "slug": "onumcilik-we-iymit",
+          "slugRu": "proizvodstvo-i-pitanie",
+          "mainMenu": true,
+          "options": []
+        }
+      ],
+      "slug": "biznes-we-onumcilik",
+      "slugRu": "biznes-i-proizvodstvo",
+      "mainMenu": false
+    },
+    {
+      "id": 1446385117,
+      "categoryName": "Foto we wideo",
+      "categoryNameRu": "Фото и видео",
+      "imgUrl": "https://tapgo.biz:8443/tmcars/category/image?code=PH",
+      "categories": [
+        {
+          "id": 1446385118,
+          "categoryName": "Fotoapparatlar",
+          "categoryNameRu": "Фотоаппараты",
+          "categories": null,
+          "imgUrl": null,
+          "isPriced": true,
+          "slug": "fotoapparatlar",
+          "slugRu": "fotoapparaty",
+          "mainMenu": true,
+          "options": []
+        },
+        {
+          "id": 1446385119,
+          "categoryName": "Wideokameralar",
+          "categoryNameRu": "Видеокамеры",
+          "categories": null,
+          "imgUrl": null,
+          "isPriced": true,
+          "slug": "wideokameralar",
+          "slugRu": "videokamery",
+          "mainMenu": true,
+          "options": []
+        },
+        {
+          "id": 1446385120,
+          "categoryName": "Kamera gözegçilik",
+          "categoryNameRu": "Видеонаблюдение",
+          "categories": null,
+          "imgUrl": null,
+          "isPriced": true,
+          "slug": "kamera-gozegcilik",
+          "slugRu": "videonablyudenie",
+          "mainMenu": true,
+          "options": []
+        },
+        {
+          "id": 1446385121,
+          "categoryName": "Obýektiwlar",
+          "categoryNameRu": "Объективы",
+          "categories": null,
+          "imgUrl": null,
+          "isPriced": true,
+          "slug": "obyektiwlar",
+          "slugRu": "obektivy",
+          "mainMenu": null,
+          "options": []
+        },
+        {
+          "id": 1446385122,
+          "categoryName": "Foto-Çyralar",
+          "categoryNameRu": "Фотовспышки",
+          "categories": null,
+          "imgUrl": null,
+          "isPriced": true,
+          "slug": "foto-cyralar",
+          "slugRu": "fotovspyshki",
+          "mainMenu": null,
+          "options": []
+        },
+        {
+          "id": 1446385123,
+          "categoryName": "Aksesuarlar",
+          "categoryNameRu": "Аксессуары",
+          "categories": null,
+          "imgUrl": null,
+          "isPriced": true,
+          "slug": "aksesuarlar",
+          "slugRu": "aksessuary",
+          "mainMenu": null,
+          "options": []
+        },
+        {
+          "id": 1446385124,
+          "categoryName": "Saklaýjylar we stabilizatorlar",
+          "categoryNameRu": "Штативы и стабилизаторы",
+          "categories": null,
+          "imgUrl": null,
+          "isPriced": true,
+          "slug": "saklayjylar-we-stabilizatorlar",
+          "slugRu": "shtativy-i-stabilizatory",
+          "mainMenu": true,
+          "options": []
+        },
+        {
+          "id": 1446385125,
+          "categoryName": "Başgalar",
+          "categoryNameRu": "Другое",
+          "categories": null,
+          "imgUrl": null,
+          "isPriced": true,
+          "slug": "basgalar",
+          "slugRu": "drugoe",
+          "mainMenu": null,
+          "options": []
+        }
+      ],
+      "slug": "foto-we-wideo",
+      "slugRu": "foto-i-video",
+      "mainMenu": true
+    },
+    {
+      "id": 1446385126,
+      "categoryName": "Öý haýwanlary",
+      "categoryNameRu": "Домашние животные",
+      "imgUrl": "https://tapgo.biz:8443/tmcars/category/image?code=AN",
+      "categories": [
+        {
+          "id": 1446385127,
+          "categoryName": "Goýunlar we geçiler",
+          "categoryNameRu": "Бараны и козы",
+          "categories": null,
+          "imgUrl": null,
+          "isPriced": true,
+          "slug": "goyunlar-we-geciler",
+          "slugRu": "barany-i-kozy",
+          "mainMenu": null,
+          "options": []
+        },
+        {
+          "id": 1446385128,
+          "categoryName": "Sygyrlar we öküzler",
+          "categoryNameRu": "Коровы и быки",
+          "categories": null,
+          "imgUrl": null,
+          "isPriced": true,
+          "slug": "sygyrlar-we-okuzler",
+          "slugRu": "korovy-i-byki",
+          "mainMenu": null,
+          "options": []
+        },
+        {
+          "id": 1446385129,
+          "categoryName": "Düýeler",
+          "categoryNameRu": "Верблюды",
+          "categories": null,
+          "imgUrl": null,
+          "isPriced": true,
+          "slug": "duyeler",
+          "slugRu": "verblyudy",
+          "mainMenu": null,
+          "options": []
+        },
+        {
+          "id": 1446385130,
+          "categoryName": "Guşlar",
+          "categoryNameRu": "Птицы",
+          "categories": null,
+          "imgUrl": null,
+          "isPriced": true,
+          "slug": "guslar",
+          "slugRu": "ptitsy",
+          "mainMenu": true,
+          "options": []
+        },
+        {
+          "id": 1446385131,
+          "categoryName": "Güjikler",
+          "categoryNameRu": "Собаки",
+          "categories": null,
+          "imgUrl": null,
+          "isPriced": true,
+          "slug": "gujikler",
+          "slugRu": "sobaki",
+          "mainMenu": true,
+          "options": []
+        },
+        {
+          "id": 1446385132,
+          "categoryName": "Pişikler",
+          "categoryNameRu": "Кошки",
+          "categories": null,
+          "imgUrl": null,
+          "isPriced": true,
+          "slug": "pisikler",
+          "slugRu": "koshki",
+          "mainMenu": true,
+          "options": []
+        },
+        {
+          "id": 1446385133,
+          "categoryName": "Balyklar",
+          "categoryNameRu": "Рыбки",
+          "categories": null,
+          "imgUrl": null,
+          "isPriced": true,
+          "slug": "balyklar",
+          "slugRu": "rybki",
+          "mainMenu": null,
+          "options": []
+        },
+        {
+          "id": 1446385134,
+          "categoryName": "Gemrijiler",
+          "categoryNameRu": "Грызуны",
+          "categories": null,
+          "imgUrl": null,
+          "isPriced": true,
+          "slug": "gemrijiler",
+          "slugRu": "gryzuny",
+          "mainMenu": null,
+          "options": []
+        },
+        {
+          "id": 1446385135,
+          "categoryName": "Beýleki haýwanlar",
+          "categoryNameRu": "Другие животные",
+          "categories": null,
+          "imgUrl": null,
+          "isPriced": true,
+          "slug": "beyleki-haywanlar",
+          "slugRu": "drugie-jivotnye",
+          "mainMenu": null,
+          "options": []
+        },
+        {
+          "id": 1446385136,
+          "categoryName": "Haýwanlar üçin harytlar",
+          "categoryNameRu": "Товары для животных",
+          "categories": null,
+          "imgUrl": null,
+          "isPriced": true,
+          "slug": "haywanlar-ucin-harytlar",
+          "slugRu": "tovary-dlya-jivotnyh",
+          "mainMenu": true,
+          "options": []
+        }
+      ],
+      "slug": "oy-haywanlary",
+      "slugRu": "domashnie-jivotnye",
+      "mainMenu": true
+    },
+    {
+      "id": 1446385137,
+      "categoryName": "Kompýuter tehnika",
+      "categoryNameRu": "Компьютерная техника",
+      "imgUrl": "https://tapgo.biz:8443/tmcars/category/image?code=PC",
+      "categories": [
+        {
+          "id": 1446385138,
+          "categoryName": "Noutbuklar",
+          "categoryNameRu": "Ноутбуки",
+          "categories": null,
+          "imgUrl": null,
+          "isPriced": true,
+          "slug": "noutbuklar",
+          "slugRu": "noutbuki",
+          "mainMenu": true,
+          "options": []
+        },
+        {
+          "id": 1446385139,
+          "categoryName": "Kompýuterlar",
+          "categoryNameRu": "Компьютеры",
+          "categories": null,
+          "imgUrl": null,
+          "isPriced": true,
+          "slug": "kompyuterlar",
+          "slugRu": "kompyutery",
+          "mainMenu": true,
+          "options": []
+        },
+        {
+          "id": 1446385140,
+          "categoryName": "Monitorlar",
+          "categoryNameRu": "Мониторы",
+          "categories": null,
+          "imgUrl": null,
+          "isPriced": true,
+          "slug": "monitorlar",
+          "slugRu": "monitory",
+          "mainMenu": true,
+          "options": []
+        },
+        {
+          "id": 1446385141,
+          "categoryName": "Klawiatura we syçanjyk",
+          "categoryNameRu": "Клавиатура и мышь",
+          "categories": null,
+          "imgUrl": null,
+          "isPriced": true,
+          "slug": "klawiatura-we-sycanjyk",
+          "slugRu": "klaviatura-i-mysh",
+          "mainMenu": true,
+          "options": []
+        },
+        {
+          "id": 1446385142,
+          "categoryName": "Printerlar we skanerlar",
+          "categoryNameRu": "Принтеры и  сканеры",
+          "categories": null,
+          "imgUrl": null,
+          "isPriced": true,
+          "slug": "printerlar-we-skanerlar",
+          "slugRu": "printery-i-skanery",
+          "mainMenu": null,
+          "options": []
+        },
+        {
+          "id": 1446385143,
+          "categoryName": "Kartridžlar we tonerlar",
+          "categoryNameRu": "Картриджи и тонеры",
+          "categories": null,
+          "imgUrl": null,
+          "isPriced": true,
+          "slug": "kartridzlar-we-tonerlar",
+          "slugRu": "kartridji-i-tonery",
+          "mainMenu": null,
+          "options": []
+        },
+        {
+          "id": 1446385144,
+          "categoryName": "Set enjamlary",
+          "categoryNameRu": "Сетевое оборудование",
+          "categories": null,
+          "imgUrl": null,
+          "isPriced": true,
+          "slug": "set-enjamlary",
+          "slugRu": "setevoe-oborudovanie",
+          "mainMenu": null,
+          "options": []
+        },
+        {
+          "id": 1446385145,
+          "categoryName": "Kompýuter şaýlary",
+          "categoryNameRu": "Комплектующие и запчасти",
+          "categories": null,
+          "imgUrl": null,
+          "isPriced": true,
+          "slug": "kompyuter-saylary",
+          "slugRu": "komplektuyuschie-i-zapcasti",
+          "mainMenu": null,
+          "options": []
+        },
+        {
+          "id": 1446385146,
+          "categoryName": "Žostkiý disk we fleşkalar",
+          "categoryNameRu": "Жёсткий диск и накопительные средства",
+          "categories": null,
+          "imgUrl": null,
+          "isPriced": true,
+          "slug": "zostkiy-disk-we-fleskalar",
+          "slugRu": "jestkiy-disk-i-nakopitelnye-sredstva",
+          "mainMenu": null,
+          "options": []
+        },
+        {
+          "id": 1446385147,
+          "categoryName": "Web kameralar",
+          "categoryNameRu": "Веб камеры",
+          "categories": null,
+          "imgUrl": null,
+          "isPriced": true,
+          "slug": "web-kameralar",
+          "slugRu": "veb-kamery",
+          "mainMenu": null,
+          "options": []
+        },
+        {
+          "id": 1446385148,
+          "categoryName": "Aksesuarlar",
+          "categoryNameRu": "Аксессуары",
+          "categories": null,
+          "imgUrl": null,
+          "isPriced": true,
+          "slug": "aksesuarlar",
+          "slugRu": "aksessuary",
+          "mainMenu": null,
+          "options": []
+        },
+        {
+          "id": 1446385149,
+          "categoryName": "Programmalar",
+          "categoryNameRu": "Программное обеспечение",
+          "categories": null,
+          "imgUrl": null,
+          "isPriced": true,
+          "slug": "programmalar",
+          "slugRu": "programmnoe-obespecenie",
+          "mainMenu": null,
+          "options": []
+        },
+        {
+          "id": 1446385150,
+          "categoryName": "Joýstiklar",
+          "categoryNameRu": "Джойстики, рули и геймпады",
+          "categories": null,
+          "imgUrl": null,
+          "isPriced": true,
+          "slug": "joystiklar",
+          "slugRu": "djoystiki-ruli-i-geympady",
+          "mainMenu": null,
+          "options": []
+        },
+        {
+          "id": 1446385151,
+          "categoryName": "Oýun pristawkalar",
+          "categoryNameRu": "Игровые приставки",
+          "categories": null,
+          "imgUrl": null,
+          "isPriced": true,
+          "slug": "oyun-pristawkalar",
+          "slugRu": "igrovye-pristavki",
+          "mainMenu": null,
+          "options": []
+        }
+      ],
+      "slug": "kompyuter-tehnika",
+      "slugRu": "kompyuternaya-tehnika",
+      "mainMenu": true
+    },
+    {
+      "id": 1446385152,
+      "categoryName": "Gurluşyk",
+      "categoryNameRu": "Строительство",
+      "imgUrl": "https://tapgo.biz:8443/tmcars/category/image?code=BU",
+      "categories": [
+        {
+          "id": 1446385153,
+          "categoryName": "Gapylar",
+          "categoryNameRu": "Двери",
+          "categories": null,
+          "imgUrl": null,
+          "isPriced": true,
+          "slug": "gapylar",
+          "slugRu": "dveri",
+          "mainMenu": null,
+          "options": []
+        },
+        {
+          "id": 1446385154,
+          "categoryName": "Penjireler",
+          "categoryNameRu": "Окна",
+          "categories": null,
+          "imgUrl": null,
+          "isPriced": true,
+          "slug": "penjireler",
+          "slugRu": "okna",
+          "mainMenu": null,
+          "options": []
+        },
+        {
+          "id": 1446385155,
+          "categoryName": "Pollar",
+          "categoryNameRu": "Полы",
+          "categories": null,
+          "imgUrl": null,
+          "isPriced": true,
+          "slug": "pollar",
+          "slugRu": "poly",
+          "mainMenu": null,
+          "options": []
+        },
+        {
+          "id": 1446385156,
+          "categoryName": "Potoloklar",
+          "categoryNameRu": "Потолки",
+          "categories": null,
+          "imgUrl": null,
+          "isPriced": true,
+          "slug": "potoloklar",
+          "slugRu": "potolki",
+          "mainMenu": null,
+          "options": []
+        },
+        {
+          "id": 1446385157,
+          "categoryName": "Oboýlar",
+          "categoryNameRu": "Обои",
+          "categories": null,
+          "imgUrl": null,
+          "isPriced": true,
+          "slug": "oboylar",
+          "slugRu": "oboi",
+          "mainMenu": true,
+          "options": []
+        },
+        {
+          "id": 1446385158,
+          "categoryName": "Gurluşyk harytlar",
+          "categoryNameRu": "Стройматериалы",
+          "categories": null,
+          "imgUrl": null,
+          "isPriced": true,
+          "slug": "gurlusyk-harytlar",
+          "slugRu": "stroymaterialy",
+          "mainMenu": true,
+          "options": []
+        },
+        {
+          "id": 1446385159,
+          "categoryName": "Elektrika",
+          "categoryNameRu": "Электрика",
+          "categories": null,
+          "imgUrl": null,
+          "isPriced": true,
+          "slug": "elektrika",
+          "slugRu": "elektrika",
+          "mainMenu": true,
+          "options": []
+        },
+        {
+          "id": 1446385160,
+          "categoryName": "Santehnika we suw üpjün etme",
+          "categoryNameRu": "Сантехника и водоснабжение",
+          "categories": null,
+          "imgUrl": null,
+          "isPriced": true,
+          "slug": "santehnika-we-suw-upjun-etme",
+          "slugRu": "santehnika-i-vodosnabjenie",
+          "mainMenu": null,
+          "options": []
+        },
+        {
+          "id": 1446385161,
+          "categoryName": "Gyzdyrma we howalandyrma",
+          "categoryNameRu": "Отопление и вентиляция",
+          "categories": null,
+          "imgUrl": null,
+          "isPriced": true,
+          "slug": "gyzdyrma-we-howalandyrma",
+          "slugRu": "otoplenie-i-ventilyatsiya",
+          "mainMenu": null,
+          "options": []
+        },
+        {
+          "id": 1446385162,
+          "categoryName": "Gorag we howpsuzlyk enjamlary",
+          "categoryNameRu": "Охрана и безопасность",
+          "categories": null,
+          "imgUrl": null,
+          "isPriced": true,
+          "slug": "gorag-we-howpsuzlyk-enjamlary",
+          "slugRu": "ohrana-i-bezopasnost",
+          "mainMenu": null,
+          "options": []
+        },
+        {
+          "id": 1446385163,
+          "categoryName": "Elektrika enjamlar",
+          "categoryNameRu": "Электроинструменты",
+          "categories": null,
+          "imgUrl": null,
+          "isPriced": true,
+          "slug": "elektrika-enjamlar",
+          "slugRu": "elektroinstrumenty",
+          "mainMenu": null,
+          "options": []
+        },
+        {
+          "id": 1446385164,
+          "categoryName": "El Instrumentlar",
+          "categoryNameRu": "Ручные инструменты",
+          "categories": null,
+          "imgUrl": null,
+          "isPriced": true,
+          "slug": "el-instrumentlar",
+          "slugRu": "rucnye-instrumenty",
+          "mainMenu": null,
+          "options": []
+        },
+        {
+          "id": 2546974250,
+          "categoryName": "Başgalar",
+          "categoryNameRu": "Другое",
+          "categories": null,
+          "imgUrl": null,
+          "isPriced": true,
+          "slug": "basgalar",
+          "slugRu": "drugoe",
+          "mainMenu": null,
+          "options": []
+        }
+      ],
+      "slug": "gurlusyk",
+      "slugRu": "stroitelstvo",
+      "mainMenu": false
+    },
+    {
+      "id": 1446385165,
+      "categoryName": "Sport we güýmenje",
+      "categoryNameRu": "Спорт и отдых",
+      "imgUrl": "https://tapgo.biz:8443/tmcars/category/image?code=SP",
+      "categories": [
+        {
+          "id": 1446385166,
+          "categoryName": "Sport harytlar",
+          "categoryNameRu": "Спортивные товары",
+          "categories": null,
+          "imgUrl": null,
+          "isPriced": true,
+          "slug": "sport-harytlar",
+          "slugRu": "sportivnye-tovary",
+          "mainMenu": true,
+          "options": []
+        },
+        {
+          "id": 1446385167,
+          "categoryName": "Dynç alyş, syýahat üçin haryt",
+          "categoryNameRu": "Всё для отдыха, туризма",
+          "categories": null,
+          "imgUrl": null,
+          "isPriced": true,
+          "slug": "dync-alys-we-syyahat",
+          "slugRu": "otdyh-i-turizm",
+          "mainMenu": false,
+          "options": []
+        },
+        {
+          "id": 1446385168,
+          "categoryName": "Elde elin ýasalan (Handmade)",
+          "categoryNameRu": "Хэндмэйд (Handmade)",
+          "categories": null,
+          "imgUrl": null,
+          "isPriced": true,
+          "slug": "elde-elin-yasalan-(handmade)",
+          "slugRu": "hendmeyd-(handmade)",
+          "mainMenu": null,
+          "options": []
+        },
+        {
+          "id": 1446385169,
+          "categoryName": "KIno we kinoteatr",
+          "categoryNameRu": "Кино и кинотеатр",
+          "categories": null,
+          "imgUrl": null,
+          "isPriced": true,
+          "slug": "kino-we-kinoteatr",
+          "slugRu": "kino-i-kinoteatr",
+          "mainMenu": null,
+          "options": []
+        },
+        {
+          "id": 1446385170,
+          "categoryName": "Kitaplar we Žurnallar",
+          "categoryNameRu": "Книги и Журналы",
+          "categories": null,
+          "imgUrl": null,
+          "isPriced": true,
+          "slug": "kitaplar-we-zurnallar",
+          "slugRu": "knigi-i-jurnaly",
+          "mainMenu": null,
+          "options": []
+        },
+        {
+          "id": 1446385171,
+          "categoryName": "Oýunlar",
+          "categoryNameRu": "Игры",
+          "categories": null,
+          "imgUrl": null,
+          "isPriced": true,
+          "slug": "oyunlar",
+          "slugRu": "igry",
+          "mainMenu": null,
+          "options": []
+        },
+        {
+          "id": 1446385172,
+          "categoryName": "Saz we saz enjamlary",
+          "categoryNameRu": "Музыка и инструменты",
+          "categories": null,
+          "imgUrl": null,
+          "isPriced": true,
+          "slug": "saz-we-saz-enjamlary",
+          "slugRu": "muzyka-i-instrumenty",
+          "mainMenu": true,
+          "options": []
+        },
+        {
+          "id": 1446385173,
+          "categoryName": "Sport egin-eşik",
+          "categoryNameRu": "Спортивная экипировка",
+          "categories": null,
+          "imgUrl": null,
+          "isPriced": true,
+          "slug": "sport-egin-esik",
+          "slugRu": "sportivnaya-ekipirovka",
+          "mainMenu": null,
+          "options": []
+        },
+        {
+          "id": 1446385174,
+          "categoryName": "Sport enjamlar",
+          "categoryNameRu": "Спортивный инвентарь",
+          "categories": null,
+          "imgUrl": null,
+          "isPriced": true,
+          "slug": "sport-enjamlar",
+          "slugRu": "sportivnyy-inventar",
+          "mainMenu": true,
+          "options": []
+        },
+        {
+          "id": 1446385175,
+          "categoryName": "Tigirler, samokatlar we skuterlar",
+          "categoryNameRu": "Велосипеды, самокаты и скутеры",
+          "categories": null,
+          "imgUrl": null,
+          "isPriced": true,
+          "slug": "tigirler-samokatlar-we-skuterlar",
+          "slugRu": "velosipedy-samokaty-i-skutery",
+          "mainMenu": true,
+          "options": []
+        }
+      ],
+      "slug": "sport-we-guymenje",
+      "slugRu": "sport-i-otdyh",
+      "mainMenu": true
+    },
+    {
+      "id": 1446385176,
+      "categoryName": "Ýitirilen we tapylan",
+      "categoryNameRu": "Утеряно и найдено",
+      "imgUrl": "https://tapgo.biz:8443/tmcars/category/image?code=YT",
+      "categories": [
+        {
+          "id": 1446385177,
+          "categoryName": "Ýiten",
+          "categoryNameRu": "Пропавшее",
+          "categories": null,
+          "imgUrl": null,
+          "isPriced": false,
+          "slug": "yiten",
+          "slugRu": "propavshee",
+          "mainMenu": true,
+          "options": []
+        },
+        {
+          "id": 1446385178,
+          "categoryName": "Tapylan",
+          "categoryNameRu": "Найденное",
+          "categories": null,
+          "imgUrl": null,
+          "isPriced": false,
+          "slug": "tapylan",
+          "slugRu": "naydennoe",
+          "mainMenu": true,
+          "options": []
+        }
+      ],
+      "slug": "yitirilen-we-tapylan",
+      "slugRu": "uteryano-i-naydeno",
+      "mainMenu": true
+    },
+    {
+      "id": 2038671728,
+      "categoryName": "Oba Hojalyk",
+      "categoryNameRu": "Сельское Хозяйство",
+      "imgUrl": "https://tapgo.biz:8443/tmcars/category/image?code=OH",
+      "categories": [
+        {
+          "id": 2038671729,
+          "categoryName": "Enjamlar",
+          "categoryNameRu": "Техника",
+          "categories": null,
+          "imgUrl": null,
+          "isPriced": true,
+          "slug": "enjamlar",
+          "slugRu": "tehnika",
+          "mainMenu": null,
+          "options": []
+        },
+        {
+          "id": 2038671730,
+          "categoryName": "Ösümlikler",
+          "categoryNameRu": "Растения",
+          "categories": null,
+          "imgUrl": null,
+          "isPriced": true,
+          "slug": "osumlikler",
+          "slugRu": "rasteniya",
+          "mainMenu": null,
+          "options": []
+        },
+        {
+          "id": 2038671731,
+          "categoryName": "Tohumlar",
+          "categoryNameRu": "Семена",
+          "categories": null,
+          "imgUrl": null,
+          "isPriced": true,
+          "slug": "tohumlar",
+          "slugRu": "semena",
+          "mainMenu": null,
+          "options": []
+        },
+        {
+          "id": 2038671732,
+          "categoryName": "Dökünler",
+          "categoryNameRu": "Удобрения",
+          "categories": null,
+          "imgUrl": null,
+          "isPriced": true,
+          "slug": "dokunler",
+          "slugRu": "udobreniya",
+          "mainMenu": null,
+          "options": []
+        },
+        {
+          "id": 2038671733,
+          "categoryName": "Başgalar",
+          "categoryNameRu": "Другое",
+          "categories": null,
+          "imgUrl": null,
+          "isPriced": true,
+          "slug": "basgalar",
+          "slugRu": "drugoe",
+          "mainMenu": null,
+          "options": []
+        }
+      ],
+      "slug": "oba-hojalyk",
+      "slugRu": "selskoe-hozyaystvo",
+      "mainMenu": null
+    },
+    {
+      "id": 1446385179,
+      "categoryName": "Başgalar",
+      "categoryNameRu": "Другое",
+      "imgUrl": "https://tapgo.biz:8443/tmcars/category/image?code=OT",
+      "categories": [
+        {
+          "id": 1446385180,
+          "categoryName": "Başgalar",
+          "categoryNameRu": "Другое",
+          "categories": null,
+          "imgUrl": null,
+          "isPriced": true,
+          "slug": "basgalar",
+          "slugRu": "drugoe",
+          "mainMenu": null,
+          "options": []
+        }
+      ],
+      "slug": "basgalar",
+      "slugRu": "drugoe",
+      "mainMenu": null
+    }
+  ],
+  "realEstate": {
+    "category": {
+      "id": 1446384987,
+      "nameTm": "Emläk",
+      "nameRu": "Недвижимость",
+      "slugTm": "emlak",
+      "slugRu": "nedvijimost"
+    },
+    "subCategories": [
+      {
+        "id": 1446384988,
+        "categoryName": "Satlyk jaýlar",
+        "categoryNameRu": "Продажа квартир и домов",
+        "categories": null,
+        "imgUrl": null,
+        "isPriced": true,
+        "slug": "satlyk-jaylar",
+        "slugRu": "prodaja-kvartir-i-domov",
+        "mainMenu": true,
+        "options": [
+          {
+            "id": 1,
+            "code": "emlakgornush",
+            "name": "Emläk görnüşi",
+            "nameRu": "Тип недвижимости",
+            "optVals": [
+              {
+                "id": 1,
+                "code": "kwartira",
+                "name": "Kwartira",
+                "nameRu": "Квартира"
+              },
+              {
+                "id": 2,
+                "code": "elitka",
+                "name": "Elitka",
+                "nameRu": "Элитка"
+              },
+              {
+                "id": 3,
+                "code": "polelitka",
+                "name": "Polu-Elitka",
+                "nameRu": "Полуэлитка"
+              },
+              {
+                "id": 4,
+                "code": "planjay",
+                "name": "Plan jaý / Kottej",
+                "nameRu": "Плановый Дом / Коттедж"
+              },
+              {
+                "id": 5,
+                "code": "dacha",
+                "name": "Daça",
+                "nameRu": "Дача"
+              }
+            ]
+          },
+          {
+            "id": 2,
+            "code": "otagsany",
+            "name": "Otag sany",
+            "nameRu": "Количество комнат",
+            "optVals": [
+              {
+                "id": 6,
+                "code": "ks1",
+                "name": "1",
+                "nameRu": "1"
+              },
+              {
+                "id": 7,
+                "code": "ks2",
+                "name": "2",
+                "nameRu": "2"
+              },
+              {
+                "id": 8,
+                "code": "ks3",
+                "name": "3",
+                "nameRu": "3"
+              },
+              {
+                "id": 9,
+                "code": "ks4",
+                "name": "4",
+                "nameRu": "4"
+              },
+              {
+                "id": 10,
+                "code": "ks5pl",
+                "name": "5+",
+                "nameRu": "5+"
+              }
+            ]
+          },
+          {
+            "id": 3,
+            "code": "gat",
+            "name": "Gat",
+            "nameRu": "Этаж",
+            "optVals": [
+              {
+                "id": 11,
+                "code": "g1",
+                "name": "1",
+                "nameRu": "1"
+              },
+              {
+                "id": 12,
+                "code": "g2",
+                "name": "2",
+                "nameRu": "2"
+              },
+              {
+                "id": 13,
+                "code": "g3",
+                "name": "3",
+                "nameRu": "3"
+              },
+              {
+                "id": 14,
+                "code": "g5",
+                "name": "4",
+                "nameRu": "4"
+              },
+              {
+                "id": 45,
+                "code": "g51",
+                "name": "5",
+                "nameRu": "5"
+              },
+              {
+                "id": 15,
+                "code": "g6",
+                "name": "6",
+                "nameRu": "6"
+              },
+              {
+                "id": 16,
+                "code": "g7",
+                "name": "7",
+                "nameRu": "7"
+              },
+              {
+                "id": 17,
+                "code": "g8",
+                "name": "8",
+                "nameRu": "8"
+              },
+              {
+                "id": 18,
+                "code": "g9",
+                "name": "9",
+                "nameRu": "9"
+              },
+              {
+                "id": 19,
+                "code": "g10",
+                "name": "10",
+                "nameRu": "10"
+              },
+              {
+                "id": 20,
+                "code": "g11",
+                "name": "11",
+                "nameRu": "11"
+              },
+              {
+                "id": 21,
+                "code": "g12",
+                "name": "12",
+                "nameRu": "12"
+              },
+              {
+                "id": 22,
+                "code": "g13",
+                "name": "13",
+                "nameRu": "13"
+              },
+              {
+                "id": 23,
+                "code": "g14",
+                "name": "14",
+                "nameRu": "14"
+              },
+              {
+                "id": 24,
+                "code": "g15pl",
+                "name": "15+",
+                "nameRu": "15+"
+              }
+            ]
+          },
+          {
+            "id": 7,
+            "code": "meydany",
+            "name": "Umumy meýdany",
+            "nameRu": "Общая площадь",
+            "optVals": [
+              {
+                "id": 61,
+                "code": "md1",
+                "name": "30-50",
+                "nameRu": "30-50"
+              },
+              {
+                "id": 62,
+                "code": "md2",
+                "name": "50-80",
+                "nameRu": "50-80"
+              },
+              {
+                "id": 63,
+                "code": "md3",
+                "name": "80-110",
+                "nameRu": "80-110"
+              },
+              {
+                "id": 64,
+                "code": "md4",
+                "name": "110-140",
+                "nameRu": "110-140"
+              },
+              {
+                "id": 65,
+                "code": "md5",
+                "name": "140-170",
+                "nameRu": "140-170"
+              },
+              {
+                "id": 66,
+                "code": "md6",
+                "name": "170-220",
+                "nameRu": "170-220"
+              },
+              {
+                "id": 67,
+                "code": "md7",
+                "name": "220-300",
+                "nameRu": "220-300"
+              },
+              {
+                "id": 68,
+                "code": "md8",
+                "name": "300-500",
+                "nameRu": "300-500"
+              },
+              {
+                "id": 69,
+                "code": "md9",
+                "name": "500+",
+                "nameRu": "500+"
+              }
+            ]
+          },
+          {
+            "id": 4,
+            "code": "bgat",
+            "name": "Binadaky Gat Sany",
+            "nameRu": "Этажность дома",
+            "optVals": [
+              {
+                "id": 25,
+                "code": "bg1",
+                "name": "1",
+                "nameRu": "1"
+              },
+              {
+                "id": 26,
+                "code": "bg2",
+                "name": "2",
+                "nameRu": "2"
+              },
+              {
+                "id": 27,
+                "code": "bg3",
+                "name": "3",
+                "nameRu": "3"
+              },
+              {
+                "id": 28,
+                "code": "bg5",
+                "name": "4",
+                "nameRu": "4"
+              },
+              {
+                "id": 46,
+                "code": "bg51",
+                "name": "5",
+                "nameRu": "5"
+              },
+              {
+                "id": 29,
+                "code": "bg6",
+                "name": "6",
+                "nameRu": "6"
+              },
+              {
+                "id": 30,
+                "code": "bg7",
+                "name": "7",
+                "nameRu": "7"
+              },
+              {
+                "id": 31,
+                "code": "bg8",
+                "name": "8",
+                "nameRu": "8"
+              },
+              {
+                "id": 32,
+                "code": "bg9",
+                "name": "9",
+                "nameRu": "9"
+              },
+              {
+                "id": 33,
+                "code": "bg10",
+                "name": "10",
+                "nameRu": "10"
+              },
+              {
+                "id": 34,
+                "code": "bg11",
+                "name": "11",
+                "nameRu": "11"
+              },
+              {
+                "id": 35,
+                "code": "bg12",
+                "name": "12",
+                "nameRu": "12"
+              },
+              {
+                "id": 36,
+                "code": "bg13",
+                "name": "13",
+                "nameRu": "13"
+              },
+              {
+                "id": 37,
+                "code": "bg14",
+                "name": "14",
+                "nameRu": "14"
+              },
+              {
+                "id": 38,
+                "code": "bg15pl",
+                "name": "15+",
+                "nameRu": "15+"
+              }
+            ]
+          },
+          {
+            "id": 5,
+            "code": "rem",
+            "name": "Remont",
+            "nameRu": "Ремонт",
+            "optVals": [
+              {
+                "id": 39,
+                "code": "rkosm",
+                "name": "Kosmetiçeskiý",
+                "nameRu": "Косметический"
+              },
+              {
+                "id": 40,
+                "code": "rgos",
+                "name": "Gos. remont",
+                "nameRu": "Гос. ремонт"
+              },
+              {
+                "id": 41,
+                "code": "ryewro",
+                "name": "Ýewro remont",
+                "nameRu": "Евроремонт"
+              },
+              {
+                "id": 42,
+                "code": "rdiz",
+                "name": "Dizaýnerski",
+                "nameRu": "Дизайнерский"
+              },
+              {
+                "id": 43,
+                "code": "rorta",
+                "name": "Orta",
+                "nameRu": "Средний"
+              },
+              {
+                "id": 44,
+                "code": "rgerek",
+                "name": "Remont etmeli",
+                "nameRu": "Требуется ремонт"
+              }
+            ]
+          },
+          {
+            "id": 8,
+            "code": "swap",
+            "name": "Obmen",
+            "nameRu": "Обмен",
+            "optVals": [
+              {
+                "id": 70,
+                "code": "oyes",
+                "name": "Hawa",
+                "nameRu": "Да"
+              },
+              {
+                "id": 71,
+                "code": "ono",
+                "name": "Ýok",
+                "nameRu": "Нет"
+              }
+            ]
+          },
+          {
+            "id": 9,
+            "code": "lift",
+            "name": "Lift",
+            "nameRu": "Лифт",
+            "optVals": [
+              {
+                "id": 72,
+                "code": "lyes",
+                "name": "Bar",
+                "nameRu": "Есть"
+              },
+              {
+                "id": 73,
+                "code": "lno",
+                "name": "Ýok",
+                "nameRu": "Нет"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": 1446384989,
+        "categoryName": "Satlyk söwda we hususy emläkler",
+        "categoryNameRu": "Продажа коммерческой и частной недвижимости",
+        "categories": null,
+        "imgUrl": null,
+        "isPriced": true,
+        "slug": "satlyk-sowda-we-hususy-emlakler",
+        "slugRu": "prodaja-kommerceskoy-i-castnoy-nedvijimosti",
+        "mainMenu": null,
+        "options": []
+      },
+      {
+        "id": 1446384990,
+        "categoryName": "Kireýne jaýlar",
+        "categoryNameRu": "Аренда комнаты, квартиры и дома",
+        "categories": null,
+        "imgUrl": null,
+        "isPriced": true,
+        "slug": "kireyne-jaylar",
+        "slugRu": "arenda-komnaty-kvartiry-i-doma",
+        "mainMenu": true,
+        "options": []
+      },
+      {
+        "id": 1446384991,
+        "categoryName": "Kireýine ofislar",
+        "categoryNameRu": "Аренда офиса",
+        "categories": null,
+        "imgUrl": null,
+        "isPriced": true,
+        "slug": "kireyine-ofislar",
+        "slugRu": "arenda-ofisa",
+        "mainMenu": true,
+        "options": []
+      },
+      {
+        "id": 1446384992,
+        "categoryName": "Kireýine söwda we hususy emläkler",
+        "categoryNameRu": "Аренда коммерческой и частной недвижимости",
+        "categories": null,
+        "imgUrl": null,
+        "isPriced": true,
+        "slug": "kireyine-sowda-we-hususy-emlakler",
+        "slugRu": "arenda-kommerceskoy-i-castnoy-nedvijimosti",
+        "mainMenu": null,
+        "options": []
+      },
+      {
+        "id": 1446384993,
+        "categoryName": "Beýleki emläkler",
+        "categoryNameRu": "Другая недвижимость",
+        "categories": null,
+        "imgUrl": null,
+        "isPriced": true,
+        "slug": "beyleki-emlakler",
+        "slugRu": "drugaya-nedvijimost",
+        "mainMenu": null,
+        "options": []
+      },
+      {
+        "id": 1472416114,
+        "categoryName": "Кireýne jaý gözleýänler",
+        "categoryNameRu": "Спрос на аренду комнаты, квартиры..",
+        "categories": null,
+        "imgUrl": null,
+        "isPriced": true,
+        "slug": "kireyne-jay-gozleyanler",
+        "slugRu": "spros-na-arendu-komnaty-kvartiry..",
+        "mainMenu": true,
+        "options": []
+      }
+    ],
+    "staticFilters": {
+      "businessAd": [
+        {
+          "value": "",
+          "labelRu": "Все",
+          "labelTm": "Ählisi"
+        },
+        {
+          "value": "false",
+          "labelRu": "Владелец",
+          "labelTm": "Eýesi"
+        },
+        {
+          "value": "true",
+          "labelRu": "Магазин / Бизнес",
+          "labelTm": "Dükan / Biznes"
+        }
+      ],
+      "publishedDateRange": [
+        {
+          "value": "",
+          "labelRu": "За всё время"
+        },
+        {
+          "value": "1",
+          "labelRu": "Последний 1 час"
+        },
+        {
+          "value": "2",
+          "labelRu": "Последние 5 часов"
+        },
+        {
+          "value": "3",
+          "labelRu": "Последний 1 день"
+        },
+        {
+          "value": "4",
+          "labelRu": "Последние 3 дня"
+        }
+      ],
+      "booleans": [
+        "includePhoto",
+        "isNewProducts"
+      ],
+      "priceRange": [
+        "priceStart",
+        "priceEnd"
+      ],
+      "sort": [
+        {
+          "sort": "",
+          "order": "",
+          "labelRu": "По умолчанию"
+        },
+        {
+          "sort": "price",
+          "order": "asc",
+          "labelRu": "Цена по возрастанию"
+        },
+        {
+          "sort": "price",
+          "order": "desc",
+          "labelRu": "Цена по убыванию"
+        }
+      ]
+    }
+  }
+}

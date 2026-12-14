@@ -1,0 +1,1447 @@
+from __future__ import annotations
+
+import json
+import logging
+import sqlite3
+import statistics
+from contextlib import contextmanager
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any, Dict, Iterator, List, Optional, Sequence, Tuple
+
+try:
+    import psycopg
+    from psycopg.rows import dict_row
+except ImportError:
+    psycopg = None  # type: ignore
+    dict_row = None  # type: ignore
+
+try:
+    from vercel.blob import sync as vercel_blob_sync
+except ImportError:
+    vercel_blob_sync = None  # type: ignore
+
+from app.config import (
+    BLOB_DB_PATHNAME,
+    BLOB_READ_WRITE_TOKEN,
+    DATABASE_URL,
+    DB_PATH,
+    DEFAULT_TIMEZONE,
+    ENV_TELEGRAM_BOT_TOKEN,
+    ENV_TELEGRAM_CHAT_ID,
+)
+from app.extractor import (
+    extract_district,
+    extract_land_sotok,
+    extract_listing_tags,
+    extract_rooms,
+    normalize_price_usd_tmt,
+    parse_days_on_market,
+)
+from app.url_builder import build_tmcars_url
+
+logger = logging.getLogger("tmcars_radar.db")
+
+
+def utc_now_iso() -> str:
+    return datetime.now(timezone.utc).replace(microsecond=0).isoformat()
+
+
+DEFAULT_SETTINGS: Dict[str, str] = {
+    "telegram_bot_token": ENV_TELEGRAM_BOT_TOKEN,
+    "telegram_chat_id": ENV_TELEGRAM_CHAT_ID,
+    "telegram_enabled": "true" if (ENV_TELEGRAM_BOT_TOKEN and ENV_TELEGRAM_CHAT_ID) else "false",
+    "alert_mode": "smart",          # smart | deals | all
+    "alert_min_score": "70",        # minimum Opportunity Score (10..99) in smart mode
+    "alert_skip_vip": "true",       # skip VIP/agency ads from Telegram buzzes
+    "alert_skip_risks": "true",     # skip ipoteka & pod snos demolition ads from Telegram buzzes
+    "alert_priority_district": "",
+    "alert_bundle_multi": "true",   # bundle 2+ worthy matches in a scan into 1 Telegram message
+    "dnd_enabled": "true",
+    "dnd_start": "23:00",
+    "dnd_end": "08:00",
+    "timezone": DEFAULT_TIMEZONE,
+    "health_alert_threshold": "5",
+    "usd_to_tmt_rate": "19.5",
+    "display_currency": "auto",
+}
+
+
+class Database:
+    """
+    Triple-mode database layer:
+    1. PostgreSQL (Neon / Supabase) when `database_url` starts with postgres:// or postgresql://
+    2. SQLite + Private Vercel Blob sync when `blob_token` is set (zero external DB, free on Vercel!)
+    3. Local SQLite (WAL mode) otherwise
+    """
+
+    def __init__(
+        self,
+        db_path: Path = DB_PATH,
+        database_url: Optional[str] = None,
+        blob_token: Optional[str] = None,
+    ) -> None:
+        raw_url = DATABASE_URL if database_url is None else database_url
+        self.database_url = (raw_url or "").strip()
+        self.is_postgres = self.database_url.startswith(("postgres://", "postgresql://"))
+        self.db_path = Path(db_path)
+
+        raw_blob = BLOB_READ_WRITE_TOKEN if blob_token is None else blob_token
+        self.blob_token = (raw_blob or "").strip()
+        self.is_blob_backed = (not self.is_postgres) and bool(self.blob_token) and (vercel_blob_sync is not None)
+        self._batch_depth = 0
+        self._batch_dirty = False
+        self._last_blob_url: Optional[str] = None
+        self.last_blob_error: Optional[str] = None
+        self.last_blob_synced_at: Optional[str] = None
+
+        if self.is_postgres:
+            if psycopg is None:
+                raise RuntimeError("psycopg is required for PostgreSQL DATABASE_URL")
+        else:
+            self.db_path.parent.mkdir(parents=True, exist_ok=True)
+            if self.is_blob_backed:
+                self.sync_pull()
+
+        self.init_schema()
+
+    @property
+    def backend_name(self) -> str:
+        if self.is_postgres:
+            return "postgres"
+        if self.is_blob_backed:
+            return "sqlite+blob"
+        return "sqlite"
+
+    def sync_pull(self) -> bool:
+        """
+        Strongly consistent pull from Private Vercel Blob using immutable timestamped
+        snapshots (`tmcars-radar/snap-*.sqlite`) so CDN caching can NEVER return stale data!
+        """
+        if not self.is_blob_backed or vercel_blob_sync is None:
+            return False
+        try:
+            snaps = list(vercel_blob_sync.query_blobs(prefix="tmcars-radar/snap-"))
+            target_url: Optional[str] = None
+            if snaps:
+                # Sort by pathname (lexicographic ms timestamp) and uploaded_at descending
+                snaps.sort(
+                    key=lambda b: (getattr(b, "pathname", ""), str(getattr(b, "uploaded_at", ""))),
+                    reverse=True,
+                )
+                target_url = snaps[0].url
+            else:
+                # Legacy fallback on first migration
+                target_url = BLOB_DB_PATHNAME
+
+            if target_url and target_url == self._last_blob_url and self.db_path.exists():
+                return True
+
+            res = vercel_blob_sync.get_blob(target_url, access="private")
+            body = getattr(res, "body", None) if res is not None else None
+            if body:
+                tmp_file = self.db_path.with_suffix(".db.tmp")
+                tmp_file.write_bytes(body)
+                tmp_file.replace(self.db_path)
+                self._last_blob_url = target_url
+                self.last_blob_error = None
+                self.last_blob_synced_at = utc_now_iso()
+                # Ensure additive schema migrations exist on freshly pulled snapshots
+                try:
+                    c = sqlite3.connect(str(self.db_path), timeout=10.0)
+                    cols = {r[1] for r in c.execute("PRAGMA table_info(radar_matches)").fetchall()}
+                    if cols and "user_note" not in cols:
+                        c.execute("ALTER TABLE radar_matches ADD COLUMN user_note TEXT")
+                        c.commit()
+                    c.close()
+                except Exception:
+                    pass
+                return True
+        except Exception as exc:
+            msg = str(exc)
+            if "not found" not in msg.lower() and "404" not in msg.lower():
+                self.last_blob_error = f"pull: {msg}"
+                logger.warning("Blob sync_pull warning: %s", exc)
+        return False
+
+    def sync_push(self) -> bool:
+        """
+        Upload a new immutable SQLite snapshot (`tmcars-radar/snap-<ms>.sqlite`) so reads
+        are 100% consistent immediately, then prune snapshots older than the latest 3.
+        """
+        if not self.is_blob_backed or vercel_blob_sync is None:
+            return False
+        if not self.db_path.exists():
+            return False
+        try:
+            data = self.db_path.read_bytes()
+            ts_ms = int(datetime.now(timezone.utc).timestamp() * 1000)
+            pathname = f"tmcars-radar/snap-{ts_ms:015d}.sqlite"
+            uploaded = vercel_blob_sync.put_blob(
+                pathname,
+                data,
+                access="private",
+                add_random_suffix=True,
+                allow_overwrite=False,
+                content_type="application/x-sqlite3",
+            )
+            self._last_blob_url = getattr(uploaded, "url", None)
+            self.last_blob_error = None
+            self.last_blob_synced_at = utc_now_iso()
+
+            # Best-effort prune: keep newest 3 snapshots so storage stays tiny (~200KB)
+            try:
+                snaps = list(vercel_blob_sync.query_blobs(prefix="tmcars-radar/snap-"))
+                if len(snaps) > 3:
+                    snaps.sort(
+                        key=lambda b: (getattr(b, "pathname", ""), str(getattr(b, "uploaded_at", ""))),
+                        reverse=True,
+                    )
+                    old_urls = [b.url for b in snaps[3:]]
+                    if old_urls:
+                        vercel_blob_sync.delete_blob(old_urls)
+            except Exception:
+                pass
+            return True
+        except Exception as exc:
+            self.last_blob_error = f"push: {exc}"
+            logger.error("Blob sync_push failed: %s", exc)
+            return False
+
+    @contextmanager
+    def batch_writes(self) -> Iterator[None]:
+        """Defer Blob uploads until the entire batch (e.g. 40-listing scan) finishes -> 1 PUT total."""
+        self._batch_depth += 1
+        try:
+            yield
+        finally:
+            self._batch_depth -= 1
+            if self._batch_depth == 0 and self._batch_dirty:
+                self._batch_dirty = False
+                self.sync_push()
+
+    def _sql(self, query: str) -> str:
+        if self.is_postgres:
+            return query.replace("?", "%s")
+        return query
+
+    @contextmanager
+    def connect(self, *, write: bool = True) -> Iterator[Any]:
+        if self.is_postgres:
+            conn = psycopg.connect(self.database_url, row_factory=dict_row)
+            try:
+                yield conn
+                conn.commit()
+            except Exception:
+                conn.rollback()
+                raise
+            finally:
+                conn.close()
+        else:
+            conn = sqlite3.connect(str(self.db_path), timeout=30.0)
+            conn.row_factory = sqlite3.Row
+            # DELETE journal mode keeps SQLite in a single self-contained file for clean Blob sync
+            journal = "DELETE" if self.is_blob_backed else "WAL"
+            conn.execute(f"PRAGMA journal_mode={journal};")
+            conn.execute("PRAGMA foreign_keys=ON;")
+            mutated = False
+            try:
+                before_changes = conn.total_changes
+                yield conn
+                conn.commit()
+                mutated = write and (conn.total_changes > before_changes)
+            except Exception:
+                conn.rollback()
+                raise
+            finally:
+                conn.close()
+            if mutated and self.is_blob_backed:
+                if self._batch_depth > 0:
+                    self._batch_dirty = True
+                else:
+                    self.sync_push()
+
+    def _exec(self, conn: Any, query: str, params: Sequence[Any] = ()) -> Any:
+        return conn.execute(self._sql(query), tuple(params))
+
+    def _fetchone(self, conn: Any, query: str, params: Sequence[Any] = ()) -> Optional[Dict[str, Any]]:
+        row = self._exec(conn, query, params).fetchone()
+        return dict(row) if row is not None else None
+
+    def _fetchall(self, conn: Any, query: str, params: Sequence[Any] = ()) -> List[Dict[str, Any]]:
+        rows = self._exec(conn, query, params).fetchall()
+        return [dict(r) for r in rows]
+
+    def _insert_returning_id(self, conn: Any, query: str, params: Sequence[Any] = ()) -> int:
+        if self.is_postgres:
+            row = self._exec(conn, f"{query} RETURNING id", params).fetchone()
+            return int(row["id"])
+        cur = self._exec(conn, query, params)
+        return int(cur.lastrowid)
+
+    def init_schema(self) -> None:
+        id_pk = "BIGSERIAL PRIMARY KEY" if self.is_postgres else "INTEGER PRIMARY KEY AUTOINCREMENT"
+        bigint_pk = "BIGINT PRIMARY KEY" if self.is_postgres else "INTEGER PRIMARY KEY"
+        bigint_col = "BIGINT" if self.is_postgres else "INTEGER"
+        double_col = "DOUBLE PRECISION" if self.is_postgres else "REAL"
+
+        statements = [
+            f"""
+            CREATE TABLE IF NOT EXISTS radars (
+                id {id_pk},
+                name TEXT NOT NULL,
+                enabled INTEGER NOT NULL DEFAULT 1,
+                subcategory_id {bigint_col},
+                filters_json TEXT NOT NULL DEFAULT '{{}}',
+                target_url TEXT NOT NULL,
+                interval_seconds INTEGER NOT NULL DEFAULT 180,
+                baseline_done INTEGER NOT NULL DEFAULT 0,
+                last_scanned_at TEXT,
+                last_total_count INTEGER,
+                last_error TEXT,
+                consecutive_failures INTEGER NOT NULL DEFAULT 0,
+                health_alert_sent INTEGER NOT NULL DEFAULT 0,
+                created_at TEXT NOT NULL
+            )
+            """,
+            f"""
+            CREATE TABLE IF NOT EXISTS listings (
+                id {bigint_pk},
+                title TEXT NOT NULL,
+                href TEXT NOT NULL,
+                price {bigint_col},
+                parsed_price {bigint_col},
+                effective_price {bigint_col},
+                area_m2 {double_col},
+                price_per_m2 {double_col},
+                city_name TEXT,
+                description TEXT,
+                image_url TEXT,
+                is_vip INTEGER NOT NULL DEFAULT 0,
+                elapsed_time TEXT,
+                first_seen_at TEXT NOT NULL,
+                last_seen_at TEXT NOT NULL
+            )
+            """,
+            f"""
+            CREATE TABLE IF NOT EXISTS price_history (
+                id {id_pk},
+                listing_id {bigint_col} NOT NULL REFERENCES listings(id) ON DELETE CASCADE,
+                price {bigint_col} NOT NULL,
+                previous_price {bigint_col},
+                delta {bigint_col},
+                delta_pct {double_col},
+                recorded_at TEXT NOT NULL
+            )
+            """,
+            """
+            CREATE INDEX IF NOT EXISTS idx_price_history_listing
+                ON price_history(listing_id, recorded_at DESC)
+            """,
+            f"""
+            CREATE TABLE IF NOT EXISTS radar_matches (
+                id {id_pk},
+                radar_id {bigint_col} NOT NULL REFERENCES radars(id) ON DELETE CASCADE,
+                listing_id {bigint_col} NOT NULL REFERENCES listings(id) ON DELETE CASCADE,
+                is_baseline INTEGER NOT NULL DEFAULT 0,
+                notified_at TEXT,
+                user_status TEXT NOT NULL DEFAULT 'new',
+                user_note TEXT,
+                matched_at TEXT NOT NULL,
+                UNIQUE(radar_id, listing_id)
+            )
+            """,
+            """
+            CREATE INDEX IF NOT EXISTS idx_matches_radar_matched
+                ON radar_matches(radar_id, matched_at DESC)
+            """,
+            f"""
+            CREATE TABLE IF NOT EXISTS scan_runs (
+                id {id_pk},
+                radar_id {bigint_col} NOT NULL REFERENCES radars(id) ON DELETE CASCADE,
+                started_at TEXT NOT NULL,
+                duration_ms INTEGER NOT NULL,
+                status TEXT NOT NULL,
+                items_fetched INTEGER NOT NULL DEFAULT 0,
+                new_matches INTEGER NOT NULL DEFAULT 0,
+                price_drops INTEGER NOT NULL DEFAULT 0,
+                error_message TEXT
+            )
+            """,
+            """
+            CREATE INDEX IF NOT EXISTS idx_scan_runs_started
+                ON scan_runs(started_at DESC)
+            """,
+            """
+            CREATE TABLE IF NOT EXISTS settings (
+                key TEXT PRIMARY KEY,
+                value TEXT NOT NULL
+            )
+            """,
+            f"""
+            CREATE TABLE IF NOT EXISTS notification_queue (
+                id {id_pk},
+                event_type TEXT NOT NULL,
+                radar_id {bigint_col},
+                listing_id {bigint_col},
+                payload_json TEXT NOT NULL,
+                created_at TEXT NOT NULL,
+                sent_at TEXT
+            )
+            """,
+            """
+            CREATE INDEX IF NOT EXISTS idx_notif_queue_unsent
+                ON notification_queue(sent_at, created_at)
+            """,
+        ]
+
+        with self.connect() as conn:
+            for stmt in statements:
+                self._exec(conn, stmt)
+            # Safe additive migration for existing SQLite/Postgres DBs
+            try:
+                if self.is_postgres:
+                    self._exec(conn, "ALTER TABLE radar_matches ADD COLUMN IF NOT EXISTS user_note TEXT")
+                else:
+                    cols = {r["name"] for r in self._fetchall(conn, "PRAGMA table_info(radar_matches)")}
+                    if "user_note" not in cols:
+                        self._exec(conn, "ALTER TABLE radar_matches ADD COLUMN user_note TEXT")
+            except Exception:
+                pass
+            for k, v in DEFAULT_SETTINGS.items():
+                self._exec(
+                    conn,
+                    "INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO NOTHING",
+                    (k, v),
+                )
+
+    # ---------- Settings ----------
+    def get_settings(self) -> Dict[str, str]:
+        with self.connect() as conn:
+            rows = self._fetchall(conn, "SELECT key, value FROM settings")
+        out = dict(DEFAULT_SETTINGS)
+        for row in rows:
+            out[row["key"]] = row["value"]
+        return out
+
+    def update_settings(self, updates: Dict[str, Any]) -> Dict[str, str]:
+        with self.connect() as conn:
+            for k, v in updates.items():
+                if k not in DEFAULT_SETTINGS:
+                    continue
+                if isinstance(v, bool):
+                    val = "true" if v else "false"
+                else:
+                    val = "" if v is None else str(v).strip()
+                self._exec(
+                    conn,
+                    "INSERT INTO settings (key, value) VALUES (?, ?) "
+                    "ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+                    (k, val),
+                )
+        return self.get_settings()
+
+    # ---------- Radars ----------
+    def _row_to_radar(self, row: Dict[str, Any]) -> Dict[str, Any]:
+        d = dict(row)
+        d["id"] = int(d["id"])
+        d["enabled"] = bool(d["enabled"])
+        d["baseline_done"] = bool(d["baseline_done"])
+        d["health_alert_sent"] = bool(d["health_alert_sent"])
+        try:
+            d["filters"] = json.loads(d.pop("filters_json") or "{}")
+        except Exception:
+            d["filters"] = {}
+        return d
+
+    def list_radars(self) -> List[Dict[str, Any]]:
+        with self.connect() as conn:
+            rows = self._fetchall(conn, "SELECT * FROM radars ORDER BY id DESC")
+            radars: List[Dict[str, Any]] = []
+            for row in rows:
+                r = self._row_to_radar(row)
+                counts = self._fetchone(
+                    conn,
+                    """
+                    SELECT
+                        SUM(CASE WHEN is_baseline = 0 THEN 1 ELSE 0 END) AS new_total,
+                        SUM(CASE WHEN is_baseline = 0 AND user_status = 'new' THEN 1 ELSE 0 END) AS unread_count,
+                        COUNT(*) AS total_tracked
+                    FROM radar_matches
+                    WHERE radar_id = ?
+                    """,
+                    (r["id"],),
+                ) or {}
+                r["new_total"] = int(counts.get("new_total") or 0)
+                r["unread_count"] = int(counts.get("unread_count") or 0)
+                r["total_tracked"] = int(counts.get("total_tracked") or 0)
+                r["median_stats"] = self._compute_radar_median_conn(conn, r["id"])
+                radars.append(r)
+            return radars
+
+    def get_radar(self, radar_id: int) -> Optional[Dict[str, Any]]:
+        with self.connect() as conn:
+            row = self._fetchone(conn, "SELECT * FROM radars WHERE id = ?", (radar_id,))
+            if not row:
+                return None
+            r = self._row_to_radar(row)
+            r["median_stats"] = self._compute_radar_median_conn(conn, radar_id)
+            return r
+
+    def create_radar(
+        self,
+        name: str,
+        subcategory_id: Optional[int],
+        filters: Dict[str, Any],
+        interval_seconds: int = 180,
+        enabled: bool = True,
+    ) -> Dict[str, Any]:
+        interval = max(60, int(interval_seconds))
+        target_url = build_tmcars_url(subcategory_id, filters)
+        now = utc_now_iso()
+        with self.connect() as conn:
+            radar_id = self._insert_returning_id(
+                conn,
+                """
+                INSERT INTO radars (
+                    name, enabled, subcategory_id, filters_json, target_url,
+                    interval_seconds, baseline_done, created_at
+                ) VALUES (?, ?, ?, ?, ?, ?, 0, ?)
+                """,
+                (
+                    name.strip(),
+                    1 if enabled else 0,
+                    subcategory_id,
+                    json.dumps(filters, ensure_ascii=False),
+                    target_url,
+                    interval,
+                    now,
+                ),
+            )
+        return self.get_radar(radar_id)  # type: ignore[return-value]
+
+    def update_radar(
+        self,
+        radar_id: int,
+        *,
+        name: Optional[str] = None,
+        enabled: Optional[bool] = None,
+        subcategory_id: Any = ...,
+        filters: Optional[Dict[str, Any]] = None,
+        interval_seconds: Optional[int] = None,
+        reset_baseline: bool = False,
+    ) -> Optional[Dict[str, Any]]:
+        existing = self.get_radar(radar_id)
+        if not existing:
+            return None
+
+        new_name = name.strip() if name is not None else existing["name"]
+        new_enabled = existing["enabled"] if enabled is None else bool(enabled)
+        new_subcat = existing["subcategory_id"] if subcategory_id is ... else subcategory_id
+        new_filters = existing["filters"] if filters is None else filters
+        new_interval = existing["interval_seconds"] if interval_seconds is None else max(60, int(interval_seconds))
+        new_url = build_tmcars_url(new_subcat, new_filters)
+
+        url_changed = new_url != existing["target_url"]
+        new_baseline_done = 0 if (reset_baseline or url_changed) else (1 if existing["baseline_done"] else 0)
+
+        with self.connect() as conn:
+            self._exec(
+                conn,
+                """
+                UPDATE radars
+                SET name = ?, enabled = ?, subcategory_id = ?, filters_json = ?,
+                    target_url = ?, interval_seconds = ?, baseline_done = ?
+                WHERE id = ?
+                """,
+                (
+                    new_name,
+                    1 if new_enabled else 0,
+                    new_subcat,
+                    json.dumps(new_filters, ensure_ascii=False),
+                    new_url,
+                    new_interval,
+                    new_baseline_done,
+                    radar_id,
+                ),
+            )
+        return self.get_radar(radar_id)
+
+    def delete_radar(self, radar_id: int) -> bool:
+        with self.connect() as conn:
+            cur = self._exec(conn, "DELETE FROM radars WHERE id = ?", (radar_id,))
+            return cur.rowcount > 0
+
+    # ---------- Listings, Price Drops & Matches ----------
+    def upsert_listing_and_check_price_drop(
+        self,
+        item: Dict[str, Any],
+    ) -> Tuple[bool, Optional[Dict[str, Any]]]:
+        now = utc_now_iso()
+        lid = int(item["id"])
+        new_eff_price: Optional[int] = item.get("effective_price")
+
+        with self.connect() as conn:
+            existing = self._fetchone(
+                conn,
+                "SELECT id, price, parsed_price, effective_price FROM listings WHERE id = ?",
+                (lid,),
+            )
+
+            price_drop_info: Optional[Dict[str, Any]] = None
+
+            if existing is None:
+                self._exec(
+                    conn,
+                    """
+                    INSERT INTO listings (
+                        id, title, href, price, parsed_price, effective_price,
+                        area_m2, price_per_m2, city_name, description, image_url,
+                        is_vip, elapsed_time, first_seen_at, last_seen_at
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    """,
+                    (
+                        lid,
+                        item["title"],
+                        item["href"],
+                        item.get("price"),
+                        item.get("parsed_price"),
+                        new_eff_price,
+                        item.get("area_m2"),
+                        item.get("price_per_m2"),
+                        item.get("city_name"),
+                        item.get("description"),
+                        item.get("image_url"),
+                        1 if item.get("is_vip") else 0,
+                        item.get("elapsed_time"),
+                        now,
+                        now,
+                    ),
+                )
+                if new_eff_price is not None:
+                    self._exec(
+                        conn,
+                        """
+                        INSERT INTO price_history (listing_id, price, previous_price, delta, delta_pct, recorded_at)
+                        VALUES (?, ?, NULL, NULL, NULL, ?)
+                        """,
+                        (lid, new_eff_price, now),
+                    )
+                return True, None
+
+            old_eff_price: Optional[int] = existing["effective_price"]
+            self._exec(
+                conn,
+                """
+                UPDATE listings
+                SET title = ?, href = ?, price = ?, parsed_price = ?, effective_price = ?,
+                    area_m2 = COALESCE(?, area_m2), price_per_m2 = COALESCE(?, price_per_m2),
+                    city_name = ?, description = ?, image_url = COALESCE(?, image_url),
+                    is_vip = ?, elapsed_time = ?, last_seen_at = ?
+                WHERE id = ?
+                """,
+                (
+                    item["title"],
+                    item["href"],
+                    item.get("price"),
+                    item.get("parsed_price"),
+                    new_eff_price,
+                    item.get("area_m2"),
+                    item.get("price_per_m2"),
+                    item.get("city_name"),
+                    item.get("description"),
+                    item.get("image_url"),
+                    1 if item.get("is_vip") else 0,
+                    item.get("elapsed_time"),
+                    now,
+                    lid,
+                ),
+            )
+
+            if new_eff_price is not None and old_eff_price != new_eff_price:
+                delta = (new_eff_price - old_eff_price) if old_eff_price is not None else None
+                delta_pct = (
+                    round((delta / old_eff_price) * 100.0, 1)
+                    if (delta is not None and old_eff_price and old_eff_price > 0)
+                    else None
+                )
+                self._exec(
+                    conn,
+                    """
+                    INSERT INTO price_history (listing_id, price, previous_price, delta, delta_pct, recorded_at)
+                    VALUES (?, ?, ?, ?, ?, ?)
+                    """,
+                    (lid, new_eff_price, old_eff_price, delta, delta_pct, now),
+                )
+                if (
+                    old_eff_price is not None
+                    and delta is not None
+                    and delta < 0
+                    and delta_pct is not None
+                    and delta_pct <= -1.0
+                    and delta_pct >= -70.0
+                ):
+                    price_drop_info = {
+                        "listing_id": lid,
+                        "old_price": int(old_eff_price),
+                        "new_price": int(new_eff_price),
+                        "delta": int(delta),
+                        "delta_pct": float(delta_pct),
+                    }
+
+            return False, price_drop_info
+
+    def record_match(
+        self,
+        radar_id: int,
+        listing_id: int,
+        *,
+        is_baseline: bool,
+    ) -> bool:
+        now = utc_now_iso()
+        with self.connect() as conn:
+            cur = self._exec(
+                conn,
+                """
+                INSERT INTO radar_matches (
+                    radar_id, listing_id, is_baseline, user_status, matched_at
+                ) VALUES (?, ?, ?, ?, ?)
+                ON CONFLICT(radar_id, listing_id) DO NOTHING
+                """,
+                (
+                    radar_id,
+                    listing_id,
+                    1 if is_baseline else 0,
+                    "seen" if is_baseline else "new",
+                    now,
+                ),
+            )
+            return cur.rowcount > 0
+
+    def mark_match_notified(self, radar_id: int, listing_id: int) -> None:
+        with self.connect() as conn:
+            self._exec(
+                conn,
+                "UPDATE radar_matches SET notified_at = ? WHERE radar_id = ? AND listing_id = ?",
+                (utc_now_iso(), radar_id, listing_id),
+            )
+
+    def was_listing_ever_notified(self, listing_id: int) -> bool:
+        """Cross-radar dedup: True if ANY radar already sent a Telegram alert for this listing."""
+        with self.connect(write=False) as conn:
+            row = self._fetchone(
+                conn,
+                "SELECT 1 AS hit FROM radar_matches WHERE listing_id = ? AND notified_at IS NOT NULL LIMIT 1",
+                (listing_id,),
+            )
+            return row is not None
+
+    def mark_radar_scan_result(
+        self,
+        radar_id: int,
+        *,
+        duration_ms: int,
+        status: str,
+        total_count: Optional[int] = None,
+        items_fetched: int = 0,
+        new_matches: int = 0,
+        price_drops: int = 0,
+        baseline_completed: bool = False,
+        error_message: Optional[str] = None,
+    ) -> Dict[str, Any]:
+        now = utc_now_iso()
+        with self.connect() as conn:
+            self._exec(
+                conn,
+                """
+                INSERT INTO scan_runs (
+                    radar_id, started_at, duration_ms, status,
+                    items_fetched, new_matches, price_drops, error_message
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    radar_id,
+                    now,
+                    duration_ms,
+                    status,
+                    items_fetched,
+                    new_matches,
+                    price_drops,
+                    error_message,
+                ),
+            )
+            self._exec(
+                conn,
+                """
+                DELETE FROM scan_runs
+                WHERE id NOT IN (SELECT id FROM scan_runs ORDER BY id DESC LIMIT 500)
+                """,
+            )
+            if status == "ok":
+                self._exec(
+                    conn,
+                    """
+                    UPDATE radars
+                    SET last_scanned_at = ?,
+                        last_total_count = COALESCE(?, last_total_count),
+                        last_error = NULL,
+                        consecutive_failures = 0,
+                        baseline_done = CASE WHEN ? = 1 THEN 1 ELSE baseline_done END
+                    WHERE id = ?
+                    """,
+                    (now, total_count, 1 if baseline_completed else 0, radar_id),
+                )
+            else:
+                self._exec(
+                    conn,
+                    """
+                    UPDATE radars
+                    SET last_scanned_at = ?,
+                        last_error = ?,
+                        consecutive_failures = consecutive_failures + 1
+                    WHERE id = ?
+                    """,
+                    (now, error_message, radar_id),
+                )
+        return self.get_radar(radar_id)  # type: ignore[return-value]
+
+    def set_health_alert_sent(self, radar_id: int, sent: bool) -> None:
+        with self.connect() as conn:
+            self._exec(
+                conn,
+                "UPDATE radars SET health_alert_sent = ? WHERE id = ?",
+                (1 if sent else 0, radar_id),
+            )
+
+    # ---------- Opportunity Scoring & Median Benchmark ----------
+    @staticmethod
+    def compute_opportunity_score(item: Dict[str, Any]) -> Dict[str, Any]:
+        """
+        Compute a 10..99 buyer Opportunity Score with transparent reason codes
+        so the user immediately sees which listings deserve a phone call first.
+        """
+        score = 50.0
+        reasons: List[str] = []
+        tags = item.get("tags") or {}
+        np = item.get("normalized_price") or {}
+        usd = np.get("usd")
+
+        deal_pct = item.get("deal_vs_median_pct")
+        if deal_pct is not None:
+            dp = float(deal_pct)
+            if dp <= -20.0:
+                score += 28.0
+                reasons.append("deep_discount")
+            elif dp <= -10.0:
+                score += 20.0
+                reasons.append("below_median")
+            elif dp <= -5.0:
+                score += 12.0
+                reasons.append("good_value")
+            elif dp >= 20.0:
+                score -= 16.0
+                reasons.append("overpriced")
+            elif dp >= 10.0:
+                score -= 8.0
+
+        if item.get("latest_price_drop"):
+            score += 14.0
+            reasons.append("price_drop")
+
+        if tags.get("is_owner_text"):
+            score += 10.0
+            reasons.append("owner")
+
+        if tags.get("is_urgent"):
+            score += 8.0
+            reasons.append("urgent")
+
+        if tags.get("is_docs_ready"):
+            score += 6.0
+            reasons.append("docs_ready")
+
+        dom = item.get("days_on_market")
+        if dom is not None:
+            if int(dom) >= 14:
+                score += 9.0
+                reasons.append("negotiate_long")
+            elif int(dom) >= 7:
+                score += 5.0
+                reasons.append("negotiate")
+
+        if usd is not None and 40_000 <= int(usd) <= 55_000:
+            score += 4.0
+
+        if item.get("area_m2"):
+            score += 2.0
+        if item.get("image_url"):
+            score += 2.0
+
+        # Risk & friction deductions
+        if tags.get("is_ipoteka"):
+            score -= 16.0
+            reasons.append("risk_ipoteka")
+        if tags.get("is_demolition"):
+            score -= 22.0
+            reasons.append("risk_demolition")
+        if tags.get("is_karobka"):
+            score -= 7.0
+            reasons.append("risk_karobka")
+        if item.get("is_vip"):
+            score -= 3.0
+
+        final_score = int(max(10, min(99, round(score))))
+        if final_score >= 76:
+            grade = "A+"
+        elif final_score >= 63:
+            grade = "B+"
+        elif final_score >= 46:
+            grade = "C"
+        else:
+            grade = "D"
+
+        return {
+            "score": final_score,
+            "grade": grade,
+            "reasons": reasons[:4],
+        }
+
+    def _compute_radar_median_conn(self, conn: Any, radar_id: int) -> Dict[str, Any]:
+        rows = self._fetchall(
+            conn,
+            """
+            SELECT l.effective_price, l.price_per_m2
+            FROM radar_matches rm
+            JOIN listings l ON l.id = rm.listing_id
+            WHERE rm.radar_id = ?
+              AND l.effective_price IS NOT NULL
+              AND l.effective_price >= 1000
+            """,
+            (radar_id,),
+        )
+        prices = [int(r["effective_price"]) for r in rows if r["effective_price"]]
+        ppm2 = [
+            float(r["price_per_m2"])
+            for r in rows
+            if r["price_per_m2"] and float(r["price_per_m2"]) >= 20.0
+        ]
+        return {
+            "sample_size": len(prices),
+            "median_price": int(round(statistics.median(prices))) if len(prices) >= 5 else None,
+            "median_price_per_m2": round(statistics.median(ppm2), 1) if len(ppm2) >= 5 else None,
+        }
+
+    def get_radar_median(self, radar_id: int) -> Dict[str, Any]:
+        with self.connect() as conn:
+            return self._compute_radar_median_conn(conn, radar_id)
+
+    def list_matches(
+        self,
+        *,
+        radar_id: Optional[int] = None,
+        include_baseline: bool = False,
+        status_filter: Optional[str] = None,
+        price_drops_only: bool = False,
+        limit: int = 80,
+    ) -> List[Dict[str, Any]]:
+        where = ["1=1"]
+        params: List[Any] = []
+        if radar_id is not None:
+            where.append("rm.radar_id = ?")
+            params.append(radar_id)
+        if not include_baseline:
+            where.append("rm.is_baseline = 0")
+        if status_filter and status_filter != "all":
+            where.append("rm.user_status = ?")
+            params.append(status_filter)
+        else:
+            where.append("rm.user_status != 'hidden'")
+        if price_drops_only:
+            where.append(
+                "EXISTS (SELECT 1 FROM price_history ph WHERE ph.listing_id = l.id AND ph.delta < 0)"
+            )
+
+        query = f"""
+            SELECT
+                rm.id AS match_id,
+                rm.radar_id,
+                r.name AS radar_name,
+                r.subcategory_id AS radar_subcategory_id,
+                rm.is_baseline,
+                rm.notified_at,
+                rm.user_status,
+                rm.user_note,
+                rm.matched_at,
+                l.*
+            FROM radar_matches rm
+            JOIN listings l ON l.id = rm.listing_id
+            JOIN radars r ON r.id = rm.radar_id
+            WHERE {' AND '.join(where)}
+            ORDER BY rm.matched_at DESC, rm.id DESC
+            LIMIT ?
+        """
+        params.append(limit)
+        settings = self.get_settings()
+        try:
+            usd_rate = float(settings.get("usd_to_tmt_rate") or 19.5)
+        except ValueError:
+            usd_rate = 19.5
+
+        with self.connect() as conn:
+            rows = self._fetchall(conn, query, params)
+            medians_cache: Dict[int, Dict[str, Any]] = {}
+            results: List[Dict[str, Any]] = []
+            for d in rows:
+                rid = int(d["radar_id"])
+                if rid not in medians_cache:
+                    medians_cache[rid] = self._compute_radar_median_conn(conn, rid)
+                med = medians_cache[rid]
+                d["is_vip"] = bool(d["is_vip"])
+                d["is_baseline"] = bool(d["is_baseline"])
+                d["full_url"] = (
+                    f"https://tmcars.info{d['href']}"
+                    if str(d["href"]).startswith("/")
+                    else d["href"]
+                )
+                title_s = d.get("title") or ""
+                desc_s = d.get("description") or ""
+                d["district"] = extract_district(
+                    title_s,
+                    desc_s,
+                    d.get("city_name") or "",
+                )
+                d["days_on_market"] = parse_days_on_market(
+                    d.get("elapsed_time") or "",
+                    d.get("first_seen_at"),
+                )
+                d["land_sotok"] = extract_land_sotok(title_s, desc_s)
+                d["rooms"] = extract_rooms(title_s, desc_s)
+                tags = extract_listing_tags(title_s, desc_s)
+                d["property_type"] = tags["property_type"]
+                d["tags"] = tags
+                d["normalized_price"] = normalize_price_usd_tmt(
+                    d.get("effective_price"),
+                    subcategory_id=d.get("radar_subcategory_id"),
+                    usd_to_tmt_rate=usd_rate,
+                    area_m2=d.get("area_m2"),
+                    text_hint=f"{title_s} {desc_s}",
+                )
+
+                ph_rows = self._fetchall(
+                    conn,
+                    """
+                    SELECT price, previous_price, delta, delta_pct, recorded_at
+                    FROM price_history
+                    WHERE listing_id = ?
+                    ORDER BY recorded_at ASC, id ASC
+                    """,
+                    (d["id"],),
+                )
+                d["price_history"] = ph_rows
+                latest_drop = next(
+                    (p for p in reversed(ph_rows) if p["delta"] is not None and p["delta"] < 0),
+                    None,
+                )
+                d["latest_price_drop"] = latest_drop
+
+                deal_vs_median_pct: Optional[float] = None
+                deal_basis: Optional[str] = None
+                if d.get("price_per_m2") and med.get("median_price_per_m2"):
+                    pct = round(
+                        ((d["price_per_m2"] - med["median_price_per_m2"]) / med["median_price_per_m2"])
+                        * 100.0,
+                        1,
+                    )
+                    if -65.0 <= pct <= 150.0:
+                        deal_vs_median_pct = pct
+                        deal_basis = "m2"
+                elif d.get("effective_price") and med.get("median_price"):
+                    pct = round(
+                        ((d["effective_price"] - med["median_price"]) / med["median_price"])
+                        * 100.0,
+                        1,
+                    )
+                    if -65.0 <= pct <= 150.0:
+                        deal_vs_median_pct = pct
+                        deal_basis = "price"
+                d["deal_vs_median_pct"] = deal_vs_median_pct
+                d["deal_basis"] = deal_basis
+                d["radar_median"] = med
+                opp = self.compute_opportunity_score(d)
+                d["opportunity_score"] = opp["score"]
+                d["opportunity_grade"] = opp["grade"]
+                d["opportunity_reasons"] = opp["reasons"]
+                results.append(d)
+            return results
+
+    def update_match_status(self, match_id: int, status: Optional[str] = None, user_note: Any = ...) -> bool:
+        sets: List[str] = []
+        params: List[Any] = []
+        if status is not None:
+            if status not in ("new", "seen", "saved", "hidden"):
+                raise ValueError("Invalid status")
+            sets.append("user_status = ?")
+            params.append(status)
+        if user_note is not ...:
+            clean_note = (str(user_note).strip()[:280] if user_note is not None else "") or None
+            sets.append("user_note = ?")
+            params.append(clean_note)
+        if not sets:
+            return False
+        params.append(match_id)
+        with self.connect() as conn:
+            cur = self._exec(
+                conn,
+                f"UPDATE radar_matches SET {', '.join(sets)} WHERE id = ?",
+                params,
+            )
+            return cur.rowcount > 0
+
+    def get_market_pulse(
+        self,
+        *,
+        radar_id: Optional[int] = None,
+    ) -> Dict[str, Any]:
+        """Compute Market Pulse analytics: KPIs, District $/m² leaderboard, Top Deals, Price Drops & Days on Market."""
+        settings = self.get_settings()
+        try:
+            usd_rate = float(settings.get("usd_to_tmt_rate") or 19.5)
+        except ValueError:
+            usd_rate = 19.5
+
+        items = self.list_matches(
+            radar_id=radar_id,
+            include_baseline=True,
+            status_filter="all",
+            limit=400,
+        )
+
+        # Deduplicate by canonical listing ID when viewing across all radars
+        unique_map: Dict[int, Dict[str, Any]] = {}
+        for it in items:
+            lid = int(it["id"])
+            if lid not in unique_map:
+                unique_map[lid] = it
+        unique_items = list(unique_map.values())
+
+        usd_prices: List[int] = []
+        tmt_prices: List[int] = []
+        usd_ppm2_list: List[float] = []
+        tmt_ppm2_list: List[float] = []
+        days_list: List[int] = []
+        district_buckets: Dict[str, Dict[str, Any]] = {}
+
+        for it in unique_items:
+            np = it.get("normalized_price") or {}
+            u = np.get("usd")
+            tm = np.get("tmt")
+            upm2 = np.get("usd_per_m2")
+            tpm2 = np.get("tmt_per_m2")
+            dom = it.get("days_on_market")
+            dist = it.get("district") or "Other"
+
+            if u:
+                usd_prices.append(int(u))
+            if tm:
+                tmt_prices.append(int(tm))
+            if upm2 and upm2 >= 5.0:
+                usd_ppm2_list.append(float(upm2))
+            if tpm2 and tpm2 >= 20.0:
+                tmt_ppm2_list.append(float(tpm2))
+            if dom is not None:
+                days_list.append(int(dom))
+
+            b = district_buckets.setdefault(
+                dist,
+                {"district": dist, "count": 0, "usd": [], "tmt": [], "usd_per_m2": [], "tmt_per_m2": []},
+            )
+            b["count"] += 1
+            if u:
+                b["usd"].append(int(u))
+            if tm:
+                b["tmt"].append(int(tm))
+            if upm2 and upm2 >= 5.0:
+                b["usd_per_m2"].append(float(upm2))
+            if tpm2 and tpm2 >= 20.0:
+                b["tmt_per_m2"].append(float(tpm2))
+
+        districts: List[Dict[str, Any]] = []
+        for dist_name, b in district_buckets.items():
+            districts.append(
+                {
+                    "district": dist_name,
+                    "count": b["count"],
+                    "priced_count": len(b["usd"]),
+                    "median_usd": int(round(statistics.median(b["usd"]))) if b["usd"] else None,
+                    "median_tmt": int(round(statistics.median(b["tmt"]))) if b["tmt"] else None,
+                    "median_usd_per_m2": round(statistics.median(b["usd_per_m2"]), 1) if b["usd_per_m2"] else None,
+                    "median_tmt_per_m2": round(statistics.median(b["tmt_per_m2"]), 1) if b["tmt_per_m2"] else None,
+                    "min_usd": min(b["usd"]) if b["usd"] else None,
+                    "max_usd": max(b["usd"]) if b["usd"] else None,
+                }
+            )
+        districts.sort(key=lambda x: (x["median_usd_per_m2"] is None, x["median_usd_per_m2"] or 1e9, -x["count"]))
+
+        # Top Deals Spotlight (lowest deal_vs_median_pct <= -5%)
+        deals = [
+            it for it in unique_items
+            if it.get("deal_vs_median_pct") is not None and float(it["deal_vs_median_pct"]) <= -5.0
+        ]
+        deals.sort(key=lambda x: float(x["deal_vs_median_pct"]))
+
+        # Recent Price Drops
+        drops = [it for it in unique_items if it.get("latest_price_drop") is not None]
+        drops.sort(key=lambda x: str(x["latest_price_drop"].get("recorded_at") or ""), reverse=True)
+
+        # Longest on Market (best negotiation targets)
+        sitting = [it for it in unique_items if it.get("days_on_market") is not None and int(it["days_on_market"]) >= 3]
+        sitting.sort(key=lambda x: (-int(x["days_on_market"]), x.get("effective_price") or 1e12))
+
+        # 1. AI Opportunity Board ("Call These First!")
+        opp_ranked = sorted(
+            unique_items,
+            key=lambda x: (
+                -int(x.get("opportunity_score") or 0),
+                float(x["deal_vs_median_pct"]) if x.get("deal_vs_median_pct") is not None else 999.0,
+                (x.get("normalized_price") or {}).get("usd") or 1e12,
+            ),
+        )
+        a_plus_count = sum(1 for x in unique_items if int(x.get("opportunity_score") or 0) >= 76)
+
+        # 2. Price Distribution Histogram (USD brackets with $40k-$55k sweet spot highlighted)
+        hist_defs = [
+            ("<$40k", 0, 39_999, False),
+            ("$40k–45k", 40_000, 44_999, True),
+            ("$45k–50k", 45_000, 49_999, True),
+            ("$50k–55k", 50_000, 55_000, True),
+            ("$55k–65k", 55_001, 65_000, False),
+            ("$65k+", 65_001, 10_000_000, False),
+        ]
+        price_histogram: List[Dict[str, Any]] = []
+        for label, lo, hi, in_target in hist_defs:
+            cnt = sum(1 for p in usd_prices if lo <= p <= hi)
+            price_histogram.append(
+                {
+                    "label": label,
+                    "min_usd": lo if lo > 0 else None,
+                    "max_usd": hi if hi < 10_000_000 else None,
+                    "count": cnt,
+                    "in_target": in_target,
+                }
+            )
+
+        # Quartiles (P25 / P50 / P75)
+        sorted_usd = sorted(usd_prices)
+        p25_usd = sorted_usd[len(sorted_usd) // 4] if len(sorted_usd) >= 4 else (min(sorted_usd) if sorted_usd else None)
+        p75_usd = sorted_usd[(3 * len(sorted_usd)) // 4] if len(sorted_usd) >= 4 else (max(sorted_usd) if sorted_usd else None)
+
+        # 3. Value Scatter Plot Points (Area m² vs Price USD)
+        scatter_points: List[Dict[str, Any]] = []
+        for it in unique_items:
+            np = it.get("normalized_price") or {}
+            if it.get("area_m2") and np.get("usd") and float(it["area_m2"]) >= 15.0:
+                scatter_points.append(
+                    {
+                        "id": it["id"],
+                        "title": it["title"],
+                        "district": it.get("district") or it.get("city_name") or "—",
+                        "area_m2": float(it["area_m2"]),
+                        "usd": int(np["usd"]),
+                        "tmt": int(np["tmt"]) if np.get("tmt") else None,
+                        "usd_per_m2": np.get("usd_per_m2"),
+                        "tmt_per_m2": np.get("tmt_per_m2"),
+                        "property_type": it.get("property_type") or "flat",
+                        "rooms": it.get("rooms"),
+                        "land_sotok": it.get("land_sotok"),
+                        "opportunity_score": int(it.get("opportunity_score") or 50),
+                        "full_url": it["full_url"],
+                    }
+                )
+
+        # 4. Room-Count & Property-Type Price Matrix
+        def _summarize_group(key: str, group_items: List[Dict[str, Any]]) -> Dict[str, Any]:
+            us = [int((x.get("normalized_price") or {})["usd"]) for x in group_items if (x.get("normalized_price") or {}).get("usd")]
+            ts = [int((x.get("normalized_price") or {})["tmt"]) for x in group_items if (x.get("normalized_price") or {}).get("tmt")]
+            up = [float((x.get("normalized_price") or {})["usd_per_m2"]) for x in group_items if (x.get("normalized_price") or {}).get("usd_per_m2")]
+            tp = [float((x.get("normalized_price") or {})["tmt_per_m2"]) for x in group_items if (x.get("normalized_price") or {}).get("tmt_per_m2")]
+            return {
+                "key": key,
+                "count": len(group_items),
+                "priced_count": len(us),
+                "min_usd": min(us) if us else None,
+                "median_usd": int(round(statistics.median(us))) if us else None,
+                "max_usd": max(us) if us else None,
+                "median_tmt": int(round(statistics.median(ts))) if ts else None,
+                "median_usd_per_m2": round(statistics.median(up), 1) if up else None,
+                "median_tmt_per_m2": round(statistics.median(tp), 1) if tp else None,
+            }
+
+        room_groups: Dict[str, List[Dict[str, Any]]] = {"1": [], "2": [], "3": [], "4": []}
+        type_groups: Dict[str, List[Dict[str, Any]]] = {"house": [], "flat": [], "elitka": [], "dacha": []}
+        for it in unique_items:
+            r = it.get("rooms")
+            if r:
+                rk = "4" if int(r) >= 4 else str(int(r))
+                room_groups[rk].append(it)
+            pt = it.get("property_type") or "flat"
+            if pt in type_groups:
+                type_groups[pt].append(it)
+
+        room_breakdown = [_summarize_group(k, v) for k, v in room_groups.items() if v]
+        type_breakdown = [_summarize_group(k, v) for k, v in type_groups.items() if v]
+
+        # 5. Market Signals & Buyer Risk Composition
+        total_n = max(1, len(unique_items))
+        sig_counts = {
+            "owner": sum(1 for x in unique_items if (x.get("tags") or {}).get("is_owner_text")),
+            "urgent": sum(1 for x in unique_items if (x.get("tags") or {}).get("is_urgent")),
+            "docs_ready": sum(1 for x in unique_items if (x.get("tags") or {}).get("is_docs_ready")),
+            "ipoteka": sum(1 for x in unique_items if (x.get("tags") or {}).get("is_ipoteka")),
+            "karobka": sum(1 for x in unique_items if (x.get("tags") or {}).get("is_karobka")),
+            "demolition": sum(1 for x in unique_items if (x.get("tags") or {}).get("is_demolition")),
+            "vip": sum(1 for x in unique_items if x.get("is_vip")),
+            "unpriced": sum(1 for x in unique_items if (x.get("normalized_price") or {}).get("usd") is None),
+        }
+        signals = {
+            k: {"count": v, "pct": round((v / total_n) * 100.0, 1)}
+            for k, v in sig_counts.items()
+        }
+
+        # 6. Personal 30 mkr vs Rest of Ashgabat Benchmark
+        mkr30_usd = [
+            int((x.get("normalized_price") or {})["usd"])
+            for x in unique_items
+            if (x.get("district") or "").lower() == "30 mkr" and (x.get("normalized_price") or {}).get("usd")
+        ]
+        other_usd = [
+            int((x.get("normalized_price") or {})["usd"])
+            for x in unique_items
+            if (x.get("district") or "").lower() != "30 mkr" and (x.get("normalized_price") or {}).get("usd")
+        ]
+        mkr30_med = int(round(statistics.median(mkr30_usd))) if mkr30_usd else None
+        other_med = int(round(statistics.median(other_usd))) if other_usd else None
+        diff_pct = (
+            round(((mkr30_med - other_med) / other_med) * 100.0, 1)
+            if (mkr30_med and other_med and other_med > 0)
+            else None
+        )
+        mkr30_vs_city = {
+            "mkr30_count": sum(1 for x in unique_items if (x.get("district") or "").lower() == "30 mkr"),
+            "mkr30_median_usd": mkr30_med,
+            "mkr30_median_tmt": int(round(mkr30_med * usd_rate)) if mkr30_med else None,
+            "city_count": sum(1 for x in unique_items if (x.get("district") or "").lower() != "30 mkr"),
+            "city_median_usd": other_med,
+            "city_median_tmt": int(round(other_med * usd_rate)) if other_med else None,
+            "diff_pct": diff_pct,
+        }
+
+        # 7. Daily Supply Flow (Last 7 UTC days from first_seen_at / matched_at)
+        daily_counts: Dict[str, int] = {}
+        for it in unique_items:
+            ts = str(it.get("first_seen_at") or it.get("matched_at") or "")
+            day = ts[:10]
+            if len(day) == 10 and day[4] == "-":
+                daily_counts[day] = daily_counts.get(day, 0) + 1
+        daily_activity = [
+            {"date": d, "count": daily_counts[d]}
+            for d in sorted(daily_counts.keys())[-7:]
+        ]
+
+        avg_opp = (
+            round(sum(int(x.get("opportunity_score") or 50) for x in unique_items) / len(unique_items), 1)
+            if unique_items
+            else None
+        )
+
+        return {
+            "summary": {
+                "total_listings": len(unique_items),
+                "priced_listings": len(usd_prices),
+                "area_listings": len(usd_ppm2_list),
+                "median_usd": int(round(statistics.median(usd_prices))) if usd_prices else None,
+                "median_tmt": int(round(statistics.median(tmt_prices))) if tmt_prices else None,
+                "p25_usd": p25_usd,
+                "p75_usd": p75_usd,
+                "min_usd": min(usd_prices) if usd_prices else None,
+                "max_usd": max(usd_prices) if usd_prices else None,
+                "median_usd_per_m2": round(statistics.median(usd_ppm2_list), 1) if usd_ppm2_list else None,
+                "median_tmt_per_m2": round(statistics.median(tmt_ppm2_list), 1) if tmt_ppm2_list else None,
+                "hot_deals_count": len(deals),
+                "a_plus_count": a_plus_count,
+                "avg_opportunity_score": avg_opp,
+                "price_drops_count": len(drops),
+                "avg_days_on_market": round(sum(days_list) / len(days_list), 1) if days_list else None,
+                "usd_to_tmt_rate": usd_rate,
+                "display_currency": settings.get("display_currency") or "auto",
+            },
+            "opportunity_board": opp_ranked[:8],
+            "price_histogram": price_histogram,
+            "scatter_points": scatter_points[:80],
+            "room_breakdown": room_breakdown,
+            "type_breakdown": type_breakdown,
+            "signals": signals,
+            "mkr30_vs_city": mkr30_vs_city,
+            "daily_activity": daily_activity,
+            "districts": districts[:25],
+            "top_deals": deals[:8],
+            "recent_drops": drops[:8],
+            "longest_on_market": sitting[:8],
+        }
+
+    def list_scan_runs(self, limit: int = 50) -> List[Dict[str, Any]]:
+        with self.connect() as conn:
+            return self._fetchall(
+                conn,
+                """
+                SELECT sr.*, r.name AS radar_name
+                FROM scan_runs sr
+                LEFT JOIN radars r ON r.id = sr.radar_id
+                ORDER BY sr.id DESC
+                LIMIT ?
+                """,
+                (limit,),
+            )
+
+    # ---------- Quiet Hours Notification Queue ----------
+    def enqueue_notification(
+        self,
+        event_type: str,
+        radar_id: Optional[int],
+        listing_id: Optional[int],
+        payload: Dict[str, Any],
+    ) -> int:
+        with self.connect() as conn:
+            return self._insert_returning_id(
+                conn,
+                """
+                INSERT INTO notification_queue (event_type, radar_id, listing_id, payload_json, created_at)
+                VALUES (?, ?, ?, ?, ?)
+                """,
+                (event_type, radar_id, listing_id, json.dumps(payload, ensure_ascii=False), utc_now_iso()),
+            )
+
+    def get_unsent_notifications(self) -> List[Dict[str, Any]]:
+        with self.connect() as conn:
+            rows = self._fetchall(
+                conn,
+                """
+                SELECT * FROM notification_queue
+                WHERE sent_at IS NULL
+                ORDER BY id ASC
+                """,
+            )
+            for d in rows:
+                d["payload"] = json.loads(d.pop("payload_json"))
+            return rows
+
+    def mark_notifications_sent(self, ids: List[int]) -> None:
+        if not ids:
+            return
+        now = utc_now_iso()
+        placeholders = ",".join("?" for _ in ids)
+        with self.connect() as conn:
+            self._exec(
+                conn,
+                f"UPDATE notification_queue SET sent_at = ? WHERE id IN ({placeholders})",
+                [now, *ids],
+            )

@@ -1,0 +1,3512 @@
+/* TmCars Real Estate Radar — iPhone Pro Native PWA & Desktop Dashboard (EN / RU) */
+
+const I18N = {
+  en: {
+    logoSub: "Real Estate · Jaýlar",
+    connecting: "Connecting…",
+    scanAllShort: "Scan All",
+    newRadar: "+ New Radar",
+    tabRadars: "Radars",
+    tabFeed: "Live Feed",
+    tabPulse: "Market Pulse",
+    tabSaved: "Saved",
+    tabSettings: "Settings & Health",
+    navFeed: "Feed",
+    navPulse: "Pulse",
+    navRadars: "Radars",
+    navAdd: "New",
+    navSaved: "Saved",
+    navSetup: "Setup",
+    clearDistrict: "✕ All Districts",
+    pulseDistrictsTitle: "🏙️ District Price Leaderboard",
+    pulseDistrictsSub: "Tap any district to open its listings in the Feed.",
+    sortPerM2: "$/m²",
+    sortMedian: "Price",
+    sortCount: "Ads",
+    pulseDealsTitle: "🏆 Top Below-Median Deals",
+    pulseDropsTitle: "📉 Recent Price Drops",
+    pulseSittingTitle: "⏳ Longest on Market (Negotiate!)",
+    pulseSittingSub: "Listings sitting longest unsold often have the most room to negotiate.",
+    usdRateLabel: "USD → TMT Rate (for Market Pulse)",
+    displayCurrencyLabel: "Pulse Default Currency",
+    kpiTracked: "Tracked Ads",
+    kpiMedianPrice: "Median Price",
+    kpiMedianPerM2: "Median / m²",
+    kpiHotDeals: "Hot Deals & Drops",
+    kpiPricedSub: "{n} priced · {a} with m²",
+    kpiDealsSub: "{drops} price drops · avg {dom}d",
+    noPulseData: "Scan at least 1 radar to unlock Market Pulse charts & district leaderboards.",
+    noDealsYet: "No below-median bargains yet (needs ≥ 5 priced ads in a radar).",
+    noDropsYet: "No price drops recorded yet — every 30-min scan tracks price changes automatically.",
+    noSittingYet: "No listings older than 3 days tracked yet.",
+    daysOnMarket: "⏳ {d}d on market",
+    adsCount: "{n} ads",
+    mapTitle: "🗺️ Ashgabat Live 2D Radar Map",
+    mapSubtitle: "Tap any district pin to inspect prices or arm a 1-tap neighborhood radar.",
+    mapModeHeat: "🔥 Heat",
+    mapModeTags: "🏷️ Tags",
+    mapModeAll: "📍 All",
+    legendLow: "Best Value",
+    legendHigh: "Premium",
+    loginSubtitle: "Enter your personal access password to open your Real Estate Radar.",
+    loginPlaceholder: "Access password",
+    loginButton: "Unlock Dashboard",
+    invalidPassword: "Invalid password",
+    ephemeralWarning: "⚠️ Running on Vercel without persistent storage — attach Private Vercel Blob or Postgres so your radars persist.",
+    radarsTitle: "Your Real Estate Radars",
+    radarsSubtitle: "First scan indexes existing listings silently. Every new listing or price drop after that alerts your Telegram.",
+    savedTitle: "Saved Shortlist",
+    savedSubtitle: "Properties you bookmarked to compare, call, or visit later.",
+    allRadars: "All Radars",
+    pillAllActive: "All",
+    pillUnread: "Unread",
+    pillDrops: "📉 Price Drops",
+    pillBaseline: "All + Baseline",
+    pillHidden: "🙈 Hidden",
+    refresh: "↻ Refresh",
+    iosInstallTitle: "Add to iPhone Home Screen",
+    iosInstallDesc: "In Safari, tap <strong>Share (⬆️)</strong> → <strong>Add to Home Screen</strong> to launch TmCars Radar full-screen like a native iOS app.",
+    tgCardTitle: "✈️ Telegram Bot Alerts",
+    tgCardDesc: "Connect your Telegram bot via <strong>@BotFather</strong> and enter your Chat ID to receive instant photo alerts.",
+    tgEnableLabel: "Enable Telegram Alerts & Bot Commands",
+    tgAdvancedCreds: "🔑 Bot Token & Chat ID",
+    openBot: "BotFather ↗",
+    tgTokenLabel: "Bot Token",
+    tgChatIdLabel: "Chat ID",
+    saveSettings: "Save Credentials",
+    sendTestAlert: "✈️ Send Test Alert",
+    registerWebhook: "🔗 Sync Webhook",
+    dndCardTitle: "🌙 Quiet Hours (DND) & Health",
+    dndCardDesc: "Scans run silently overnight and deliver one clean <strong>Morning Digest</strong> when DND ends.",
+    dndEnableLabel: "Enable Quiet Hours + Morning Digest",
+    dndStartLabel: "Quiet Start",
+    dndEndLabel: "Quiet End / Digest",
+    timezoneLabel: "Timezone",
+    healthThresholdLabel: "Alert After N Failures",
+    saveSchedule: "Save Schedule",
+    flushDigest: "☀️ Flush Digest",
+    recentRunsTitle: "🩺 Recent Scan Runs",
+    colTime: "Time",
+    colRadar: "Radar",
+    colStatus: "Status",
+    colLatency: "Speed",
+    colFetched: "Ads",
+    colNew: "New",
+    colDrops: "Drops",
+    colDetails: "Info",
+    modalNewTitle: "New Real Estate Radar",
+    modalEditTitle: "Edit Radar #{id}",
+    quickPresetsLabel: "Quick Shortcuts ($40k – $55k)",
+    preset30mkr: "🎯 30 mkr ($40k–$55k)",
+    preset30Nearby: "🧭 30 mkr + Nearby",
+    presetAshBudget: "🏢 Ashgabat $40k–$55k",
+    presetHouses: "🏡 Plan Jaý ($40k–$55k)",
+    fNameLabel: "Radar Name *",
+    fNamePlaceholder: "e.g. Ashgabat 2-3r Elitka Owners",
+    fIntervalLabel: "Scan Every",
+    int15m: "15 minutes",
+    int30m: "30 minutes (recommended)",
+    int1h: "1 hour",
+    int2h: "2 hours",
+    int6h: "6 hours",
+    fSubcatLabel: "Real Estate Subcategory",
+    fCityLabel: "Region / City",
+    fDistrictsLabel: "Neighborhoods / Districts",
+    subCitySearchPlaceholder: "Search Mir, 11 mkr, 15…",
+    fPriceStartLabel: "Price From",
+    fPriceEndLabel: "Price To",
+    fSellerLabel: "Seller Type",
+    sellerAll: "All (Owners + Agencies)",
+    sellerOwner: "Owner Only",
+    sellerBusiness: "Business / Agency Only",
+    fPubRangeLabel: "TmCars Published Window",
+    pubAny: "Any time (Best for Price Drops)",
+    pub1h: "Last 1 hour",
+    pub5h: "Last 5 hours",
+    pub1d: "Last 1 day",
+    pub3d: "Last 3 days",
+    fSortLabel: "Sort Order",
+    sortDefault: "Default (Newest first)",
+    sortPriceAsc: "Price: Low → High",
+    sortPriceDesc: "Price: High → Low",
+    toggleUnpriced: "🛟 Blank-Price Rescue (keep unpriced ads & extract text price)",
+    togglePhoto: "📷 With Photos Only",
+    toggleIgnoreVip: "🚫 Ignore VIP Ads",
+    urlPreviewLabel: "Generated TmCars URL",
+    openOnTmCars: "Open on TmCars ↗",
+    cancel: "Cancel",
+    saveArmRadar: "Save & Arm Radar",
+    savingScanning: "Saving & Scanning…",
+    // Dynamic strings
+    modeVercel: "☁️ Cloud",
+    modeLocal: "💻 Local",
+    dbBlob: "Blob DB",
+    stActive: "● 30m Auto",
+    stStopped: "● Stopped",
+    stTgReady: "✈️ Telegram ON",
+    stTgNotSet: "✈️ Telegram Off",
+    stQuietHours: "🌙 Quiet ({n} queued)",
+    stUnhealthy: "⚠️ {n} Error",
+    allRealEstate: "All Real Estate (Emläk)",
+    allTurkmenistan: "All Turkmenistan",
+    allRegions: "All Regions",
+    subSelected: "({n} selected)",
+    subOptional: "(optional)",
+    noRadarsTitle: "Start Your First Radar",
+    noRadarsDesc: "Pick a 1-tap template below or tap <strong>＋</strong> to customize every TmCars filter.",
+    noSavedTitle: "No Saved Properties Yet",
+    noSavedDesc: "Tap <strong>☆ Save</strong> on any listing in the Feed to build your personal shortlist here.",
+    lastScan: "Scanned",
+    never: "never",
+    baselinePending: "· Arming",
+    watching: "● Every {m}m",
+    paused: "⏸ Paused",
+    errCount: "⚠️ Error ({n}x)",
+    onTmCars: "On TmCars",
+    foundMatches: "New Found",
+    radarMedian: "Median",
+    newShort: "new",
+    scanNow: "↻ Scan",
+    btnPause: "⏸ Pause",
+    btnResume: "▶ Resume",
+    btnEdit: "✏️ Edit",
+    btnFeed: "🏠 Feed",
+    pillOwner: "Owner",
+    pillAgency: "Agency",
+    pillRescue: "🛟 Unpriced",
+    pillNoVip: "No VIP",
+    pillDistricts: "{n} area(s)",
+    pillAttrs: "{n} filter(s)",
+    noMatchesTitle: "No Matches Yet",
+    noMatchesDesc: "New TmCars listings & price drops will show up here automatically.<br/>Tip: Tap <strong>All + Baseline</strong> above to browse currently indexed properties right now.",
+    priceNotListed: "Price not listed",
+    priceFromText: "(text)",
+    belowMedian: "💚 {pct}% below median{basis}",
+    aboveMedian: "🔴 +{pct}% vs median{basis}",
+    priceDropped: "📉 <strong>Price Dropped {pct}%</strong>",
+    badgeNew: "NEW",
+    badgeBaseline: "Baseline",
+    noPhoto: "No Photo",
+    btnSaved: "★ Saved",
+    btnSave: "☆ Save",
+    btnSeen: "✓ Seen",
+    btnShare: "📤",
+    btnOpen: "TmCars ↗",
+    noScansYet: "No scans executed yet.",
+    deleteConfirm: "Delete radar \"{name}\" and its match history?",
+    toastBaselineArmed: "Baseline armed ({n} ads indexed silently)",
+    toastScanOk: "Scan OK: {new} new, {drops} price drop(s)",
+    toastScanFail: "Scan failed: {err}",
+    toastResumed: "Radar resumed",
+    toastPaused: "Radar paused",
+    toastDeleted: "Radar deleted",
+    toastUpdated: "Radar updated!",
+    toastCreatedArmed: "Radar live! Indexed {n} baseline ads ({total} on TmCars).",
+    toastCreated: "Radar created!",
+    toastCreatedScanRetry: "Radar saved! TmCars connection hiccup — tap ↻ Scan to retry.",
+    zoneAll: "✅ All",
+    zoneClear: "✕ Clear",
+    zoneOther: "Other",
+    sortNewest: "🕒 Newest",
+    sortBestScore: "⚡ Best Score",
+    sortPriceLow: "⬆️ Price: Low → High",
+    sortPriceHigh: "⬇️ Price: High → Low",
+    sortPpm2: "📐 Best $/m²",
+    sortBestDeal: "🔥 Best Deals",
+    sortAreaBig: "📏 Largest m²",
+    sortSotokBig: "🌿 Largest Plot",
+    sortOldest: "⏳ Longest on Market",
+    feedSearchPlaceholder: "Search title, district, sotok, owner…",
+    feedPriceMinPh: "Min $",
+    feedPriceMaxPh: "Max $",
+    feedTypeLabel: "Type:",
+    typeAll: "All",
+    typeHouse: "🏡 Houses",
+    typeFlat: "🏢 Flats",
+    typeElitka: "✨ Elitka",
+    feedRoomsLabel: "Rooms:",
+    roomsAny: "Any",
+    sigOwner: "👤 Owner",
+    sigUrgent: "🔥 Urgent",
+    sigPhoto: "📷 Photo",
+    sigPriced: "💰 Priced",
+    sigHideVip: "🚫 No VIP",
+    sigHideRisks: "🛡️ No Ipoteka/Snos",
+    resetFilters: "✕ Reset",
+    showingCount: "Showing {shown} of {total}",
+    badgeHouse: "🏡 House",
+    badgeDacha: "🌿 Daça",
+    badgeElitka: "✨ Elitka",
+    badgeOwnerText: "👤 Owner",
+    badgeUrgent: "🔥 Urgent",
+    badgeDocs: "📄 Docs Ready",
+    badgeIpoteka: "🏦 Ipoteka",
+    badgeKarobka: "🧱 Karobka",
+    badgeDemolition: "⚠️ Pod Snos",
+    sotokShort: "sot",
+    roomsShort: "r",
+    jumpOpp: "⚡ Call First",
+    jumpMap: "🗺️ 2D Map",
+    jumpCharts: "📈 Charts",
+    jumpRooms: "🚪 Rooms",
+    jumpSignals: "🛡️ Signals",
+    jumpDistricts: "🏙️ Districts",
+    oppBoardTitle: "⚡ Opportunity Board — Call These First",
+    oppBoardSub: "Scored 0–99 by discount vs median, direct owner, urgency, docs, negotiation days & risk checks.",
+    histTitle: "📊 Price Distribution & Sweet Spot",
+    histSub: "Emerald bars = your $40k–$55k target zone. Tap any bar to open those listings in Feed.",
+    scatterTitle: "🎯 Value Map — Price vs Size (m²)",
+    scatterSub: "Dots below the dashed Fair-Value line give more m² for your money. Tap any dot to inspect.",
+    roomsMatrixTitle: "🚪 Price by Room Count",
+    roomsMatrixSub: "Tap any row to filter your Live Feed by room count.",
+    typeMatrixTitle: "🏡 Houses vs Flats vs Elitkas",
+    typeMatrixSub: "Instant market comparison across property types.",
+    signalsTitle: "🛡️ Buyer Signals & Risk Radar",
+    signalsSub: "Spot direct owners & urgent sales — and see hidden ipoteka or demolition risks.",
+    activityTitle: "📅 Supply Flow (Tracked per Day)",
+    activitySub: "New listings indexed across your active radars over recent days.",
+    compareTitle: "⚖️ Side-by-Side Decision Matrix",
+    compareSub: "Best price, best $/m², largest size & top score highlighted in green.",
+    qBargain: "P25 Bargain",
+    qMedian: "P50 Median",
+    qHigh: "P75 High",
+    fairValueLine: "Fair Value",
+    noScatterData: "Need at least 2 listings with both price and m² to draw the Value Map.",
+    noMatrixData: "No room/type breakdown data yet.",
+    bench30VsCity: "🎯 30 mkr vs Rest of Ashgabat",
+    benchCheaper: "💚 {pct}% cheaper than city avg",
+    benchPricier: "🔴 +{pct}% above city avg",
+    rsnDeepDiscount: "🔥 Deep bargain",
+    rsnBelowMedian: "💚 Below median",
+    rsnGoodValue: "💚 Good value",
+    rsnPriceDrop: "📉 Price drop",
+    rsnOwner: "👤 Owner",
+    rsnUrgent: "🔥 Urgent",
+    rsnDocs: "📄 Docs",
+    rsnNegLong: "⏳ 14d+ negotiate",
+    rsnNeg: "⏳ 7d+ negotiate",
+    rsnIpoteka: "🏦 Ipoteka",
+    rsnDemolition: "⚠️ Pod Snos",
+    rsnKarobka: "🧱 Karobka",
+    rsnOverpriced: "🔴 High price",
+    cmpMetric: "Metric",
+    cmpScore: "⚡ Score",
+    cmpPrice: "💰 Price",
+    cmpArea: "📐 Size",
+    cmpPpm2: "📊 $/m²",
+    cmpDistrict: "📍 Area",
+    cmpDom: "⏳ Days",
+    cmpSignals: "🛡️ Signals",
+    pviewOverview: "⚡ Briefing",
+    pviewMap: "🗺️ Map & Areas",
+    pviewAnalytics: "📈 Market Data",
+    quickLaunchLbl: "Quick Arm:",
+    sysStatusTitle: "⚡ System & Cloud Status",
+    camCore: "🎯 Core City",
+    cam30mkr: "⭐ 30 mkr",
+    camMir: "🏙️ Mir & 1–11",
+    camHouses: "🏡 Houses N/W",
+    camMetro: "🌐 Full Metro",
+    viewList: "📋 List",
+    viewCards: "🃏 Cards",
+    grpFlat: "↕️ All",
+    grpArea: "📍 Area",
+    grpTier: "💰 Price",
+    btnNote: "📝 Note",
+    notePrompt: "Add a personal note for this property (leave empty to clear):",
+    noteSaved: "Note saved!",
+    fromPrice: "from {p}",
+    tierUnpriced: "Unpriced / Call",
+    cmpNote: "📝 Note",
+    alertModeLabel: "Alert Quality Mode",
+    modeSmart: "Smart Deals + Priority Area",
+    modeDeals: "🔥 A+ Bargains & Drops Only",
+    modeAll: "📢 All New (Bundled)",
+    alertScoreLabel: "Min Score (⚡)",
+    alertPrioLabel: "Priority Area (Always Alert Clean Matches)",
+    alertBundleLabel: "📦 Bundle 2+ matches into 1 clean message",
+    alertSkipVipLabel: "🚫 Skip VIP / agency re-pins",
+    alertSkipRisksLabel: "🛡️ Skip Ipoteka & Pod Snos traps",
+    saveAlertRules: "Save Alert Rules",
+    scopeMarket: "🌍 Full Market",
+    scopeRadars: "📡 My Radars",
+    zonesMatrixTitle: "🧭 Ashgabat 5-Zone True Price Comparison",
+    zonesMatrixSub: "True full-market median price, $/m² & $40k–$55k availability across all 5 zones.",
+    scopeBannerMarket: "Independent TmCars census: {total} Ashgabat listings · {dists} districts · {sampled} verified (outlier & ipoteka cleaned)",
+    scopeBannerRadars: "Showing live analytics from your active radars only.",
+    toastScannedAll: "Scanned {n} active radar(s)",
+    toastSettingsSaved: "Settings saved!",
+    toastTestSent: "Test alert sent to Telegram! ✈️",
+    toastWebhookOk: "Telegram webhook registered!",
+    toastDigestSent: "Sent Morning Digest ({n} events)",
+    toastNoQueued: "No queued events to flush",
+    toastLinkCopied: "Listing link copied!",
+    toastPresetLoaded: "Template applied — customize or tap Save & Arm!",
+  },
+  ru: {
+    logoSub: "Недвижимость · Jaýlar",
+    connecting: "Подключение…",
+    scanAllShort: "Сканировать",
+    newRadar: "+ Новый радар",
+    tabRadars: "Радары",
+    tabFeed: "Лента",
+    tabPulse: "Пульс рынка",
+    tabSaved: "Избранное",
+    tabSettings: "Настройки",
+    navFeed: "Лента",
+    navPulse: "Пульс",
+    navRadars: "Радары",
+    navAdd: "Новый",
+    navSaved: "Избр.",
+    navSetup: "Настр.",
+    clearDistrict: "✕ Все районы",
+    pulseDistrictsTitle: "🏙️ Рейтинг районов по цене",
+    pulseDistrictsSub: "Нажмите на район, чтобы открыть его объявления в ленте.",
+    sortPerM2: "$/м²",
+    sortMedian: "Цена",
+    sortCount: "Кол-во",
+    pulseDealsTitle: "🏆 Топ выгодных предложений",
+    pulseDropsTitle: "📉 Недавние снижения цен",
+    pulseSittingTitle: "⏳ Дольше всех в продаже (Торг!)",
+    pulseSittingSub: "Объявления, которые долго не продаются — лучший повод поторговаться.",
+    usdRateLabel: "Курс USD → TMT (для Пульса)",
+    displayCurrencyLabel: "Валюта Пульса по умолч.",
+    kpiTracked: "Отслеживается",
+    kpiMedianPrice: "Медиана цены",
+    kpiMedianPerM2: "Медиана / м²",
+    kpiHotDeals: "Скидки и выгодные",
+    kpiPricedSub: "{n} с ценой · {a} с м²",
+    kpiDealsSub: "{drops} скидок · ср. {dom} дн.",
+    noPulseData: "Запустите хотя бы 1 радар, чтобы увидеть графики и рейтинг районов.",
+    noDealsYet: "Пока нет выгодных ниже медианы (нужно от 5 объявлений с ценой в радаре).",
+    noDropsYet: "Снижений цены пока не зафиксировано — сканер проверяет цены каждые 30 мин.",
+    noSittingYet: "Пока нет объявлений старше 3 дней.",
+    daysOnMarket: "⏳ {d} дн. в продаже",
+    adsCount: "{n} объявл.",
+    mapTitle: "🗺️ Цифровая 2D-карта Ашхабада",
+    mapSubtitle: "Нажмите на любой район, чтобы посмотреть цены или создать радар в 1 клик.",
+    mapModeHeat: "🔥 Тепло",
+    mapModeTags: "🏷️ Цены",
+    mapModeAll: "📍 Все",
+    legendLow: "Выгоднее",
+    legendHigh: "Дороже",
+    loginSubtitle: "Введите ваш личный пароль, чтобы открыть радар недвижимости.",
+    loginPlaceholder: "Пароль доступа",
+    loginButton: "Войти",
+    invalidPassword: "Неверный пароль",
+    ephemeralWarning: "⚠️ Запущено на Vercel без постоянного хранилища — подключите Private Vercel Blob или Postgres.",
+    radarsTitle: "Ваши радары недвижимости",
+    radarsSubtitle: "Первое сканирование тихо запоминает базу без спама. Новые объявления и скидки сразу приходят в Telegram.",
+    savedTitle: "Избранные варианты",
+    savedSubtitle: "Квартиры и дома, которые вы сохранили для звонка или просмотра.",
+    allRadars: "Все радары",
+    pillAllActive: "Все",
+    pillUnread: "Новые",
+    pillDrops: "📉 Скидки",
+    pillBaseline: "Все + База",
+    pillHidden: "🙈 Скрытые",
+    refresh: "↻ Обновить",
+    iosInstallTitle: "Добавить на экран «Домой» iPhone",
+    iosInstallDesc: "В Safari нажмите <strong>Поделиться (⬆️)</strong> → <strong>На экран «Домой»</strong>, чтобы открывать TmCars Radar как нативное iOS-приложение.",
+    tgCardTitle: "✈️ Уведомления Telegram-бота",
+    tgCardDesc: "Подключите своего Telegram-бота через <strong>@BotFather</strong> и укажите Chat ID для мгновенных уведомлений с фото.",
+    tgEnableLabel: "Включить уведомления и команды Telegram",
+    tgAdvancedCreds: "🔑 Токен бота и Chat ID",
+    openBot: "BotFather ↗",
+    tgTokenLabel: "Токен бота (Bot Token)",
+    tgChatIdLabel: "Chat ID",
+    saveSettings: "Сохранить ключи",
+    sendTestAlert: "✈️ Тест в Telegram",
+    registerWebhook: "🔗 Обновить Webhook",
+    dndCardTitle: "🌙 Тихие часы (DND) и статус",
+    dndCardDesc: "Ночью сканер работает тихо, а утром присылает один аккуратный <strong>Утренний дайджест</strong>.",
+    dndEnableLabel: "Включить тихие часы + Утренний дайджест",
+    dndStartLabel: "Начало тихих часов",
+    dndEndLabel: "Конец / Дайджест",
+    timezoneLabel: "Часовой пояс",
+    healthThresholdLabel: "Тревога после N ошибок",
+    saveSchedule: "Сохранить",
+    flushDigest: "☀️ Отправить сейчас",
+    recentRunsTitle: "🩺 История сканирований",
+    colTime: "Время",
+    colRadar: "Радар",
+    colStatus: "Статус",
+    colLatency: "Скор.",
+    colFetched: "Объявл.",
+    colNew: "Нов.",
+    colDrops: "Скид.",
+    colDetails: "Инфо",
+    modalNewTitle: "Новый радар недвижимости",
+    modalEditTitle: "Изменить радар #{id}",
+    quickPresetsLabel: "Быстрые фильтры ($40k – $55k)",
+    preset30mkr: "🎯 30 мкр ($40k–$55k)",
+    preset30Nearby: "🧭 30 мкр + рядом",
+    presetAshBudget: "🏢 Ашхабад $40k–$55k",
+    presetHouses: "🏡 План дом ($40k–$55k)",
+    fNameLabel: "Название радара *",
+    fNamePlaceholder: "Напр. Ашхабад 2-3 комн Элитка",
+    fIntervalLabel: "Интервал проверки",
+    int15m: "Каждые 15 минут",
+    int30m: "Каждые 30 минут (рекомендуется)",
+    int1h: "Каждый 1 час",
+    int2h: "Каждые 2 часа",
+    int6h: "Каждые 6 часов",
+    fSubcatLabel: "Подкатегория недвижимости",
+    fCityLabel: "Регион / Город",
+    fDistrictsLabel: "Районы / Микрорайоны",
+    subCitySearchPlaceholder: "Поиск: Мир, 11 мкр, 15…",
+    fPriceStartLabel: "Цена от",
+    fPriceEndLabel: "Цена до",
+    fSellerLabel: "Тип продавца",
+    sellerAll: "Все (Владельцы + Агентства)",
+    sellerOwner: "Только владелец",
+    sellerBusiness: "Только магазин / агентство",
+    fPubRangeLabel: "Период публикации на TmCars",
+    pubAny: "За всё время (лучше для скидок)",
+    pub1h: "Последний 1 час",
+    pub5h: "Последние 5 часов",
+    pub1d: "Последний 1 день",
+    pub3d: "Последние 3 дня",
+    fSortLabel: "Сортировка",
+    sortDefault: "По умолчанию (сначала новые)",
+    sortPriceAsc: "Цена: по возрастанию",
+    sortPriceDesc: "Цена: по убыванию",
+    toggleUnpriced: "🛟 Спасение без цены (показывать без цены и искать цену в тексте)",
+    togglePhoto: "📷 Только с фото",
+    toggleIgnoreVip: "🚫 Скрыть VIP-объявления",
+    urlPreviewLabel: "Ссылка TmCars",
+    openOnTmCars: "Открыть на TmCars ↗",
+    cancel: "Отмена",
+    saveArmRadar: "Сохранить и запустить",
+    savingScanning: "Сохранение и скан…",
+    // Dynamic strings
+    modeVercel: "☁️ Облако",
+    modeLocal: "💻 Локально",
+    dbBlob: "Blob БД",
+    stActive: "● Авто 30м",
+    stStopped: "● Остановлен",
+    stTgReady: "✈️ Telegram ВКЛ",
+    stTgNotSet: "✈️ Telegram Выкл",
+    stQuietHours: "🌙 Тихие ({n} в оч.)",
+    stUnhealthy: "⚠️ Ошибок: {n}",
+    allRealEstate: "Вся недвижимость (Emläk)",
+    allTurkmenistan: "Весь Туркменистан",
+    allRegions: "Все регионы",
+    subSelected: "(выбрано: {n})",
+    subOptional: "(необязательно)",
+    noRadarsTitle: "Создайте первый радар",
+    noRadarsDesc: "Выберите быстрый шаблон ниже или нажмите <strong>＋</strong> для настройки всех фильтров TmCars.",
+    noSavedTitle: "В избранном пока пусто",
+    noSavedDesc: "Нажмите <strong>☆ Сохранить</strong> на любом объявлении в ленте, чтобы добавить его сюда.",
+    lastScan: "Скан",
+    never: "не было",
+    baselinePending: "· Запуск",
+    watching: "● Каждые {m}м",
+    paused: "⏸ Пауза",
+    errCount: "⚠️ Ошибка ({n}x)",
+    onTmCars: "На TmCars",
+    foundMatches: "Новых",
+    radarMedian: "Медиана",
+    newShort: "нов.",
+    scanNow: "↻ Скан",
+    btnPause: "⏸ Пауза",
+    btnResume: "▶ Пуск",
+    btnEdit: "✏️ Изм.",
+    btnFeed: "🏠 Лента",
+    pillOwner: "Владелец",
+    pillAgency: "Агентство",
+    pillRescue: "🛟 Без цены",
+    pillNoVip: "Без VIP",
+    pillDistricts: "Районов: {n}",
+    pillAttrs: "Фильтров: {n}",
+    noMatchesTitle: "Совпадений пока нет",
+    noMatchesDesc: "Новые объявления и скидки появятся здесь автоматически.<br/>Подсказка: нажмите <strong>Все + База</strong> сверху, чтобы посмотреть уже собранные объявления.",
+    priceNotListed: "Цена не указана",
+    priceFromText: "(текст)",
+    belowMedian: "💚 -{pct}% от медианы{basis}",
+    aboveMedian: "🔴 +{pct}% к медиане{basis}",
+    priceDropped: "📉 <strong>Цена снизилась на {pct}%</strong>",
+    badgeNew: "НОВОЕ",
+    badgeBaseline: "База",
+    noPhoto: "Нет фото",
+    btnSaved: "★ Сохр.",
+    btnSave: "☆ Сохр.",
+    btnSeen: "✓ Просм.",
+    btnShare: "📤",
+    btnOpen: "TmCars ↗",
+    noScansYet: "Сканирований пока не было.",
+    deleteConfirm: "Удалить радар «{name}» и историю его совпадений?",
+    toastBaselineArmed: "База собрана ({n} объявлений запомнено тихо)",
+    toastScanOk: "Скан ОК: {new} новых, {drops} скидок",
+    toastScanFail: "Ошибка скана: {err}",
+    toastResumed: "Радар запущен",
+    toastPaused: "Радар на паузе",
+    toastDeleted: "Радар удалён",
+    toastUpdated: "Радар обновлён!",
+    toastCreatedArmed: "Радар запущен! База: {n} объявл. (на TmCars: {total}).",
+    toastCreated: "Радар создан!",
+    toastCreatedScanRetry: "Радар сохранён! Сбой связи с TmCars — нажмите ↻ Скан.",
+    zoneAll: "✅ Все",
+    zoneClear: "✕ Сброс",
+    zoneOther: "Другие",
+    sortNewest: "🕒 Сначала новые",
+    sortBestScore: "⚡ Лучший рейтинг",
+    sortPriceLow: "⬆️ Цена: дешевле",
+    sortPriceHigh: "⬇️ Цена: дороже",
+    sortPpm2: "📐 Лучшая $/м²",
+    sortBestDeal: "🔥 Лучшие скидки",
+    sortAreaBig: "📏 Больше м²",
+    sortSotokBig: "🌿 Больше соток",
+    sortOldest: "⏳ Дольше в продаже",
+    feedSearchPlaceholder: "Поиск: район, 30 мкр, сотки, хозяин…",
+    feedPriceMinPh: "От $",
+    feedPriceMaxPh: "До $",
+    feedTypeLabel: "Тип:",
+    typeAll: "Все",
+    typeHouse: "🏡 Дома",
+    typeFlat: "🏢 Кварт.",
+    typeElitka: "✨ Элитки",
+    feedRoomsLabel: "Комн:",
+    roomsAny: "Любые",
+    sigOwner: "👤 Хозяин",
+    sigUrgent: "🔥 Срочно",
+    sigPhoto: "📷 С фото",
+    sigPriced: "💰 С ценой",
+    sigHideVip: "🚫 Без VIP",
+    sigHideRisks: "🛡️ Без ипотеки/сноса",
+    resetFilters: "✕ Сброс",
+    showingCount: "Показано {shown} из {total}",
+    badgeHouse: "🏡 Дом",
+    badgeDacha: "🌿 Дача",
+    badgeElitka: "✨ Элитка",
+    badgeOwnerText: "👤 Хозяин",
+    badgeUrgent: "🔥 Срочно",
+    badgeDocs: "📄 Док. готовы",
+    badgeIpoteka: "🏦 Ипотека",
+    badgeKarobka: "🧱 Коробка",
+    badgeDemolition: "⚠️ Под снос",
+    sotokShort: "сот",
+    roomsShort: "к",
+    jumpOpp: "⚡ Звонить",
+    jumpMap: "🗺️ Карта",
+    jumpCharts: "📈 Графики",
+    jumpRooms: "🚪 Комнаты",
+    jumpSignals: "🛡️ Сигналы",
+    jumpDistricts: "🏙️ Районы",
+    oppBoardTitle: "⚡ Топ-доска возможностей — Звонить первыми",
+    oppBoardSub: "Оценка 0–99: скидка от медианы, от хозяина, срочность, документы, дни в продаже и риски.",
+    histTitle: "📊 Распределение цен и ваш бюджет",
+    histSub: "Зелёные столбцы = ваш бюджет $40k–$55k. Нажмите на столбец, чтобы открыть в ленте.",
+    scatterTitle: "🎯 Карта выгоды — Цена vs Площадь (м²)",
+    scatterSub: "Точки ниже пунктирной линии дают больше м² за меньшие деньги. Нажмите на точку.",
+    roomsMatrixTitle: "🚪 Цены по числу комнат",
+    roomsMatrixSub: "Нажмите на строку, чтобы отфильтровать ленту по комнатам.",
+    typeMatrixTitle: "🏡 Дома vs Квартиры vs Элитки",
+    typeMatrixSub: "Сравнение рынка по типам недвижимости.",
+    signalsTitle: "🛡️ Сигналы рынка и риски",
+    signalsSub: "Находите хозяев и срочные продажи — и сразу видите риски ипотеки или сноса.",
+    activityTitle: "📅 Поток объявлений по дням",
+    activitySub: "Сколько новых объявлений собрали ваши радары за последние дни.",
+    compareTitle: "⚖️ Сравнение избранных вариантов",
+    compareSub: "Лучшая цена, $/м², площадь и рейтинг выделены зелёным.",
+    qBargain: "P25 Выгодно",
+    qMedian: "P50 Медиана",
+    qHigh: "P75 Дорого",
+    fairValueLine: "Рыночная",
+    noScatterData: "Нужно минимум 2 объявления с ценой и м² для графика.",
+    noMatrixData: "Пока недостаточно данных.",
+    bench30VsCity: "🎯 30 мкр vs Остальной Ашхабад",
+    benchCheaper: "💚 на {pct}% дешевле города",
+    benchPricier: "🔴 на +{pct}% дороже города",
+    rsnDeepDiscount: "🔥 Супер-цена",
+    rsnBelowMedian: "💚 Ниже медианы",
+    rsnGoodValue: "💚 Выгодно",
+    rsnPriceDrop: "📉 Скидка",
+    rsnOwner: "👤 Хозяин",
+    rsnUrgent: "🔥 Срочно",
+    rsnDocs: "📄 Док.",
+    rsnNegLong: "⏳ 14+ дн. торг",
+    rsnNeg: "⏳ 7+ дн. торг",
+    rsnIpoteka: "🏦 Ипотека",
+    rsnDemolition: "⚠️ Под снос",
+    rsnKarobka: "🧱 Коробка",
+    rsnOverpriced: "🔴 Дорого",
+    cmpMetric: "Параметр",
+    cmpScore: "⚡ Рейтинг",
+    cmpPrice: "💰 Цена",
+    cmpArea: "📐 Площадь",
+    cmpPpm2: "📊 $/м²",
+    cmpDistrict: "📍 Район",
+    cmpDom: "⏳ Дней",
+    cmpSignals: "🛡️ Сигналы",
+    pviewOverview: "⚡ Обзор",
+    pviewMap: "🗺️ Карта",
+    pviewAnalytics: "📈 Аналитика",
+    quickLaunchLbl: "Быстрый запуск:",
+    sysStatusTitle: "⚡ Статус системы и облака",
+    camCore: "🎯 Центр",
+    cam30mkr: "⭐ 30 мкр",
+    camMir: "🏙️ Мир и 1–11",
+    camHouses: "🏡 Дома С/З",
+    camMetro: "🌐 Весь город",
+    viewList: "📋 Список",
+    viewCards: "🃏 Карточки",
+    grpFlat: "↕️ Все",
+    grpArea: "📍 Район",
+    grpTier: "💰 Цена",
+    btnNote: "📝 Заметка",
+    notePrompt: "Личная заметка по объекту (оставьте пустым, чтобы удалить):",
+    noteSaved: "Заметка сохранена!",
+    fromPrice: "от {p}",
+    tierUnpriced: "Без цены",
+    cmpNote: "📝 Заметка",
+    alertModeLabel: "Режим уведомлений",
+    modeSmart: "Умный: выгодные + приоритетный район",
+    modeDeals: "🔥 Только A+ и снижения цен",
+    modeAll: "📢 Все новые (одним списком)",
+    alertScoreLabel: "Мин. рейтинг (⚡)",
+    alertPrioLabel: "Приоритетный район (всегда слать)",
+    alertBundleLabel: "📦 Объединять 2+ объявл. в 1 сообщение",
+    alertSkipVipLabel: "🚫 Не слать VIP-объявления",
+    alertSkipRisksLabel: "🛡️ Скрывать Ипотеку и Под снос",
+    saveAlertRules: "Сохранить правила",
+    scopeMarket: "🌍 Весь рынок",
+    scopeRadars: "📡 Мои радары",
+    zonesMatrixTitle: "🧭 Сравнение 5 зон Ашхабада (весь рынок)",
+    zonesMatrixSub: "Реальная рыночная медиана цены, $/м² и доля вариантов в $40k–$55k по 5 зонам.",
+    scopeBannerMarket: "Независимый срез TmCars: {total} объявл. по Ашхабаду · {dists} районов · {sampled} проверено (без выбросов и ипотек)",
+    scopeBannerRadars: "Показана статистика только по вашим активным радарам.",
+    toastScannedAll: "Просканировано радаров: {n}",
+    toastSettingsSaved: "Настройки сохранены!",
+    toastTestSent: "Тест отправлен в Telegram! ✈️",
+    toastWebhookOk: "Telegram Webhook подключён!",
+    toastDigestSent: "Утренний дайджест отправлен ({n})",
+    toastNoQueued: "Очередь пуста",
+    toastLinkCopied: "Ссылка скопирована!",
+    toastPresetLoaded: "Шаблон загружен — настройте или нажмите Сохранить!",
+  },
+};
+
+// All 68 Ashgabat TmCars subCityIds grouped into 5 intuitive 1-tap geographic zones
+const ASHGABAT_ZONES = [
+  {
+    id: "center",
+    labelEn: "🏛️ Center",
+    labelRu: "🏛️ Центр",
+    ids: [
+      "2497626275", // 30 mkr
+      "2497626265", // 1 mkr
+      "2497626266", // 2 mkr
+      "2497626267", // 3 mkr
+      "2497626268", // 4 mkr
+      "2497626270", // 5 mkr
+      "2497626269", // 6 mkr
+      "2497626271", // 8 mkr
+      "2497626272", // 9 mkr
+      "2497626273", // 10 mkr
+      "2497626274", // 11 mkr
+      "2497626293", // Kim raýon
+      "2497626260", // Podwoýski (Bitarap Türkmenistan)
+      "2497626279", // Türkmenbaşy (Lenina)
+      "2497626286", // Sowetskiý (Garaşsyzlyk)
+      "2497626280", // Aýtakow (Oguzhan)
+      "3518041469", // Çehow (A.Nyýazow)
+    ],
+  },
+  {
+    id: "south",
+    labelEn: "✨ South",
+    labelRu: "✨ Юг (Элитки)",
+    ids: [
+      "2497626276", // Howdan A
+      "2497626277", // Howdan B
+      "2497626278", // Howdan W
+      "3518042741", // 13-nji tapgyr
+      "2497626281", // 14-nji tapgyr
+      "2497626282", // 15-nji tapgyr
+      "2868820848", // 16-njy tapgyr
+      "2497626285", // Olimpiýa şäherçesi
+      "2497626253", // Atatürk köç.
+      "2497626255", // Arçabil şaýoly
+      "2497626263", // Çandybil şaýoly
+      "2497626257", // Berzeňňi
+      "2497626294", // Köpetdag şaýoly
+      "2497626264", // WDNH Söwda Merkezi
+      "2497626311", // Garaşsyzlygyň 15 ýyllygy SM
+    ],
+  },
+  {
+    id: "east",
+    labelEn: "🏙️ East (Mir)",
+    labelRu: "🏙️ Восток (Мир)",
+    ids: [
+      "2497626296", // Parahat 1 / Мир 1
+      "2497626297", // Parahat 2 / Мир 2
+      "2497626299", // Parahat 3 / Мир 3
+      "2497626300", // Parahat 4 / Мир 4
+      "2497626303", // Parahat 5 / Мир 5
+      "2497626301", // Parahat 6 / Мир 6
+      "2497626304", // Parahat 7 / Мир 7
+      "2497626305", // Parahat 8 / Мир 8
+      "2497626310", // Berkarar SDAM
+      "2497626283", // Moskowskiý (10 ýyl abadançylyk)
+      "2497626284", // Nebitgaz (Andalib-Ankara)
+      "2497626259", // Bedew
+      "2497626316", // Ýalkym
+    ],
+  },
+  {
+    id: "west",
+    labelEn: "🌅 West",
+    labelRu: "🌅 Запад",
+    ids: [
+      "2497626295", // Köşi
+      "2497626292", // Dosaaf
+      "2497626291", // Gurtly
+      "2497626289", // Gökje
+      "2497626261", // Büzmeýin
+      "2497626262", // Büzmeýin GRES
+      "2497626256", // Bagyr
+      "2497626258", // Bekrewe
+      "2497626307", // Gypjak
+      "2497626308", // Ruhabat
+      "2497626314", // Herrikgala
+      "2497626317", // Ýanbaş
+    ],
+  },
+  {
+    id: "north",
+    labelEn: "🧭 North",
+    labelRu: "🧭 Север",
+    ids: [
+      "2497626312", // Çoganly
+      "2497626313", // Hitrowka
+      "2497626306", // Gagarin / Aeroport
+      "2497626287", // Garadamak
+      "2497626288", // Garadamak Şor
+      "2497626315", // Şor daça
+      "2497626290", // G.Kuliýew (Obýezdnoý)
+      "2497626254", // Altyn Asyr (Jygyllyk)
+      "2497626252", // Arzuw
+      "2497626309", // Täze zaman
+      "4421811108", // Täze zaman 2-nji tapgyr
+    ],
+  },
+];
+
+const QUICK_PRESETS = {
+  mkr30_budget: {
+    nameEn: "30 mkr · $40k–$55k",
+    nameRu: "30 мкр · $40k–$55k",
+    subcategory_id: "1446384988",
+    city: "AG",
+    subCityIds: ["2497626275"], // 30 mkr
+    opts: {},
+    priceStart: 40000,
+    priceEnd: 55000,
+    businessAd: "",
+    includeUnpriced: true,
+    includePhoto: false,
+    ignoreVip: false,
+  },
+  mkr30_nearby: {
+    nameEn: "30 mkr + Nearby · $40k–$55k",
+    nameRu: "30 мкр + рядом · $40k–$55k",
+    subcategory_id: "1446384988",
+    city: "AG",
+    // 30 mkr, 8 mkr, 9 mkr, 4 mkr, Kim, Köşi, Dosaaf
+    subCityIds: ["2497626275", "2497626271", "2497626272", "2497626268", "2497626293", "2497626295", "2497626292"],
+    opts: {},
+    priceStart: 40000,
+    priceEnd: 55000,
+    businessAd: "",
+    includeUnpriced: false,
+    includePhoto: false,
+    ignoreVip: false,
+  },
+  ashgabat_budget_owners: {
+    nameEn: "Ashgabat $40k–$55k (Owners)",
+    nameRu: "Ашхабад $40k–$55k (Владелец)",
+    subcategory_id: "1446384988",
+    city: "AG",
+    subCityIds: [],
+    opts: {},
+    priceStart: 40000,
+    priceEnd: 55000,
+    businessAd: "false",
+    includeUnpriced: false,
+    includePhoto: true,
+    ignoreVip: false,
+  },
+  houses_budget: {
+    nameEn: "Plan Jaý / House · $40k–$55k",
+    nameRu: "План дом / Коттедж · $40k–$55k",
+    subcategory_id: "1446384988",
+    city: "AG",
+    subCityIds: [],
+    opts: { emlakgornush: ["planjay", "dacha"] },
+    priceStart: 40000,
+    priceEnd: 55000,
+    businessAd: "",
+    includeUnpriced: false,
+    includePhoto: false,
+    ignoreVip: false,
+  },
+};
+
+const state = {
+  lang: localStorage.getItem("tmcars_radar_lang") === "ru" ? "ru" : "en",
+  activeTab: "radars",
+  pulseScope: localStorage.getItem("tmcars_pulse_scope") || "market", // market | radars
+  pulseSubView: localStorage.getItem("tmcars_pulse_subview") || "overview",
+  feedMode: "active", // active | new | drops | baseline | hidden
+  feedSort: localStorage.getItem("tmcars_feed_sort") || "price_asc",
+  feedView: localStorage.getItem("tmcars_feed_view") || "list", // list | cards
+  feedGroup: localStorage.getItem("tmcars_feed_group") || "none", // none | district | tier
+  savedSort: "price_asc",
+  savedView: localStorage.getItem("tmcars_saved_view") || "list", // list | cards
+  expandedMatchIds: new Set(),
+  feedFilters: {
+    q: "",
+    minPrice: null,
+    maxPrice: null,
+    ptype: "all", // all | house | flat | elitka
+    rooms: "all", // all | 1 | 2 | 3 | 4
+    onlyOwner: false,
+    onlyUrgent: false,
+    onlyPhoto: false,
+    onlyPriced: false,
+    hideVip: false,
+    hideRisks: false,
+  },
+  activeDistrict: "",
+  pulseCurrency: localStorage.getItem("tmcars_pulse_curr") === "TMT" ? "TMT" : "USD",
+  districtSort: "ppm2", // ppm2 | price | count
+  catalog: null,
+  radars: [],
+  matches: [],
+  savedMatches: [],
+  pulse: null,
+  health: null,
+  settings: null,
+  selectedSubCities: new Set(),
+  selectedOpts: {},
+};
+
+const $ = (id) => document.getElementById(id);
+
+function t(key, vars = {}) {
+  const dict = I18N[state.lang] || I18N.en;
+  let s = dict[key] ?? I18N.en[key] ?? key;
+  for (const [k, v] of Object.entries(vars)) {
+    s = s.replaceAll(`{${k}}`, String(v));
+  }
+  return s;
+}
+
+function applyStaticTranslations() {
+  document.documentElement.lang = state.lang;
+  document.querySelectorAll("[data-i18n]").forEach((el) => {
+    el.textContent = t(el.dataset.i18n);
+  });
+  document.querySelectorAll("[data-i18n-html]").forEach((el) => {
+    el.innerHTML = t(el.dataset.i18nHtml);
+  });
+  document.querySelectorAll("[data-i18n-placeholder]").forEach((el) => {
+    el.placeholder = t(el.dataset.i18nPlaceholder);
+  });
+  document.querySelectorAll(".lang-btn").forEach((btn) => {
+    btn.classList.toggle("active", btn.dataset.lang === state.lang);
+  });
+}
+
+function setLanguage(lang) {
+  state.lang = lang === "ru" ? "ru" : "en";
+  localStorage.setItem("tmcars_radar_lang", state.lang);
+  applyStaticTranslations();
+  if (state.catalog) {
+    const prevSub = $("fSubcategory").value;
+    const prevCity = $("fCity").value;
+    populateModalCatalogSelectors();
+    if (prevSub) $("fSubcategory").value = prevSub;
+    if (prevCity) $("fCity").value = prevCity;
+    renderSubCities();
+    renderDynamicOptions();
+  }
+  renderStatusStrip();
+  renderRadars();
+  syncFeedRadarDropdown();
+  renderFeedView();
+  renderSavedView();
+  renderPulse();
+  renderHealthTable();
+}
+
+document.querySelectorAll(".lang-btn").forEach((btn) => {
+  btn.addEventListener("click", () => setLanguage(btn.dataset.lang));
+});
+
+function fmtNum(n) {
+  if (n === null || n === undefined) return "—";
+  return Number(n).toLocaleString("ru-RU");
+}
+
+function esc(str) {
+  return String(str ?? "")
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;");
+}
+
+function escJsAttr(str) {
+  return esc(
+    String(str ?? "")
+      .replaceAll("\\", "\\\\")
+      .replaceAll("'", "\\'")
+      .replaceAll("\n", " ")
+      .replaceAll("\r", " ")
+  );
+}
+
+function relTime(iso) {
+  if (!iso) return t("never");
+  const dt = new Date(iso);
+  const diffSec = Math.max(0, Math.floor((Date.now() - dt.getTime()) / 1000));
+  if (state.lang === "ru") {
+    if (diffSec < 60) return `${diffSec}с назад`;
+    if (diffSec < 3600) return `${Math.floor(diffSec / 60)}м назад`;
+    if (diffSec < 86400) return `${Math.floor(diffSec / 3600)}ч назад`;
+    return dt.toLocaleDateString("ru-RU");
+  }
+  if (diffSec < 60) return `${diffSec}s ago`;
+  if (diffSec < 3600) return `${Math.floor(diffSec / 60)}m ago`;
+  if (diffSec < 86400) return `${Math.floor(diffSec / 3600)}h ago`;
+  return dt.toLocaleDateString();
+}
+
+function toast(msg, kind = "ok") {
+  const el = document.createElement("div");
+  el.className = `toast ${kind}`;
+  el.textContent = msg;
+  $("toastContainer").appendChild(el);
+  setTimeout(() => el.remove(), 3500);
+}
+
+async function api(path, opts = {}) {
+  const res = await fetch(path, {
+    credentials: "same-origin",
+    headers: { "Content-Type": "application/json", ...(opts.headers || {}) },
+    ...opts,
+  });
+  const data = await res.json().catch(() => ({}));
+  if (res.status === 401 && !path.startsWith("/api/auth/")) {
+    $("loginScreen").classList.remove("hidden");
+    throw new Error("Please unlock your dashboard");
+  }
+  if (!res.ok) {
+    throw new Error(data.detail || `HTTP ${res.status}`);
+  }
+  return data;
+}
+
+// ---------- Unified Navigation (Desktop Tabs + iOS Bottom Tab Bar) ----------
+function switchTab(tabName) {
+  state.activeTab = tabName;
+  document.querySelectorAll(".tab, .bnav-item").forEach((el) => {
+    el.classList.toggle("active", el.dataset.tab === tabName);
+  });
+  const topSetBtn = $("btnOpenSettingsTop");
+  if (topSetBtn) topSetBtn.classList.toggle("active-tab", tabName === "settings");
+  document.querySelectorAll(".tab-panel").forEach((p) => {
+    p.classList.toggle("active", p.id === `panel-${tabName}`);
+  });
+  window.scrollTo({ top: 0, behavior: "smooth" });
+  if (tabName === "feed") loadMatches();
+  if (tabName === "pulse") {
+    switchPulseView(state.pulseSubView, false);
+    loadPulse();
+  }
+  if (tabName === "saved") loadSaved();
+  if (tabName === "settings") {
+    loadSettings();
+    loadHealth();
+  }
+}
+
+function switchPulseView(viewName, scrollTop = false) {
+  const valid = ["overview", "map", "analytics"].includes(viewName) ? viewName : "overview";
+  state.pulseSubView = valid;
+  localStorage.setItem("tmcars_pulse_subview", valid);
+  document.querySelectorAll("#pulseSubNav .seg-btn").forEach((b) => {
+    b.classList.toggle("active", b.dataset.pview === valid);
+  });
+  document.querySelectorAll(".pulse-subview").forEach((v) => {
+    v.classList.toggle("active", v.id === `pview-${valid}`);
+  });
+  if (valid === "map" && window.AshgabatMap) {
+    window.AshgabatMap.render(getMapRenderOpts());
+  }
+  if (scrollTop) window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+document.querySelectorAll(".tab, .bnav-item").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    if (btn.dataset.tab) switchTab(btn.dataset.tab);
+  });
+});
+$("btnOpenSettingsTop").addEventListener("click", () => switchTab("settings"));
+
+// Detect iOS Safari non-standalone to show helpful Install card in Setup
+function checkIosInstallHint() {
+  const isStandalone =
+    window.navigator.standalone === true ||
+    window.matchMedia("(display-mode: standalone)").matches;
+  const isIos = /iPhone|iPad|iPod/i.test(navigator.userAgent);
+  if (!isStandalone && (isIos || window.innerWidth <= 768)) {
+    $("iosInstallCard").classList.remove("hidden");
+  }
+}
+
+// ---------- Boot & Auth ----------
+let dashboardBooted = false;
+
+async function bootDashboard() {
+  if (dashboardBooted) return;
+  dashboardBooted = true;
+  checkIosInstallHint();
+  state.catalog = await api("/api/catalog");
+  populateModalCatalogSelectors();
+  await Promise.all([loadRadars(), loadMatches(), loadSaved(), loadPulse(), loadHealth(), loadSettings()]);
+  // If user already has radars armed, land straight on Feed (showing baseline if no brand-new alerts yet)
+  if (state.radars.length > 0) {
+    const unread = state.radars.reduce((acc, r) => acc + (r.unread_count || 0), 0);
+    if (unread === 0) setFeedMode("baseline");
+    switchTab("feed");
+  }
+  setInterval(() => {
+    if (document.hidden || !$("loginScreen").classList.contains("hidden")) return;
+    loadRadars().catch(() => {});
+    loadHealth().catch(() => {});
+    if (state.activeTab === "feed") loadMatches().catch(() => {});
+    if (state.activeTab === "pulse") loadPulse().catch(() => {});
+    if (state.activeTab === "saved") loadSaved().catch(() => {});
+  }, 45000);
+}
+
+async function init() {
+  applyStaticTranslations();
+  const auth = await api("/api/auth/status");
+  if (auth.password_enabled) {
+    $("btnLogout").classList.remove("hidden");
+  }
+  if (auth.password_enabled && !auth.authenticated) {
+    $("loginScreen").classList.remove("hidden");
+    return;
+  }
+  $("loginScreen").classList.add("hidden");
+  await bootDashboard();
+}
+
+$("loginForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const errEl = $("loginError");
+  errEl.classList.add("hidden");
+  try {
+    await api("/api/auth/login", {
+      method: "POST",
+      body: JSON.stringify({ password: $("loginPassword").value }),
+    });
+    $("loginPassword").value = "";
+    $("loginScreen").classList.add("hidden");
+    await bootDashboard();
+  } catch {
+    errEl.textContent = t("invalidPassword");
+    errEl.classList.remove("hidden");
+  }
+});
+
+$("btnLogout").addEventListener("click", async () => {
+  await api("/api/auth/logout", { method: "POST" });
+  $("loginScreen").classList.remove("hidden");
+});
+
+// ---------- Loaders ----------
+function updateBadges() {
+  const rCount = state.radars.length;
+  const unreadCount = state.radars.reduce((acc, r) => acc + (r.unread_count || 0), 0);
+  const savedCount = state.savedMatches.length;
+
+  $("badgeRadarsDesktop").textContent = rCount;
+  $("badgeFeedDesktop").textContent = unreadCount;
+  $("badgeSavedDesktop").textContent = savedCount;
+
+  const bmR = $("badgeRadarsMobile");
+  bmR.textContent = rCount;
+  bmR.classList.toggle("hidden", rCount === 0);
+
+  const bmF = $("badgeFeedMobile");
+  bmF.textContent = unreadCount > 99 ? "99+" : unreadCount;
+  bmF.classList.toggle("hidden", unreadCount === 0);
+
+  const bmS = $("badgeSavedMobile");
+  bmS.textContent = savedCount;
+  bmS.classList.toggle("hidden", savedCount === 0);
+}
+
+async function loadRadars() {
+  const data = await api("/api/radars");
+  state.radars = data.radars || [];
+  updateBadges();
+  renderRadars();
+  syncFeedRadarDropdown();
+}
+
+async function loadMatches() {
+  const params = new URLSearchParams();
+  const rid = $("feedRadarFilter").value;
+  if (rid) params.set("radar_id", rid);
+  if (state.activeDistrict) {
+    params.set("district", state.activeDistrict);
+    params.set("include_baseline", "true");
+    $("activeDistrictChip").classList.remove("hidden");
+    $("activeDistrictLabel").textContent = `📍 ${state.activeDistrict}`;
+  } else {
+    $("activeDistrictChip").classList.add("hidden");
+  }
+
+  if (state.feedMode === "new") {
+    params.set("status", "new");
+  } else if (state.feedMode === "drops") {
+    params.set("status", "all");
+    params.set("include_baseline", "true");
+    params.set("price_drops_only", "true");
+  } else if (state.feedMode === "baseline") {
+    params.set("status", "all");
+    params.set("include_baseline", "true");
+  } else if (state.feedMode === "hidden") {
+    params.set("status", "hidden");
+    params.set("include_baseline", "true");
+  } else {
+    params.set("status", "all");
+  }
+  params.set("limit", "120");
+
+  const data = await api(`/api/matches?${params.toString()}`);
+  state.matches = data.matches || [];
+  updateBadges();
+  renderFeedView();
+}
+
+async function loadPulse() {
+  const params = new URLSearchParams();
+  params.set("scope", state.pulseScope);
+  if (state.pulseScope === "radars") {
+    const rid = $("pulseRadarFilter").value;
+    if (rid) params.set("radar_id", rid);
+  }
+  state.pulse = await api(`/api/market-pulse?${params.toString()}`);
+  renderPulse();
+}
+
+async function loadSaved() {
+  const data = await api("/api/matches?status=saved&include_baseline=true&limit=150");
+  state.savedMatches = data.matches || [];
+  updateBadges();
+  renderSavedView();
+}
+
+async function loadHealth() {
+  state.health = await api("/api/health");
+  renderStatusStrip();
+  renderHealthTable();
+}
+
+async function loadSettings() {
+  const data = await api("/api/settings");
+  state.settings = data.settings || {};
+  const tgEnabled = state.settings.telegram_enabled === "true";
+  const tgChat = state.settings.telegram_chat_id || "";
+  $("setTelegramEnabled").checked = tgEnabled;
+  $("setTelegramToken").value = state.settings.telegram_bot_token || "";
+  $("setTelegramChatId").value = tgChat;
+  $("setAlertMode").value = state.settings.alert_mode || "smart";
+  $("setAlertMinScore").value = String(state.settings.alert_min_score || "70");
+  $("setAlertPriorityDistrict").value = state.settings.alert_priority_district ?? "";
+  $("setAlertBundleMulti").checked = (state.settings.alert_bundle_multi ?? "true") === "true";
+  $("setAlertSkipVip").checked = (state.settings.alert_skip_vip ?? "true") === "true";
+  $("setAlertSkipRisks").checked = (state.settings.alert_skip_risks ?? "true") === "true";
+  const tgBadge = $("tgConnectedBadge");
+  if (tgBadge) {
+    if (tgEnabled && tgChat) {
+      tgBadge.className = "pill pill-green";
+      tgBadge.textContent = state.lang === "ru" ? "● Подключено" : "● Connected";
+    } else {
+      tgBadge.className = "pill pill-muted";
+      tgBadge.textContent = state.lang === "ru" ? "○ Выключено" : "○ Off";
+    }
+  }
+  $("setDndEnabled").checked = state.settings.dnd_enabled === "true";
+  $("setDndStart").value = state.settings.dnd_start || "23:00";
+  $("setDndEnd").value = state.settings.dnd_end || "08:00";
+  $("setTimezone").value = state.settings.timezone || "Asia/Ashgabat";
+  $("setHealthThreshold").value = state.settings.health_alert_threshold || "5";
+  $("setUsdRate").value = state.settings.usd_to_tmt_rate || "19.5";
+  $("setDisplayCurrency").value = state.settings.display_currency === "TMT" ? "TMT" : "USD";
+  if (!localStorage.getItem("tmcars_pulse_curr") && state.settings.display_currency) {
+    state.pulseCurrency = state.settings.display_currency === "TMT" ? "TMT" : "USD";
+    syncCurrencyButtons();
+  }
+}
+
+// ---------- Rendering: Status Strip & Live Dot ----------
+function renderStatusStrip() {
+  const h = state.health;
+  if (!h) return;
+  $("ephemeralDbBanner").classList.toggle("hidden", !h.ephemeral_db_warning);
+
+  const dot = $("liveDot");
+  dot.classList.remove("warn", "err");
+  if (h.radars_unhealthy > 0) dot.classList.add("err");
+  else if (h.quiet_hours_active) dot.classList.add("warn");
+
+  // Compact 1-line status directly under app title (frees vertical iPhone space!)
+  const subEl = $("topbarSubline");
+  if (subEl) {
+    const parts = [];
+    if (h.radars_unhealthy > 0) {
+      parts.push(t("stUnhealthy", { n: h.radars_unhealthy }));
+    } else if (h.quiet_hours_active) {
+      parts.push(t("stQuietHours", { n: h.queued_notifications }));
+    } else {
+      parts.push(`${h.radars_enabled}/${h.radars_total} ${state.lang === "ru" ? "актив." : "active"}`);
+    }
+    if (h.telegram_configured) parts.push("✈️ Telegram");
+    subEl.textContent = parts.join(" · ");
+  }
+
+  const pills = [];
+  const modeLabel = h.deployment_mode === "vercel" ? t("modeVercel") : t("modeLocal");
+  const dbLabel = h.db_backend === "postgres" ? "Postgres" : h.db_backend === "sqlite+blob" ? t("dbBlob") : "SQLite";
+  pills.push(`<span class="pill pill-muted">${modeLabel} · ${dbLabel}</span>`);
+  pills.push(
+    h.scanner_running
+      ? `<span class="pill pill-green">${t("stActive")} (${h.radars_enabled}/${h.radars_total})</span>`
+      : `<span class="pill pill-red">${t("stStopped")}</span>`
+  );
+  pills.push(
+    h.telegram_configured
+      ? `<span class="pill pill-blue">${t("stTgReady")}</span>`
+      : `<span class="pill pill-muted">${t("stTgNotSet")}</span>`
+  );
+  if (h.quiet_hours_active) {
+    pills.push(`<span class="pill pill-amber">${t("stQuietHours", { n: h.queued_notifications })}</span>`);
+  }
+  if (h.radars_unhealthy > 0) {
+    pills.push(`<span class="pill pill-red">${t("stUnhealthy", { n: h.radars_unhealthy })}</span>`);
+  }
+  const stripEl = $("statusStrip");
+  if (stripEl) stripEl.innerHTML = pills.join("");
+  $("queuedCount").textContent = h.queued_notifications || 0;
+}
+
+// ---------- Rendering: Radars ----------
+function getSubcatName(id) {
+  if (!id || !state.catalog) return t("allRealEstate");
+  const sub = state.catalog.realEstate.subCategories.find((s) => Number(s.id) === Number(id));
+  if (!sub) return `#${id}`;
+  return state.lang === "ru" ? sub.categoryNameRu : `${sub.categoryName}`;
+}
+
+function getRegionName(code) {
+  if (!code || code === "all" || !state.catalog) return t("allRegions");
+  const r = state.catalog.regions.find((x) => x.code === code);
+  if (!r) return code;
+  return state.lang === "ru" ? r.name_ru : r.name;
+}
+
+function summarizeRadarPills(radar) {
+  const f = radar.filters || {};
+  const pills = [];
+  pills.push(`<span class="pill pill-blue">${esc(getSubcatName(radar.subcategory_id))}</span>`);
+  pills.push(`<span class="pill pill-muted">📍 ${esc(getRegionName(f.city))}</span>`);
+  if ((f.subCityIds || []).length > 0) {
+    pills.push(`<span class="pill pill-muted">${t("pillDistricts", { n: f.subCityIds.length })}</span>`);
+  }
+  if (f.priceStart || f.priceEnd) {
+    pills.push(`<span class="pill pill-muted">💰 ${f.priceStart || "0"}–${f.priceEnd || "∞"}</span>`);
+  }
+  if (f.businessAd === "false") pills.push(`<span class="pill pill-green">${t("pillOwner")}</span>`);
+  if (f.businessAd === "true") pills.push(`<span class="pill pill-muted">${t("pillAgency")}</span>`);
+  if (f.includeUnpriced) pills.push(`<span class="pill pill-muted">${t("pillRescue")}</span>`);
+  if (f.ignoreVip) pills.push(`<span class="pill pill-muted">${t("pillNoVip")}</span>`);
+  const optCount = Object.values(f.opts || {}).reduce((a, arr) => a + (arr?.length || 0), 0);
+  if (optCount > 0) pills.push(`<span class="pill pill-muted">${t("pillAttrs", { n: optCount })}</span>`);
+  return pills.join("");
+}
+
+function renderRadars() {
+  const container = $("radarsList");
+  if (!state.radars.length) {
+    container.innerHTML = `
+      <div class="empty-state">
+        <h3>${t("noRadarsTitle")}</h3>
+        <p>${t("noRadarsDesc")}</p>
+        <div class="empty-presets">
+          <button class="btn btn-primary" onclick="openModalWithPreset('mkr30_budget')">${t("preset30mkr")}</button>
+          <button class="btn btn-secondary" onclick="openModalWithPreset('mkr30_nearby')">${t("preset30Nearby")}</button>
+          <button class="btn btn-secondary" onclick="openModalWithPreset('ashgabat_budget_owners')">${t("presetAshBudget")}</button>
+          <button class="btn btn-secondary" onclick="openModalWithPreset('houses_budget')">${t("presetHouses")}</button>
+        </div>
+      </div>`;
+    return;
+  }
+  container.innerHTML = state.radars
+    .map((r) => {
+      const med = r.median_stats || {};
+      const medText = med.median_price_per_m2
+        ? `${fmtNum(Math.round(med.median_price_per_m2))}/m²`
+        : med.median_price
+        ? fmtNum(med.median_price)
+        : "—";
+      const statusBadge = r.last_error
+        ? `<span class="pill pill-red">${t("errCount", { n: r.consecutive_failures })}</span>`
+        : r.enabled
+        ? `<span class="pill pill-green">${t("watching", { m: Math.round(r.interval_seconds / 60) })}</span>`
+        : `<span class="pill pill-muted">${t("paused")}</span>`;
+
+      return `
+      <div class="radar-card ${r.enabled ? "" : "paused"}">
+        <div class="radar-top">
+          <div>
+            <h3 class="radar-title">#${r.id} ${esc(r.name)}</h3>
+            <span class="muted small">${t("lastScan")}: ${relTime(r.last_scanned_at)} ${r.baseline_done ? "" : t("baselinePending")}</span>
+          </div>
+          ${statusBadge}
+        </div>
+        <div class="radar-meta">${summarizeRadarPills(r)}</div>
+        <div class="radar-stats">
+          <div class="stat-box">
+            <div class="stat-val">${r.last_total_count !== null ? fmtNum(r.last_total_count) : "—"}</div>
+            <div class="stat-lbl">${t("onTmCars")}</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-val" style="color:${r.unread_count > 0 ? "#34d399" : "inherit"}">${r.new_total} (${r.unread_count} ${t("newShort")})</div>
+            <div class="stat-lbl">${t("foundMatches")}</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-val">${medText}</div>
+            <div class="stat-lbl">${t("radarMedian")}</div>
+          </div>
+        </div>
+        ${r.last_error ? `<div class="pill pill-red" style="border-radius:10px;white-space:normal">${esc(r.last_error)}</div>` : ""}
+        <div class="radar-actions">
+          <button class="btn btn-primary btn-xs" onclick="scanOne(${r.id}, this)">${t("scanNow")}</button>
+          <button class="btn btn-secondary btn-xs" onclick="viewRadarFeed(${r.id})">${t("btnFeed")}</button>
+          <button class="btn btn-secondary btn-xs" onclick="toggleRadar(${r.id}, ${!r.enabled})">${r.enabled ? t("btnPause") : t("btnResume")}</button>
+          <button class="btn btn-secondary btn-xs" onclick="openEditRadar(${r.id})">${t("btnEdit")}</button>
+          <a class="btn btn-secondary btn-xs" href="${esc(r.target_url)}" target="_blank" rel="noopener noreferrer">TmCars ↗</a>
+          <button class="btn btn-danger btn-xs" onclick="deleteRadar(${r.id}, '${escJsAttr(r.name)}')">🗑</button>
+        </div>
+      </div>`;
+    })
+    .join("");
+}
+
+function syncFeedRadarDropdown() {
+  const optionsHtml =
+    `<option value="">${t("allRadars")}</option>` +
+    state.radars.map((r) => `<option value="${r.id}">#${r.id} ${esc(r.name)}</option>`).join("");
+  for (const id of ["feedRadarFilter", "pulseRadarFilter"]) {
+    const sel = $(id);
+    if (!sel) continue;
+    const cur = sel.value;
+    sel.innerHTML = optionsHtml;
+    sel.value = cur;
+  }
+}
+
+// ---------- Visual Market Pulse Renderer ----------
+function fmtCurr(usdVal, tmtVal, suffix = "") {
+  if (state.pulseCurrency === "TMT") {
+    return tmtVal !== null && tmtVal !== undefined ? `${fmtNum(Math.round(tmtVal))} TMT${suffix}` : "—";
+  }
+  return usdVal !== null && usdVal !== undefined ? `$${fmtNum(Math.round(usdVal))}${suffix}` : "—";
+}
+
+function buildSparklineSvg(priceHistory) {
+  if (!priceHistory || priceHistory.length < 2) return "";
+  const vals = priceHistory.map((p) => Number(p.price)).filter((v) => v > 0);
+  if (vals.length < 2) return "";
+  const w = 74;
+  const h = 24;
+  const pad = 3;
+  const minV = Math.min(...vals);
+  const maxV = Math.max(...vals);
+  const span = Math.max(1, maxV - minV);
+  const pts = vals
+    .map((v, i) => {
+      const x = pad + (i / (vals.length - 1)) * (w - pad * 2);
+      const y = h - pad - ((v - minV) / span) * (h - pad * 2);
+      return `${x.toFixed(1)},${y.toFixed(1)}`;
+    })
+    .join(" ");
+  const dropped = vals[vals.length - 1] < vals[0];
+  const stroke = dropped ? "#34d399" : "#f59e0b";
+  return `<svg class="sparkline" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" aria-hidden="true">
+    <polyline fill="none" stroke="${stroke}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" points="${pts}" />
+  </svg>`;
+}
+
+function syncCurrencyButtons() {
+  document.querySelectorAll("#currencySwitch .lang-btn").forEach((b) => {
+    b.classList.toggle("active", b.dataset.curr === state.pulseCurrency);
+  });
+}
+
+function getMapRenderOpts() {
+  return {
+    districts: state.pulse?.districts || [],
+    currency: state.pulseCurrency,
+    lang: state.lang,
+    fmtCurr,
+    t,
+  };
+}
+
+function renderPulse() {
+  syncCurrencyButtons();
+  document.querySelectorAll("#pulseScopeSwitch .lang-btn").forEach((b) => {
+    b.classList.toggle("active", b.dataset.pscope === state.pulseScope);
+  });
+  const radSel = $("pulseRadarFilter");
+  if (radSel) radSel.classList.toggle("hidden", state.pulseScope !== "radars");
+
+  const p = state.pulse;
+  if (!p) return;
+  const s = p.summary || {};
+
+  const bannerEl = $("pulseScopeBanner");
+  if (bannerEl) {
+    if (p.scope === "market" && s.total_on_tmcars) {
+      bannerEl.textContent = t("scopeBannerMarket", {
+        total: fmtNum(s.total_on_tmcars),
+        dists: s.districts_covered || (p.districts || []).length,
+        sampled: fmtNum(s.total_listings || 0),
+      });
+    } else {
+      bannerEl.textContent = t("scopeBannerRadars");
+    }
+  }
+
+  // 0. Render Digital 2D Ashgabat Tactical Map & Heatmap
+  if (window.AshgabatMap) {
+    window.AshgabatMap.render(getMapRenderOpts());
+  }
+
+  // 1. KPI Hero Grid
+  const medPriceMain = fmtCurr(s.median_usd, s.median_tmt);
+  const medPriceAlt =
+    s.p25_usd && s.p75_usd
+      ? `${fmtCurr(s.p25_usd, s.p25_usd * (s.usd_to_tmt_rate || 19.5))} – ${fmtCurr(s.p75_usd, s.p75_usd * (s.usd_to_tmt_rate || 19.5))}`
+      : state.pulseCurrency === "USD" && s.median_tmt
+      ? `≈ ${fmtNum(s.median_tmt)} TMT`
+      : `1 USD = ${s.usd_to_tmt_rate || 19.5} TMT`;
+  const medPerM2Main = fmtCurr(s.median_usd_per_m2, s.median_tmt_per_m2, "/m²");
+
+  const heroTotalVal = p.scope === "market" && s.total_on_tmcars ? s.total_on_tmcars : s.total_listings || 0;
+  $("pulseKpis").innerHTML = `
+    <div class="kpi-card">
+      <div class="kpi-label">${t("kpiTracked")}</div>
+      <div class="kpi-value">${fmtNum(heroTotalVal)}</div>
+      <div class="kpi-sub">${t("kpiPricedSub", { n: s.priced_listings || 0, a: s.area_listings || 0 })}</div>
+    </div>
+    <div class="kpi-card accent">
+      <div class="kpi-label">${t("kpiMedianPrice")}</div>
+      <div class="kpi-value">${medPriceMain}</div>
+      <div class="kpi-sub">${medPriceAlt}</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">${t("kpiMedianPerM2")}</div>
+      <div class="kpi-value">${medPerM2Main}</div>
+      <div class="kpi-sub">1 USD = ${s.usd_to_tmt_rate || 19.5} TMT</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">${t("kpiHotDeals")}</div>
+      <div class="kpi-value" style="color:#34d399">${s.a_plus_count || 0} A+ · ${s.hot_deals_count || 0}</div>
+      <div class="kpi-sub">${t("kpiDealsSub", { drops: s.price_drops_count || 0, dom: s.avg_days_on_market ?? "—" })}</div>
+    </div>
+  `;
+
+  // 1b. Personal 30 mkr vs Rest of Ashgabat Benchmark Strip
+  const benchEl = $("pulseBenchmarkStrip");
+  const bm = p.mkr30_vs_city || {};
+  if (benchEl) {
+    if (bm.mkr30_median_usd && bm.city_median_usd) {
+      benchEl.classList.remove("hidden");
+      const diffBadge =
+        bm.diff_pct !== null && bm.diff_pct !== undefined
+          ? bm.diff_pct <= 0
+            ? `<span class="pill pill-green">${t("benchCheaper", { pct: Math.abs(bm.diff_pct) })}</span>`
+            : `<span class="pill pill-red">${t("benchPricier", { pct: bm.diff_pct })}</span>`
+          : "";
+      benchEl.innerHTML = `
+        <strong>${t("bench30VsCity")}</strong>
+        <div class="benchmark-nums">
+          <span><strong>30 mkr:</strong> ${fmtCurr(bm.mkr30_median_usd, bm.mkr30_median_tmt)} <span class="muted">(${bm.mkr30_count})</span></span>
+          <span class="muted">vs</span>
+          <span><strong>Ashgabat:</strong> ${fmtCurr(bm.city_median_usd, bm.city_median_tmt)} <span class="muted">(${bm.city_count})</span></span>
+          ${diffBadge}
+        </div>`;
+    } else {
+      benchEl.classList.add("hidden");
+    }
+  }
+
+  // 1c. ⚡ AI Opportunity Board ("Call These First!")
+  const oppReasonLabel = (code) => {
+    const map = {
+      deep_discount: "rsnDeepDiscount",
+      below_median: "rsnBelowMedian",
+      good_value: "rsnGoodValue",
+      price_drop: "rsnPriceDrop",
+      owner: "rsnOwner",
+      urgent: "rsnUrgent",
+      docs_ready: "rsnDocs",
+      negotiate_long: "rsnNegLong",
+      negotiate: "rsnNeg",
+      risk_ipoteka: "rsnIpoteka",
+      risk_demolition: "rsnDemolition",
+      risk_karobka: "rsnKarobka",
+      overpriced: "rsnOverpriced",
+    };
+    return t(map[code] || code);
+  };
+  const oppTierCls = (sc) => (sc >= 76 ? "tier-a" : sc >= 63 ? "tier-b" : sc >= 46 ? "tier-c" : "tier-d");
+  const oppList = p.opportunity_board || [];
+  const oppEl = $("pulseOpportunityBoard");
+  if (oppEl) {
+    oppEl.innerHTML = oppList.length
+      ? oppList
+          .map((m) => {
+            const sc = m.opportunity_score || 50;
+            const np = m.normalized_price || {};
+            const pLabel = np.usd ? fmtCurr(np.usd, np.tmt) : m.effective_price ? fmtNum(m.effective_price) : t("priceNotListed");
+            const reasonsHtml = (m.opportunity_reasons || [])
+              .map((r) => `<span class="pill ${r.startsWith("risk_") || r === "overpriced" ? "pill-red" : "pill-muted"}">${oppReasonLabel(r)}</span>`)
+              .join("");
+            const dims = [
+              m.rooms ? `🚪 ${m.rooms}${t("roomsShort")}` : "",
+              m.land_sotok ? `🌿 ${m.land_sotok} ${t("sotokShort")}` : "",
+              m.area_m2 ? `📐 ${m.area_m2}m²` : "",
+            ].filter(Boolean).join(" · ");
+            return `
+            <div class="opp-card-item">
+              <div class="opp-score-ring ${oppTierCls(sc)}">
+                <span class="opp-score-num">${sc}</span>
+                <span class="opp-score-grade">${esc(m.opportunity_grade || "")}</span>
+              </div>
+              <div class="pulse-info">
+                <div class="pulse-title"><a href="${esc(m.full_url)}" target="_blank" rel="noopener noreferrer" style="color:var(--text)">${esc(m.title)}</a></div>
+                <div class="pulse-meta">
+                  <span>📍 ${esc(m.district || m.city_name || "—")}</span>
+                  ${dims ? `<span>${dims}</span>` : ""}
+                </div>
+                ${reasonsHtml ? `<div class="pulse-meta" style="margin-top:4px">${reasonsHtml}</div>` : ""}
+              </div>
+              <div class="pulse-right">
+                <span class="pulse-price">${pLabel}</span>
+                <div class="opp-actions">
+                  ${m.match_id ? `<button type="button" class="btn btn-secondary btn-xs" onclick="setMatchStatus(${m.match_id}, '${m.user_status === "saved" ? "seen" : "saved"}')">${m.user_status === "saved" ? "★" : "☆"}</button>` : ""}
+                  <a class="btn btn-primary btn-xs" href="${esc(m.full_url)}" target="_blank" rel="noopener noreferrer">↗</a>
+                </div>
+              </div>
+            </div>`;
+          })
+          .join("")
+      : `<p class="muted small" style="margin:6px 0">${t("noPulseData")}</p>`;
+  }
+
+  // 1d. 📊 Price Distribution Histogram + Quartiles
+  const histEl = $("pulsePriceHistogram");
+  const quartEl = $("pulseQuartiles");
+  const hist = p.price_histogram || [];
+  if (histEl) {
+    const maxCnt = Math.max(1, ...hist.map((h) => h.count || 0));
+    histEl.innerHTML = `
+      <div class="hist-chart">
+        ${hist
+          .map((h) => {
+            const pct = h.count > 0 ? Math.max(10, Math.round((h.count / maxCnt) * 100)) : 4;
+            const loArg = h.min_usd === null || h.min_usd === undefined ? "null" : h.min_usd;
+            const hiArg = h.max_usd === null || h.max_usd === undefined ? "null" : h.max_usd;
+            return `
+            <button type="button" class="hist-col" onclick="openFeedWithPriceRange(${loArg}, ${hiArg})" title="${esc(h.label)}: ${h.count}">
+              <span class="hist-cnt">${h.count}</span>
+              <div class="hist-bar-wrap">
+                <div class="hist-bar ${h.in_target ? "in-target" : ""}" style="height:${pct}%"></div>
+              </div>
+              <span class="hist-lbl">${esc(h.label)}</span>
+            </button>`;
+          })
+          .join("")}
+      </div>`;
+  }
+  if (quartEl) {
+    const rate = s.usd_to_tmt_rate || 19.5;
+    quartEl.innerHTML = `
+      <div class="q-box"><div class="q-lbl">${t("qBargain")}</div><div class="q-val" style="color:#34d399">${fmtCurr(s.p25_usd, s.p25_usd ? s.p25_usd * rate : null)}</div></div>
+      <div class="q-box"><div class="q-lbl">${t("qMedian")}</div><div class="q-val">${fmtCurr(s.median_usd, s.median_tmt)}</div></div>
+      <div class="q-box"><div class="q-lbl">${t("qHigh")}</div><div class="q-val" style="color:#fbbf24">${fmtCurr(s.p75_usd, s.p75_usd ? s.p75_usd * rate : null)}</div></div>
+    `;
+  }
+
+  // 1e. 🎯 Interactive SVG Value Scatter Plot (Area m² vs Price)
+  const scatterEl = $("pulseScatterPlot");
+  const pts = p.scatter_points || [];
+  if (scatterEl) {
+    if (pts.length < 2) {
+      scatterEl.innerHTML = `<p class="muted small" style="margin:6px 0">${t("noScatterData")}</p>`;
+    } else {
+      const W = 380, H = 200, padL = 44, padR = 14, padT = 16, padB = 26;
+      const areas = pts.map((d) => d.area_m2);
+      const prices = pts.map((d) => d.usd);
+      const minA = Math.max(10, Math.floor(Math.min(...areas) * 0.9));
+      const maxA = Math.ceil(Math.max(...areas) * 1.08);
+      const minP = Math.max(0, Math.floor(Math.min(...prices) * 0.9));
+      const maxP = Math.ceil(Math.max(...prices) * 1.08);
+      const sx = (a) => padL + ((a - minA) / Math.max(1, maxA - minA)) * (W - padL - padR);
+      const sy = (pr) => H - padB - ((pr - minP) / Math.max(1, maxP - minP)) * (H - padT - padB);
+
+      // Fair-Value Median $/m² Trend Line
+      let trendLine = "";
+      const medPpm2 = s.median_usd_per_m2;
+      if (medPpm2 && medPpm2 > 0) {
+        const y1 = sy(Math.min(maxP, Math.max(minP, minA * medPpm2)));
+        const y2 = sy(Math.min(maxP, Math.max(minP, maxA * medPpm2)));
+        trendLine = `
+          <line x1="${padL}" y1="${y1.toFixed(1)}" x2="${W - padR}" y2="${y2.toFixed(1)}" stroke="#34d399" stroke-width="1.4" stroke-dasharray="4 4" opacity="0.7" />
+          <text x="${W - padR - 4}" y="${Math.max(padT + 10, y2 - 4).toFixed(1)}" fill="#34d399" font-size="9" text-anchor="end">${t("fairValueLine")} ($${Math.round(medPpm2)}/m²)</text>
+        `;
+      }
+
+      const dots = pts
+        .map((d, idx) => {
+          const cx = sx(d.area_m2).toFixed(1);
+          const cy = sy(d.usd).toFixed(1);
+          const fill = d.opportunity_score >= 72 ? "#10b981" : d.opportunity_score >= 55 ? "#38bdf8" : "#f59e0b";
+          const isHouse = d.property_type === "house" || d.property_type === "dacha";
+          if (isHouse) {
+            return `<rect class="scatter-dot" x="${(Number(cx) - 4.5).toFixed(1)}" y="${(Number(cy) - 4.5).toFixed(1)}" width="9" height="9" transform="rotate(45 ${cx} ${cy})" fill="${fill}" stroke="#090d14" stroke-width="1" opacity="0.92" onclick="inspectScatterPoint(${idx})"><title>${esc(d.title)} — $${fmtNum(d.usd)} · ${d.area_m2}m²</title></rect>`;
+          }
+          return `<circle class="scatter-dot" cx="${cx}" cy="${cy}" r="5" fill="${fill}" stroke="#090d14" stroke-width="1" opacity="0.9" onclick="inspectScatterPoint(${idx})"><title>${esc(d.title)} — $${fmtNum(d.usd)} · ${d.area_m2}m²</title></circle>`;
+        })
+        .join("");
+
+      const midP = Math.round((minP + maxP) / 2);
+      const midA = Math.round((minA + maxA) / 2);
+      scatterEl.innerHTML = `
+        <div class="scatter-wrap">
+          <svg class="scatter-svg" viewBox="0 0 ${W} ${H}">
+            <line x1="${padL}" y1="${padT}" x2="${padL}" y2="${H - padB}" stroke="#334155" stroke-width="1" />
+            <line x1="${padL}" y1="${H - padB}" x2="${W - padR}" y2="${H - padB}" stroke="#334155" stroke-width="1" />
+            <line x1="${padL}" y1="${sy(midP).toFixed(1)}" x2="${W - padR}" y2="${sy(midP).toFixed(1)}" stroke="#1e293b" stroke-width="1" />
+            <text x="${padL - 5}" y="${padT + 6}" fill="#94a3b8" font-size="9" text-anchor="end">$${Math.round(maxP / 1000)}k</text>
+            <text x="${padL - 5}" y="${(sy(midP) + 3).toFixed(1)}" fill="#94a3b8" font-size="9" text-anchor="end">$${Math.round(midP / 1000)}k</text>
+            <text x="${padL - 5}" y="${H - padB}" fill="#94a3b8" font-size="9" text-anchor="end">$${Math.round(minP / 1000)}k</text>
+            <text x="${padL}" y="${H - 8}" fill="#94a3b8" font-size="9">${minA}m²</text>
+            <text x="${sx(midA).toFixed(1)}" y="${H - 8}" fill="#94a3b8" font-size="9" text-anchor="middle">${midA}m²</text>
+            <text x="${W - padR}" y="${H - 8}" fill="#94a3b8" font-size="9" text-anchor="end">${maxA}m²</text>
+            ${trendLine}
+            ${dots}
+          </svg>
+        </div>`;
+    }
+  }
+
+  // 1e-0. 🧭 5-Zone Ashgabat True Price Comparison Matrix (Full Market Census)
+  const zonesCard = $("pulseZonesCard");
+  const zonesBox = $("pulseZonesMatrix");
+  const zonesList = p.zones || [];
+  if (zonesCard && zonesBox) {
+    if (!zonesList.length) {
+      zonesCard.classList.add("hidden");
+    } else {
+      zonesCard.classList.remove("hidden");
+      const zLabels = {
+        Center: state.lang === "ru" ? "🏛️ Центр" : "🏛️ Center",
+        South: state.lang === "ru" ? "✨ Юг (Элитки)" : "✨ South (Elitki)",
+        East: state.lang === "ru" ? "🏙️ Восток (Мир)" : "🏙️ East (Mir)",
+        West: state.lang === "ru" ? "🌅 Запад (Дома)" : "🌅 West (Houses)",
+        North: state.lang === "ru" ? "🧭 Север (Чоганлы)" : "🧭 North (Çoganly)",
+      };
+      const rate = s.usd_to_tmt_rate || 19.5;
+      zonesBox.innerHTML = `<div class="matrix-list">${zonesList
+        .map((z) => {
+          const med = fmtCurr(z.median_usd, z.median_usd ? z.median_usd * rate : null);
+          const ppm2 = z.median_usd_per_m2 ? fmtCurr(z.median_usd_per_m2, z.median_usd_per_m2 * rate, "/m²") : "—";
+          return `
+          <div class="matrix-row" style="cursor:default">
+            <div><div class="matrix-name">${zLabels[z.zone] || z.zone}</div><div class="matrix-sub">${fmtNum(z.total_on_tmcars)} ${t("sortCount").toLowerCase()}</div></div>
+            <div class="matrix-sub">${ppm2}<br/>🎯 $40k–55k: <b style="color:#34d399">${z.budget_40_55_pct}%</b></div>
+            <div class="matrix-med">${med}</div>
+          </div>`;
+        })
+        .join("")}</div>`;
+    }
+  }
+
+  // 1f. 🚪 Rooms Matrix & 🏡 Property Type Matrix
+  const roomsEl = $("pulseRoomsMatrix");
+  const roomRows = p.room_breakdown || [];
+  if (roomsEl) {
+    roomsEl.innerHTML = roomRows.length
+      ? `<div class="matrix-list">${roomRows
+          .map((r) => {
+            const label = r.key === "4" ? `4+ ${t("roomsShort")}` : `${r.key} ${t("roomsShort")}`;
+            const range = r.min_usd && r.max_usd ? `$${Math.round(r.min_usd / 1000)}k–$${Math.round(r.max_usd / 1000)}k` : "—";
+            const ppm2 = r.median_usd_per_m2 ? fmtCurr(r.median_usd_per_m2, r.median_tmt_per_m2, "/m²") : "";
+            return `
+            <div class="matrix-row" onclick="openFeedWithRoom('${r.key}')">
+              <div><div class="matrix-name">🚪 ${label}</div><div class="matrix-sub">${t("adsCount", { n: r.count })}</div></div>
+              <div class="matrix-sub">${range}${ppm2 ? `<br/>${ppm2}` : ""}</div>
+              <div class="matrix-med">${fmtCurr(r.median_usd, r.median_tmt)}</div>
+            </div>`;
+          })
+          .join("")}</div>`
+      : `<p class="muted small" style="margin:6px 0">${t("noMatrixData")}</p>`;
+  }
+
+  const typeEl = $("pulseTypeMatrix");
+  const typeRows = p.type_breakdown || [];
+  const typeMeta = {
+    house: { label: t("typeHouse"), filter: "house" },
+    dacha: { label: t("badgeDacha"), filter: "house" },
+    flat: { label: t("typeFlat"), filter: "flat" },
+    elitka: { label: t("typeElitka"), filter: "elitka" },
+  };
+  if (typeEl) {
+    typeEl.innerHTML = typeRows.length
+      ? `<div class="matrix-list">${typeRows
+          .map((r) => {
+            const meta = typeMeta[r.key] || { label: r.key, filter: "all" };
+            const range = r.min_usd && r.max_usd ? `$${Math.round(r.min_usd / 1000)}k–$${Math.round(r.max_usd / 1000)}k` : "—";
+            const ppm2 = r.median_usd_per_m2 ? fmtCurr(r.median_usd_per_m2, r.median_tmt_per_m2, "/m²") : "";
+            return `
+            <div class="matrix-row" onclick="openFeedWithType('${meta.filter}')">
+              <div><div class="matrix-name">${meta.label}</div><div class="matrix-sub">${t("adsCount", { n: r.count })}</div></div>
+              <div class="matrix-sub">${range}${ppm2 ? `<br/>${ppm2}` : ""}</div>
+              <div class="matrix-med">${fmtCurr(r.median_usd, r.median_tmt)}</div>
+            </div>`;
+          })
+          .join("")}</div>`
+      : `<p class="muted small" style="margin:6px 0">${t("noMatrixData")}</p>`;
+  }
+
+  // 1g. 🛡️ Market Signals & Buyer Risk 6-Tile Board
+  const sigEl = $("pulseSignalsGrid");
+  const sig = p.signals || {};
+  if (sigEl) {
+    const tiles = [
+      { key: "owner", label: t("sigOwner"), cls: "good clickable", onclick: "openFeedWithSignal('owner')" },
+      { key: "urgent", label: t("sigUrgent"), cls: "warn clickable", onclick: "openFeedWithSignal('urgent')" },
+      { key: "docs_ready", label: t("badgeDocs"), cls: "good", onclick: "" },
+      { key: "ipoteka", label: t("badgeIpoteka"), cls: "risk", onclick: "" },
+      { key: "karobka", label: t("badgeKarobka"), cls: "warn", onclick: "" },
+      { key: "demolition", label: t("badgeDemolition"), cls: "risk", onclick: "" },
+    ];
+    sigEl.innerHTML = tiles
+      .map((tile) => {
+        const d = sig[tile.key] || { count: 0, pct: 0 };
+        const clickAttr = tile.onclick ? `onclick="${tile.onclick}"` : "";
+        return `
+        <div class="signal-tile ${tile.cls}" ${clickAttr}>
+          <div class="signal-val">${d.count}</div>
+          <div class="signal-lbl">${tile.label}</div>
+          <div class="signal-pct">${d.pct}%</div>
+        </div>`;
+      })
+      .join("");
+  }
+
+  // 1h. 📅 7-Day Supply Flow Activity Sparkbars
+  const actEl = $("pulseDailyActivity");
+  const act = p.daily_activity || [];
+  if (actEl) {
+    if (!act.length) {
+      actEl.innerHTML = `<p class="muted small" style="margin:6px 0">${t("noPulseData")}</p>`;
+    } else {
+      const maxA = Math.max(1, ...act.map((a) => a.count || 0));
+      actEl.innerHTML = `
+        <div class="activity-chart">
+          ${act
+            .map((a) => {
+              const pct = Math.max(12, Math.round((a.count / maxA) * 100));
+              const dayLbl = (a.date || "").slice(5);
+              return `
+              <div class="activity-col">
+                <span class="hist-cnt">${a.count}</span>
+                <div class="hist-bar-wrap"><div class="activity-bar" style="height:${pct}%"></div></div>
+                <span class="hist-lbl">${esc(dayLbl)}</span>
+              </div>`;
+            })
+            .join("")}
+        </div>`;
+    }
+  }
+
+  // 2. District Leaderboard Horizontal Bars
+  const distContainer = $("pulseDistrictBars");
+  let dists = [...(p.districts || [])];
+  if (!dists.length) {
+    distContainer.innerHTML = `<p class="muted small" style="margin:8px 0">${t("noPulseData")}</p>`;
+  } else {
+    const sortKey = state.districtSort;
+    if (sortKey === "budget") {
+      dists.sort((a, b) => (b.budget_40_55_pct || 0) - (a.budget_40_55_pct || 0) || b.count - a.count);
+    } else if (sortKey === "price") {
+      dists.sort((a, b) => (a.median_usd == null) - (b.median_usd == null) || (a.median_usd || 1e9) - (b.median_usd || 1e9));
+    } else if (sortKey === "count") {
+      dists.sort((a, b) => b.count - a.count);
+    } else {
+      dists.sort((a, b) => (a.median_usd_per_m2 == null) - (b.median_usd_per_m2 == null) || (a.median_usd_per_m2 || 1e9) - (b.median_usd_per_m2 || 1e9));
+    }
+    const metricVal = (d) =>
+      sortKey === "budget"
+        ? Number(d.budget_40_55_pct || 0)
+        : sortKey === "count"
+        ? d.count
+        : sortKey === "price"
+        ? (state.pulseCurrency === "TMT" ? d.median_tmt : d.median_usd) || 0
+        : (state.pulseCurrency === "TMT" ? d.median_tmt_per_m2 : d.median_usd_per_m2) || 0;
+
+    const maxMetric = Math.max(1, ...dists.map(metricVal));
+
+    distContainer.innerHTML = dists
+      .slice(0, 26)
+      .map((d) => {
+        const val = metricVal(d);
+        const pct = Math.max(6, Math.round((val / maxMetric) * 100));
+        const barColor =
+          sortKey === "budget"
+            ? "#10b981"
+            : sortKey === "count"
+            ? "#3b82f6"
+            : pct < 48
+            ? "#10b981"
+            : pct < 75
+            ? "#f59e0b"
+            : "#ef4444";
+
+        const rightLabel =
+          sortKey === "budget"
+            ? `${d.budget_40_55_pct || 0}% ($40k–55k)`
+            : sortKey === "count"
+            ? t("adsCount", { n: d.count })
+            : sortKey === "price"
+            ? fmtCurr(d.median_usd, d.median_tmt)
+            : d.median_usd_per_m2
+            ? fmtCurr(d.median_usd_per_m2, d.median_tmt_per_m2, "/m²")
+            : fmtCurr(d.median_usd, d.median_tmt);
+
+        const footLeft = `${t("adsCount", { n: d.count })}${d.median_usd ? ` · ${t("radarMedian")}: ${fmtCurr(d.median_usd, d.median_tmt)}` : ""}`;
+        const footRight =
+          d.budget_40_55_pct !== undefined
+            ? `🎯 $40k–55k: ${d.budget_40_55_pct}%${d.median_usd_per_m2 ? ` · ${fmtCurr(d.median_usd_per_m2, d.median_tmt_per_m2, "/m²")}` : ""}`
+            : d.median_usd_per_m2
+            ? fmtCurr(d.median_usd_per_m2, d.median_tmt_per_m2, "/m²")
+            : "";
+
+        return `
+        <div class="district-row" onclick="openDistrictInFeed('${escJsAttr(d.district)}')">
+          <div class="district-row-top">
+            <span class="district-name">${esc(d.district)}</span>
+            <span class="district-val">${rightLabel}</span>
+          </div>
+          <div class="district-track">
+            <div class="district-fill" style="width:${pct}%;background:${barColor}"></div>
+          </div>
+          <div class="district-row-foot">
+            <span>${footLeft}</span>
+            <span>${footRight}</span>
+          </div>
+        </div>`;
+      })
+      .join("");
+  }
+
+  // 3. Recent Price Drops with SVG Sparklines (Top Deals now powered by ⚡ Opportunity Board!)
+  const drops = p.recent_drops || [];
+  $("pulseRecentDrops").innerHTML = drops.length
+    ? drops
+        .map((m) => {
+          const d = m.latest_price_drop;
+          return `
+          <a class="pulse-item" href="${esc(m.full_url)}" target="_blank" rel="noopener noreferrer">
+            <div class="pulse-info">
+              <div class="pulse-title">${esc(m.title)}</div>
+              <div class="pulse-meta">
+                <span><s>${fmtNum(d.previous_price)}</s> → <strong>${fmtNum(d.price)}</strong></span>
+                <span class="pill pill-green">${d.delta_pct}%</span>
+              </div>
+            </div>
+            <div class="pulse-right">
+              ${buildSparklineSvg(m.price_history)}
+            </div>
+          </a>`;
+        })
+        .join("")
+    : `<p class="muted small" style="margin:6px 0">${t("noDropsYet")}</p>`;
+
+  // 5. Longest Sitting on Market
+  const sitting = p.longest_on_market || [];
+  $("pulseLongestSitting").innerHTML = sitting.length
+    ? sitting
+        .map((m) => {
+          const np = m.normalized_price || {};
+          const pLabel = np.usd ? fmtCurr(np.usd, np.tmt) : (m.effective_price ? fmtNum(m.effective_price) : t("priceNotListed"));
+          return `
+          <a class="pulse-item" href="${esc(m.full_url)}" target="_blank" rel="noopener noreferrer">
+            <div class="pulse-info">
+              <div class="pulse-title">${esc(m.title)}</div>
+              <div class="pulse-meta">
+                <span>📍 ${esc(m.district || m.city_name || "—")}</span>
+                ${m.area_m2 ? `<span>📐 ${m.area_m2}m²</span>` : ""}
+              </div>
+            </div>
+            <div class="pulse-right">
+              <span class="pulse-price">${pLabel}</span>
+              <span class="pill pill-amber">${t("daysOnMarket", { d: m.days_on_market })}</span>
+            </div>
+          </a>`;
+        })
+        .join("")
+    : `<p class="muted small" style="margin:6px 0">${t("noSittingYet")}</p>`;
+}
+
+window.openDistrictInFeed = (districtName) => {
+  state.activeDistrict = districtName;
+  $("feedRadarFilter").value = $("pulseRadarFilter").value;
+  setFeedMode("baseline");
+  switchTab("feed");
+};
+
+function resetFeedFilterStateOnly() {
+  state.feedFilters = {
+    q: "",
+    minPrice: null,
+    maxPrice: null,
+    ptype: "all",
+    rooms: "all",
+    onlyOwner: false,
+    onlyUrgent: false,
+    onlyPhoto: false,
+    onlyPriced: false,
+    hideVip: false,
+    hideRisks: false,
+  };
+  $("feedSearch").value = "";
+  $("feedPriceMin").value = "";
+  $("feedPriceMax").value = "";
+  ["feedOnlyOwner", "feedOnlyUrgent", "feedOnlyPhoto", "feedOnlyPriced", "feedHideVip", "feedHideRisks"].forEach(
+    (id) => ($(id).checked = false)
+  );
+  document.querySelectorAll("#feedTypePills .filter-pill").forEach((b) =>
+    b.classList.toggle("active", b.dataset.ptype === "all")
+  );
+  document.querySelectorAll("#feedRoomsPills .filter-pill").forEach((b) =>
+    b.classList.toggle("active", b.dataset.rooms === "all")
+  );
+}
+
+window.openFeedWithPriceRange = (minUsd, maxUsd) => {
+  resetFeedFilterStateOnly();
+  state.activeDistrict = "";
+  state.feedFilters.minPrice = minUsd;
+  state.feedFilters.maxPrice = maxUsd;
+  $("feedPriceMin").value = minUsd ?? "";
+  $("feedPriceMax").value = maxUsd ?? "";
+  $("feedRadarFilter").value = $("pulseRadarFilter").value;
+  $("feedFilterDrawer").classList.add("hidden");
+  setFeedMode("baseline");
+  switchTab("feed");
+};
+
+window.openFeedWithRoom = (roomKey) => {
+  resetFeedFilterStateOnly();
+  state.activeDistrict = "";
+  state.feedFilters.rooms = String(roomKey);
+  document.querySelectorAll("#feedRoomsPills .filter-pill").forEach((b) =>
+    b.classList.toggle("active", b.dataset.rooms === String(roomKey))
+  );
+  $("feedRadarFilter").value = $("pulseRadarFilter").value;
+  $("feedFilterDrawer").classList.add("hidden");
+  setFeedMode("baseline");
+  switchTab("feed");
+};
+
+window.openFeedWithType = (ptype) => {
+  resetFeedFilterStateOnly();
+  state.activeDistrict = "";
+  state.feedFilters.ptype = ptype;
+  document.querySelectorAll("#feedTypePills .filter-pill").forEach((b) =>
+    b.classList.toggle("active", b.dataset.ptype === ptype)
+  );
+  $("feedRadarFilter").value = $("pulseRadarFilter").value;
+  $("feedFilterDrawer").classList.add("hidden");
+  setFeedMode("baseline");
+  switchTab("feed");
+};
+
+window.openFeedWithSignal = (sigKey) => {
+  resetFeedFilterStateOnly();
+  state.activeDistrict = "";
+  if (sigKey === "owner") {
+    state.feedFilters.onlyOwner = true;
+    $("feedOnlyOwner").checked = true;
+  } else if (sigKey === "urgent") {
+    state.feedFilters.onlyUrgent = true;
+    $("feedOnlyUrgent").checked = true;
+  }
+  $("feedRadarFilter").value = $("pulseRadarFilter").value;
+  $("feedFilterDrawer").classList.add("hidden");
+  setFeedMode("baseline");
+  switchTab("feed");
+};
+
+window.inspectScatterPoint = (idx) => {
+  const pts = state.pulse?.scatter_points || [];
+  const d = pts[idx];
+  const box = $("scatterInspector");
+  if (!d || !box) return;
+  box.classList.remove("hidden");
+  box.innerHTML = `
+    <div style="min-width:0;flex:1">
+      <div style="font-weight:750;font-size:0.86rem">${esc(d.title)}</div>
+      <div class="muted small">📍 ${esc(d.district)} · 📐 ${d.area_m2}m² · ${fmtCurr(d.usd, d.tmt)} (${fmtCurr(d.usd_per_m2, d.tmt_per_m2, "/m²")}) · ⚡ ${d.opportunity_score}</div>
+    </div>
+    <a class="btn btn-primary btn-xs" href="${esc(d.full_url)}" target="_blank" rel="noopener noreferrer">${t("btnOpen")}</a>
+  `;
+};
+
+window.watchDistrictFromMap = (districtKey, labelRu, subCityId, cityCode) => {
+  openNewRadarModal();
+  const disp = state.lang === "ru" ? labelRu : districtKey.split(" (")[0];
+  $("fName").value = `${disp} · $40k–$55k`;
+  $("fCity").value = cityCode || "AG";
+  $("fPriceStart").value = "40000";
+  $("fPriceEnd").value = "55000";
+  $("fIncludeUnpriced").checked = true;
+  state.selectedSubCities = new Set(subCityId ? [String(subCityId)] : []);
+  renderSubCities();
+  renderDynamicOptions();
+  updateUrlPreview();
+  toast(t("toastPresetLoaded"));
+};
+
+// ---------- Instant Client-Side Feed Filtering & Sorting ----------
+function getNormalizedUsdPrice(m) {
+  const np = m.normalized_price || {};
+  if (np.usd !== null && np.usd !== undefined) return Number(np.usd);
+  if (m.effective_price !== null && m.effective_price !== undefined) return Number(m.effective_price);
+  return null;
+}
+
+function getNormalizedUsdPerM2(m) {
+  const np = m.normalized_price || {};
+  if (np.usd_per_m2 !== null && np.usd_per_m2 !== undefined) return Number(np.usd_per_m2);
+  if (m.price_per_m2 !== null && m.price_per_m2 !== undefined) return Number(m.price_per_m2);
+  return null;
+}
+
+function countActiveFeedFilters() {
+  const f = state.feedFilters;
+  let c = 0;
+  if ((f.q || "").trim()) c++;
+  if (f.minPrice !== null && f.minPrice !== "") c++;
+  if (f.maxPrice !== null && f.maxPrice !== "") c++;
+  if (f.ptype !== "all") c++;
+  if (f.rooms !== "all") c++;
+  if (f.onlyOwner) c++;
+  if (f.onlyUrgent) c++;
+  if (f.onlyPhoto) c++;
+  if (f.onlyPriced) c++;
+  if (f.hideVip) c++;
+  if (f.hideRisks) c++;
+  return c;
+}
+
+function updateFeedFilterBadge() {
+  const cnt = countActiveFeedFilters();
+  const badge = $("feedFilterCountBadge");
+  const btn = $("btnToggleFeedFilters");
+  if (badge) {
+    badge.textContent = cnt;
+    badge.classList.toggle("hidden", cnt === 0);
+  }
+  if (btn) btn.classList.toggle("active-filters", cnt > 0);
+}
+
+function applyFeedSortAndFilters(rawList, sortKey, useFilters) {
+  let list = [...(rawList || [])];
+  if (useFilters) {
+    const f = state.feedFilters;
+    const q = (f.q || "").trim().toLowerCase();
+    const minP = f.minPrice !== null && f.minPrice !== "" ? Number(f.minPrice) : null;
+    const maxP = f.maxPrice !== null && f.maxPrice !== "" ? Number(f.maxPrice) : null;
+
+    list = list.filter((m) => {
+      const tags = m.tags || {};
+      const usd = getNormalizedUsdPrice(m);
+
+      if (q) {
+        const hay = `${m.title || ""} ${m.description || ""} ${m.district || ""} ${m.city_name || ""} ${m.radar_name || ""}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      if (minP !== null && (usd === null || usd < minP)) return false;
+      if (maxP !== null && (usd === null || usd > maxP)) return false;
+
+      if (f.ptype !== "all") {
+        const pt = m.property_type || "flat";
+        if (f.ptype === "house") {
+          if (pt !== "house" && pt !== "dacha") return false;
+        } else if (pt !== f.ptype) {
+          return false;
+        }
+      }
+      if (f.rooms !== "all") {
+        const want = Number(f.rooms);
+        const r = m.rooms;
+        if (!r) return false;
+        if (want >= 4 ? r < 4 : r !== want) return false;
+      }
+      if (f.onlyOwner && !tags.is_owner_text) return false;
+      if (f.onlyUrgent && !tags.is_urgent) return false;
+      if (f.onlyPhoto && !m.image_url) return false;
+      if (f.onlyPriced && usd === null) return false;
+      if (f.hideVip && m.is_vip) return false;
+      if (f.hideRisks && (tags.is_ipoteka || tags.is_demolition)) return false;
+      return true;
+    });
+  }
+
+  // Always put missing-metric items cleanly at the bottom when sorting by a numeric metric
+  const numCmpAsc = (aVal, bVal) => {
+    const aOk = aVal !== null && aVal !== undefined && !Number.isNaN(aVal);
+    const bOk = bVal !== null && bVal !== undefined && !Number.isNaN(bVal);
+    if (!aOk && !bOk) return 0;
+    if (!aOk) return 1;
+    if (!bOk) return -1;
+    return aVal - bVal;
+  };
+  const numCmpDesc = (aVal, bVal) => {
+    const aOk = aVal !== null && aVal !== undefined && !Number.isNaN(aVal);
+    const bOk = bVal !== null && bVal !== undefined && !Number.isNaN(bVal);
+    if (!aOk && !bOk) return 0;
+    if (!aOk) return 1;
+    if (!bOk) return -1;
+    return bVal - aVal;
+  };
+
+  if (sortKey === "score_desc") {
+    list.sort((a, b) => numCmpDesc(a.opportunity_score, b.opportunity_score));
+  } else if (sortKey === "price_asc") {
+    list.sort((a, b) => numCmpAsc(getNormalizedUsdPrice(a), getNormalizedUsdPrice(b)));
+  } else if (sortKey === "price_desc") {
+    list.sort((a, b) => numCmpDesc(getNormalizedUsdPrice(a), getNormalizedUsdPrice(b)));
+  } else if (sortKey === "ppm2_asc") {
+    list.sort((a, b) => numCmpAsc(getNormalizedUsdPerM2(a), getNormalizedUsdPerM2(b)));
+  } else if (sortKey === "deal_asc") {
+    list.sort((a, b) => numCmpAsc(a.deal_vs_median_pct, b.deal_vs_median_pct));
+  } else if (sortKey === "area_desc") {
+    list.sort((a, b) => numCmpDesc(a.area_m2, b.area_m2));
+  } else if (sortKey === "sotok_desc") {
+    list.sort((a, b) => numCmpDesc(a.land_sotok, b.land_sotok));
+  } else if (sortKey === "dom_desc") {
+    list.sort((a, b) => numCmpDesc(a.days_on_market, b.days_on_market));
+  }
+  return list;
+}
+
+function renderActiveFeedChips() {
+  const box = $("feedActiveChips");
+  if (!box) return;
+  const f = state.feedFilters;
+  const chips = [];
+  if ((f.q || "").trim()) chips.push({ key: "q", label: `🔍 "${esc(f.q.trim())}"` });
+  if (f.minPrice !== null || f.maxPrice !== null) {
+    const lo = f.minPrice !== null ? `$${fmtNum(f.minPrice)}` : "$0";
+    const hi = f.maxPrice !== null ? `$${fmtNum(f.maxPrice)}` : "∞";
+    chips.push({ key: "price", label: `💰 ${lo}–${hi}` });
+  }
+  if (f.ptype !== "all") {
+    const map = { house: t("typeHouse"), flat: t("typeFlat"), elitka: t("typeElitka") };
+    chips.push({ key: "ptype", label: map[f.ptype] || f.ptype });
+  }
+  if (f.rooms !== "all") chips.push({ key: "rooms", label: `🚪 ${f.rooms === "4" ? "4+" : f.rooms}${t("roomsShort")}` });
+  if (f.onlyOwner) chips.push({ key: "onlyOwner", label: t("sigOwner") });
+  if (f.onlyUrgent) chips.push({ key: "onlyUrgent", label: t("sigUrgent") });
+  if (f.onlyPhoto) chips.push({ key: "onlyPhoto", label: t("sigPhoto") });
+  if (f.onlyPriced) chips.push({ key: "onlyPriced", label: t("sigPriced") });
+  if (f.hideVip) chips.push({ key: "hideVip", label: t("sigHideVip") });
+  if (f.hideRisks) chips.push({ key: "hideRisks", label: t("sigHideRisks") });
+
+  if (!chips.length) {
+    box.classList.add("hidden");
+    box.innerHTML = "";
+    return;
+  }
+  box.classList.remove("hidden");
+  box.innerHTML = chips
+    .map((c) => `<button type="button" class="active-chip" onclick="clearSingleFeedFilter('${c.key}')">${c.label} <span>✕</span></button>`)
+    .join("");
+}
+
+window.clearSingleFeedFilter = (key) => {
+  if (key === "q") {
+    state.feedFilters.q = "";
+    $("feedSearch").value = "";
+  } else if (key === "price") {
+    state.feedFilters.minPrice = null;
+    state.feedFilters.maxPrice = null;
+    $("feedPriceMin").value = "";
+    $("feedPriceMax").value = "";
+  } else if (key === "ptype") {
+    state.feedFilters.ptype = "all";
+    document.querySelectorAll("#feedTypePills .filter-pill").forEach((b) =>
+      b.classList.toggle("active", b.dataset.ptype === "all")
+    );
+  } else if (key === "rooms") {
+    state.feedFilters.rooms = "all";
+    document.querySelectorAll("#feedRoomsPills .filter-pill").forEach((b) =>
+      b.classList.toggle("active", b.dataset.rooms === "all")
+    );
+  } else {
+    state.feedFilters[key] = false;
+    const idMap = {
+      onlyOwner: "feedOnlyOwner",
+      onlyUrgent: "feedOnlyUrgent",
+      onlyPhoto: "feedOnlyPhoto",
+      onlyPriced: "feedOnlyPriced",
+      hideVip: "feedHideVip",
+      hideRisks: "feedHideRisks",
+    };
+    if (idMap[key] && $(idMap[key])) $(idMap[key]).checked = false;
+  }
+  renderFeedView();
+};
+
+function syncViewGroupButtons() {
+  document.querySelectorAll("#feedViewSwitch .lang-btn").forEach((b) => {
+    b.classList.toggle("active", b.dataset.fview === state.feedView);
+  });
+  document.querySelectorAll("#feedGroupSwitch .lang-btn").forEach((b) => {
+    b.classList.toggle("active", b.dataset.fgroup === state.feedGroup);
+  });
+  const grpSwitch = $("feedGroupSwitch");
+  if (grpSwitch) grpSwitch.classList.toggle("hidden", state.feedView !== "list");
+
+  document.querySelectorAll("#savedViewSwitch .lang-btn").forEach((b) => {
+    b.classList.toggle("active", b.dataset.sview === state.savedView);
+  });
+}
+
+function renderFeedView() {
+  const sel = $("feedSort");
+  if (sel) sel.value = state.feedSort;
+  syncViewGroupButtons();
+  updateFeedFilterBadge();
+  renderActiveFeedChips();
+  const filtered = applyFeedSortAndFilters(state.matches, state.feedSort, true);
+  const countText = t("showingCount", { shown: filtered.length, total: state.matches.length });
+  const countEl = $("feedResultCount");
+  if (countEl) countEl.textContent = countText;
+  const inlineEl = $("feedCountInline");
+  if (inlineEl) inlineEl.textContent = `${filtered.length} ${t("sortCount").toLowerCase()}`;
+
+  const container = $("matchesList");
+  if (state.feedView === "list") {
+    container.className = "compact-list";
+    renderCompactList(container, filtered, false, state.feedGroup);
+  } else {
+    container.className = "matches-grid";
+    renderMatches(container, filtered, false);
+  }
+}
+
+function renderSavedComparison(sorted) {
+  const card = $("savedCompareCard");
+  const box = $("savedCompareTable");
+  if (!card || !box) return;
+  if (!sorted || sorted.length < 2) {
+    card.classList.add("hidden");
+    return;
+  }
+  card.classList.remove("hidden");
+  const items = sorted.slice(0, 6);
+  const bestScore = Math.max(...items.map((m) => m.opportunity_score || 0));
+  const prices = items.map(getNormalizedUsdPrice).filter((v) => v !== null);
+  const minPrice = prices.length ? Math.min(...prices) : null;
+  const ppm2s = items.map(getNormalizedUsdPerM2).filter((v) => v !== null);
+  const minPpm2 = ppm2s.length ? Math.min(...ppm2s) : null;
+  const areas = items.map((m) => m.area_m2).filter((v) => v !== null && v !== undefined);
+  const maxArea = areas.length ? Math.max(...areas) : null;
+
+  const headCols = items
+    .map((m) => `<th><a href="${esc(m.full_url)}" target="_blank" rel="noopener noreferrer">${esc((m.title || "").slice(0, 26))}</a></th>`)
+    .join("");
+
+  const mkRow = (label, cellFn) => `<tr><th>${label}</th>${items.map(cellFn).join("")}</tr>`;
+  const hasAnyNote = items.some((m) => m.user_note);
+  box.innerHTML = `
+    <table class="compare-table">
+      <thead><tr><th>${t("cmpMetric")}</th>${headCols}</tr></thead>
+      <tbody>
+        ${mkRow(t("cmpScore"), (m) => `<td class="${(m.opportunity_score || 0) === bestScore ? "compare-win" : ""}">⚡ ${m.opportunity_score || 50} (${esc(m.opportunity_grade || "C")})</td>`)}
+        ${mkRow(t("cmpPrice"), (m) => {
+          const p = getNormalizedUsdPrice(m);
+          return `<td class="${p !== null && p === minPrice ? "compare-win" : ""}">${p !== null ? `$${fmtNum(p)}` : "—"}</td>`;
+        })}
+        ${mkRow(t("cmpArea"), (m) => {
+          const parts = [m.area_m2 ? `${m.area_m2}m²` : "", m.land_sotok ? `${m.land_sotok}${t("sotokShort")}` : "", m.rooms ? `${m.rooms}${t("roomsShort")}` : ""].filter(Boolean);
+          return `<td class="${m.area_m2 && m.area_m2 === maxArea ? "compare-win" : ""}">${parts.join(" · ") || "—"}</td>`;
+        })}
+        ${mkRow(t("cmpPpm2"), (m) => {
+          const pm = getNormalizedUsdPerM2(m);
+          return `<td class="${pm !== null && pm === minPpm2 ? "compare-win" : ""}">${pm !== null ? `$${fmtNum(Math.round(pm))}/m²` : "—"}</td>`;
+        })}
+        ${mkRow(t("cmpDistrict"), (m) => `<td>${esc(m.district || m.city_name || "—")}</td>`)}
+        ${mkRow(t("cmpDom"), (m) => `<td>${m.days_on_market !== null && m.days_on_market !== undefined ? `${m.days_on_market}d` : "—"}</td>`)}
+        ${mkRow(t("cmpSignals"), (m) => {
+          const tg = m.tags || {};
+          const s = [
+            tg.is_owner_text ? "👤" : "",
+            tg.is_urgent ? "🔥" : "",
+            tg.is_docs_ready ? "📄" : "",
+            tg.is_ipoteka ? "🏦" : "",
+            tg.is_demolition ? "⚠️" : "",
+          ].filter(Boolean);
+          return `<td>${s.join(" ") || "—"}</td>`;
+        })}
+        ${hasAnyNote ? mkRow(t("cmpNote"), (m) => `<td style="color:#fde68a">${esc(m.user_note || "—")}</td>`) : ""}
+      </tbody>
+    </table>`;
+}
+
+function renderSavedView() {
+  const sel = $("savedSort");
+  if (sel) sel.value = state.savedSort;
+  syncViewGroupButtons();
+  const sorted = applyFeedSortAndFilters(state.savedMatches, state.savedSort, false);
+  renderSavedComparison(sorted);
+  const container = $("savedList");
+  if (state.savedView === "list") {
+    container.className = "compact-list";
+    renderCompactList(container, sorted, true, "none");
+  } else {
+    container.className = "matches-grid";
+    renderMatches(container, sorted, true);
+  }
+}
+
+// ---------- Compact Price-Ordered List Renderer (Easy At-a-Glance Navigation!) ----------
+function getPriceTierBucket(m) {
+  const usd = getNormalizedUsdPrice(m);
+  if (usd === null) return { order: 99, label: t("tierUnpriced") };
+  if (usd < 40000) return { order: 1, label: "< $40,000" };
+  if (usd < 45000) return { order: 2, label: "$40,000 – $45,000" };
+  if (usd < 50000) return { order: 3, label: "$45,000 – $50,000" };
+  if (usd <= 55000) return { order: 4, label: "$50,000 – $55,000" };
+  if (usd <= 65000) return { order: 5, label: "$55,000 – $65,000" };
+  return { order: 6, label: "$65,000+" };
+}
+
+function buildCompactRowHtml(m, rankNum) {
+  const usd = getNormalizedUsdPrice(m);
+  const priceStr =
+    usd !== null
+      ? `$${fmtNum(usd)}`
+      : m.price !== null
+      ? fmtNum(m.price)
+      : m.parsed_price !== null
+      ? `~${fmtNum(m.parsed_price)}`
+      : t("priceNotListed");
+
+  const dist = m.district || m.city_name || "—";
+  const specs = [];
+  if (m.rooms) specs.push(`🚪 ${m.rooms}${t("roomsShort")}`);
+  if (m.land_sotok) specs.push(`🌿 ${m.land_sotok}${t("sotokShort")}`);
+  if (m.area_m2) specs.push(`${m.area_m2}m²`);
+  const ppm2 = getNormalizedUsdPerM2(m);
+  if (ppm2) specs.push(`$${fmtNum(Math.round(ppm2))}/m²`);
+
+  const tg = m.tags || {};
+  const icons = [];
+  if (m.property_type === "house" || m.property_type === "dacha") icons.push("🏡");
+  if (tg.is_owner_text) icons.push("👤");
+  if (tg.is_urgent) icons.push("🔥");
+  if (m.deal_vs_median_pct !== null && m.deal_vs_median_pct <= -5) icons.push(`💚${m.deal_vs_median_pct}%`);
+  if (tg.is_ipoteka) icons.push("🏦");
+  if (tg.is_demolition) icons.push("⚠️");
+
+  const sc = m.opportunity_score || 50;
+  const scCls = sc >= 76 ? "" : sc >= 55 ? "mid" : "low";
+  const isSaved = m.user_status === "saved";
+  const isExp = state.expandedMatchIds.has(m.match_id);
+
+  return `
+  <div class="compact-row-wrap ${!m.is_baseline && m.user_status === "new" ? "is-new" : ""}" id="crow-${m.match_id}">
+    <div class="compact-row" onclick="toggleCompactRow(${m.match_id})">
+      <div class="compact-thumb-box">
+        ${m.image_url ? `<img src="${esc(m.image_url)}" alt="" loading="lazy" />` : `<div class="compact-thumb-empty">🏠</div>`}
+        <span class="compact-rank">#${rankNum}</span>
+        <span class="compact-score-dot ${scCls}">⚡${sc}</span>
+      </div>
+      <div class="compact-main">
+        <div class="compact-top">
+          <span class="compact-price">${esc(priceStr)}</span>
+          <span class="compact-dist">📍 ${esc(dist)}</span>
+          ${icons.length ? `<span style="font-size:0.72rem">${icons.join(" ")}</span>` : ""}
+        </div>
+        <div class="compact-specs">${specs.join(" · ") || esc(m.elapsed_time || "—")}${specs.length && m.elapsed_time ? ` · ${esc(m.elapsed_time)}` : ""}</div>
+        <div class="compact-title">${esc(m.title)}</div>
+        ${m.user_note ? `<div class="compact-note-pill">📝 ${esc(m.user_note)}</div>` : ""}
+      </div>
+      <div class="compact-actions" onclick="event.stopPropagation()">
+        <button type="button" class="compact-act-btn ${isSaved ? "saved" : ""}" onclick="setMatchStatus(${m.match_id}, '${isSaved ? "seen" : "saved"}')" title="${t("btnSave")}">${isSaved ? "★" : "☆"}</button>
+        <a class="compact-act-btn open" href="${esc(m.full_url)}" target="_blank" rel="noopener noreferrer" title="${t("btnOpen")}">↗</a>
+      </div>
+    </div>
+    ${
+      isExp
+        ? `<div class="compact-expand">
+            <div style="font-weight:700;font-size:0.86rem">${esc(m.title)}</div>
+            ${m.description ? `<div class="muted small" style="line-height:1.4">${esc(m.description)}</div>` : ""}
+            <div class="compact-expand-actions">
+              <button type="button" class="btn btn-secondary btn-xs" onclick="editMatchNote(${m.match_id}, '${escJsAttr(m.user_note || "")}')">${t("btnNote")}</button>
+              <button type="button" class="btn btn-secondary btn-xs" onclick="shareListing('${escJsAttr(m.title)}', '${escJsAttr(priceStr)}', '${escJsAttr(m.full_url)}')">${t("btnShare")}</button>
+              <button type="button" class="btn btn-secondary btn-xs" onclick="setMatchStatus(${m.match_id}, 'hidden')">🙈</button>
+              <a class="btn btn-primary btn-xs" href="${esc(m.full_url)}" target="_blank" rel="noopener noreferrer">${t("btnOpen")}</a>
+            </div>
+          </div>`
+        : ""
+    }
+  </div>`;
+}
+
+function renderCompactList(container, list, isSavedView, groupBy) {
+  if (!list.length) {
+    container.innerHTML = `
+      <div class="empty-state">
+        <h3>${isSavedView ? t("noSavedTitle") : t("noMatchesTitle")}</h3>
+        <p>${isSavedView ? t("noSavedDesc") : t("noMatchesDesc")}</p>
+      </div>`;
+    return;
+  }
+
+  if (!groupBy || groupBy === "none") {
+    container.innerHTML = list.map((m, i) => buildCompactRowHtml(m, i + 1)).join("");
+    return;
+  }
+
+  const groups = new Map();
+  for (const m of list) {
+    let key, label, order;
+    if (groupBy === "tier") {
+      const b = getPriceTierBucket(m);
+      key = `${b.order}:${b.label}`;
+      label = `💰 ${b.label}`;
+      order = b.order;
+    } else {
+      const d = m.district || m.city_name || "Other";
+      key = d;
+      label = `📍 ${d}`;
+      order = d === "30 mkr" ? 0 : 1;
+    }
+    if (!groups.has(key)) groups.set(key, { label, order, items: [] });
+    groups.get(key).items.push(m);
+  }
+
+  const sortedGroups = Array.from(groups.values()).sort((a, b) => {
+    if (groupBy === "tier") return a.order - b.order;
+    if (a.order !== b.order) return a.order - b.order;
+    return b.items.length - a.items.length;
+  });
+
+  container.innerHTML = sortedGroups
+    .map((g, gIdx) => {
+      const prices = g.items.map(getNormalizedUsdPrice).filter((p) => p !== null);
+      const minP = prices.length ? `$${fmtNum(Math.min(...prices))}` : "";
+      const meta = `${g.items.length}${minP ? ` · ${t("fromPrice", { p: minP })}` : ""}`;
+      return `
+      <details class="list-group" ${gIdx < 4 ? "open" : ""}>
+        <summary>
+          <span class="list-group-title">${esc(g.label)}</span>
+          <span class="list-group-meta">${meta}</span>
+        </summary>
+        <div class="list-group-items">
+          ${g.items.map((m, i) => buildCompactRowHtml(m, i + 1)).join("")}
+        </div>
+      </details>`;
+    })
+    .join("");
+}
+
+window.toggleCompactRow = (matchId) => {
+  if (state.expandedMatchIds.has(matchId)) state.expandedMatchIds.delete(matchId);
+  else state.expandedMatchIds.add(matchId);
+  if (state.activeTab === "saved") renderSavedView();
+  else renderFeedView();
+};
+
+window.editMatchNote = async (matchId, existingNote) => {
+  const next = prompt(t("notePrompt"), existingNote || "");
+  if (next === null) return;
+  try {
+    await api(`/api/matches/${matchId}`, {
+      method: "PATCH",
+      body: JSON.stringify({ update_note: true, user_note: next }),
+    });
+    toast(t("noteSaved"));
+    await Promise.all([loadMatches(), loadSaved()]);
+  } catch (e) {
+    toast(e.message, "err");
+  }
+};
+
+// ---------- Rendering: Property Cards (Feed & Saved) ----------
+function renderMatches(container, list, isSavedView) {
+  if (!list.length) {
+    container.innerHTML = `
+      <div class="empty-state">
+        <h3>${isSavedView ? t("noSavedTitle") : t("noMatchesTitle")}</h3>
+        <p>${isSavedView ? t("noSavedDesc") : t("noMatchesDesc")}</p>
+      </div>`;
+    return;
+  }
+
+  container.innerHTML = list
+    .map((m) => {
+      const priceStr =
+        m.price !== null
+          ? fmtNum(m.price)
+          : m.parsed_price !== null
+          ? `~${fmtNum(m.parsed_price)} ${t("priceFromText")}`
+          : t("priceNotListed");
+
+      const subParts = [];
+      if (m.rooms) subParts.push(`🚪 ${m.rooms}${t("roomsShort")}`);
+      if (m.land_sotok) subParts.push(`🌿 ${m.land_sotok} ${t("sotokShort")}`);
+      if (m.area_m2) subParts.push(`📐 ${m.area_m2}m²`);
+      if (m.price_per_m2) subParts.push(`${fmtNum(Math.round(m.price_per_m2))}/m²`);
+
+      const tags = m.tags || {};
+      // Prioritize max 3 highest-impact signals so every card stays clean & calm on iPhone!
+      const smartBadges = [];
+      if (tags.is_demolition) smartBadges.push(`<span class="pill pill-red">${t("badgeDemolition")}</span>`);
+      if (tags.is_ipoteka) smartBadges.push(`<span class="pill pill-red">${t("badgeIpoteka")}</span>`);
+      if (m.property_type === "house") smartBadges.push(`<span class="pill pill-blue">${t("badgeHouse")}</span>`);
+      else if (m.property_type === "dacha") smartBadges.push(`<span class="pill pill-blue">${t("badgeDacha")}</span>`);
+      else if (m.property_type === "elitka") smartBadges.push(`<span class="pill pill-blue">${t("badgeElitka")}</span>`);
+      if (tags.is_owner_text) smartBadges.push(`<span class="pill pill-green">${t("badgeOwnerText")}</span>`);
+      if (tags.is_urgent) smartBadges.push(`<span class="pill pill-amber">${t("badgeUrgent")}</span>`);
+      if (tags.is_karobka) smartBadges.push(`<span class="pill pill-muted">${t("badgeKarobka")}</span>`);
+      if (tags.is_docs_ready) smartBadges.push(`<span class="pill pill-muted">${t("badgeDocs")}</span>`);
+      const visibleBadges = smartBadges.slice(0, 3);
+
+      let dealPill = "";
+      if (m.deal_vs_median_pct !== null && m.deal_vs_median_pct !== undefined) {
+        const basis = m.deal_basis === "m2" ? " /m²" : "";
+        if (m.deal_vs_median_pct <= -5) {
+          dealPill = `<span class="pill pill-green">${t("belowMedian", { pct: Math.abs(m.deal_vs_median_pct), basis })}</span>`;
+        } else if (m.deal_vs_median_pct >= 12) {
+          dealPill = `<span class="pill pill-red">${t("aboveMedian", { pct: m.deal_vs_median_pct, basis })}</span>`;
+        }
+      }
+
+      let dropHtml = "";
+      if (m.latest_price_drop) {
+        const d = m.latest_price_drop;
+        dropHtml = `
+          <div class="price-history-box" style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+            <div>
+              ${t("priceDropped", { pct: Math.abs(d.delta_pct) })}:
+              <s>${fmtNum(d.previous_price)}</s> → <strong>${fmtNum(d.price)}</strong>
+              <span class="muted">(${relTime(d.recorded_at)})</span>
+            </div>
+            ${buildSparklineSvg(m.price_history)}
+          </div>`;
+      }
+
+      const domPill =
+        m.days_on_market !== null && m.days_on_market !== undefined && m.days_on_market >= 10
+          ? `<span class="pill pill-amber">${t("daysOnMarket", { d: m.days_on_market })}</span>`
+          : "";
+
+      const leftBadges = [];
+      if (m.opportunity_score) {
+        const scCls = m.opportunity_score >= 76 ? "pill-green" : m.opportunity_score >= 63 ? "pill-blue" : m.opportunity_score < 46 ? "pill-red" : "pill-glass";
+        leftBadges.push(`<span class="pill ${scCls}">⚡ ${m.opportunity_score}</span>`);
+      }
+      if (!m.is_baseline && m.user_status === "new") leftBadges.push(`<span class="pill pill-green">${t("badgeNew")}</span>`);
+      if (m.is_vip) leftBadges.push(`<span class="pill pill-amber">👑 VIP</span>`);
+
+      const distBadge = m.district || m.city_name || m.radar_name || "";
+
+      return `
+      <article class="match-card ${!m.is_baseline && m.user_status === "new" ? "is-new" : ""}">
+        <a class="match-img-wrap" href="${esc(m.full_url)}" target="_blank" rel="noopener noreferrer">
+          ${
+            m.image_url
+              ? `<img src="${esc(m.image_url)}" alt="" loading="lazy" />`
+              : `<div class="match-img-placeholder">${t("noPhoto")}</div>`
+          }
+          <div class="match-badges-overlay">
+            <div style="display:flex;gap:5px">${leftBadges.join("")}</div>
+            ${distBadge ? `<span class="pill pill-glass">📍 ${esc(distBadge)}</span>` : ""}
+          </div>
+          <div class="match-price-overlay">
+            <span class="match-price">${esc(priceStr)}</span>
+            ${subParts.length ? `<span class="match-subprice">${subParts.join(" · ")}</span>` : ""}
+          </div>
+        </a>
+        <div class="match-body">
+          <h3 class="match-title"><a href="${esc(m.full_url)}" target="_blank" rel="noopener noreferrer">${esc(m.title)}</a></h3>
+          <div class="match-subline">
+            <span>🕒 ${esc(m.elapsed_time || "—")} · ${esc(m.radar_name || "")}</span>
+            ${dealPill}
+          </div>
+          ${visibleBadges.length || domPill ? `<div class="match-meta-row">${visibleBadges.join("")}${domPill}</div>` : ""}
+          ${dropHtml}
+          ${m.user_note ? `<div class="card-note-banner">📝 ${esc(m.user_note)}</div>` : ""}
+          ${m.description ? `<div class="match-desc" onclick="this.classList.toggle('expanded')">${esc(m.description)}</div>` : ""}
+        </div>
+        <div class="match-footer">
+          <div class="match-footer-left">
+            <button class="btn btn-secondary btn-xs" onclick="setMatchStatus(${m.match_id}, '${m.user_status === "saved" ? "seen" : "saved"}')">
+              ${m.user_status === "saved" ? t("btnSaved") : t("btnSave")}
+            </button>
+            <button class="btn btn-secondary btn-xs" onclick="editMatchNote(${m.match_id}, '${escJsAttr(m.user_note || "")}')" aria-label="Note">📝</button>
+            ${
+              m.user_status === "new"
+                ? `<button class="btn btn-secondary btn-xs" onclick="setMatchStatus(${m.match_id}, 'seen')">${t("btnSeen")}</button>`
+                : ""
+            }
+            <button class="btn btn-secondary btn-xs" onclick="shareListing('${escJsAttr(m.title)}', '${escJsAttr(priceStr)}', '${escJsAttr(m.full_url)}')" aria-label="Share">${t("btnShare")}</button>
+            <button class="btn btn-secondary btn-xs" onclick="setMatchStatus(${m.match_id}, 'hidden')" aria-label="Hide">🙈</button>
+          </div>
+          <a class="btn btn-primary btn-xs" href="${esc(m.full_url)}" target="_blank" rel="noopener noreferrer">${t("btnOpen")}</a>
+        </div>
+      </article>`;
+    })
+    .join("");
+}
+
+// Native iOS Share Sheet!
+window.shareListing = async (title, price, url) => {
+  const shareText = `${title} — ${price}`;
+  if (navigator.share) {
+    try {
+      await navigator.share({ title: shareText, text: shareText, url });
+      return;
+    } catch {}
+  }
+  try {
+    await navigator.clipboard.writeText(`${shareText}\n${url}`);
+    toast(t("toastLinkCopied"));
+  } catch {
+    window.open(url, "_blank");
+  }
+};
+
+// ---------- Health Table ----------
+function renderHealthTable() {
+  const runs = state.health?.recent_runs || [];
+  const tbody = $("healthTableBody");
+  if (!runs.length) {
+    tbody.innerHTML = `<tr><td colspan="8" class="muted" style="text-align:center;padding:24px">${t("noScansYet")}</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = runs
+    .map(
+      (r) => `
+    <tr>
+      <td>${esc((r.started_at || "").slice(5, 16).replace("T", " "))}</td>
+      <td>${esc(r.radar_name || `#${r.radar_id}`)}</td>
+      <td>${r.status === "ok" ? `<span class="pill pill-green">OK</span>` : `<span class="pill pill-red">ERR</span>`}</td>
+      <td>${r.duration_ms}ms</td>
+      <td>${r.items_fetched}</td>
+      <td>${r.new_matches}</td>
+      <td>${r.price_drops}</td>
+      <td class="muted">${esc(r.error_message || "—")}</td>
+    </tr>`
+    )
+    .join("");
+}
+
+// ---------- Actions ----------
+window.scanOne = async (id, btn) => {
+  if (btn) btn.disabled = true;
+  try {
+    const res = await api(`/api/radars/${id}/scan`, { method: "POST" });
+    if (res.status === "ok") {
+      const msg = res.baseline_seeded
+        ? t("toastBaselineArmed", { n: res.items_fetched })
+        : t("toastScanOk", { new: res.new_matches, drops: res.price_drops });
+      toast(msg, "ok");
+    } else {
+      toast(t("toastScanFail", { err: res.error }), "err");
+    }
+    await Promise.all([loadRadars(), loadMatches(), loadSaved(), loadPulse(), loadHealth()]);
+  } catch (e) {
+    toast(e.message, "err");
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+};
+
+window.toggleRadar = async (id, enabled) => {
+  try {
+    await api(`/api/radars/${id}`, {
+      method: "PUT",
+      body: JSON.stringify({ enabled }),
+    });
+    toast(enabled ? t("toastResumed") : t("toastPaused"));
+    await Promise.all([loadRadars(), loadHealth()]);
+  } catch (e) {
+    toast(e.message, "err");
+  }
+};
+
+window.deleteRadar = async (id, name) => {
+  if (!confirm(t("deleteConfirm", { name }))) return;
+  try {
+    await api(`/api/radars/${id}`, { method: "DELETE" });
+    toast(t("toastDeleted"));
+    await Promise.all([loadRadars(), loadMatches(), loadSaved(), loadPulse(), loadHealth()]);
+  } catch (e) {
+    toast(e.message, "err");
+  }
+};
+
+window.viewRadarFeed = (id) => {
+  $("feedRadarFilter").value = String(id);
+  setFeedMode("baseline");
+  switchTab("feed");
+};
+
+window.setMatchStatus = async (matchId, user_status) => {
+  try {
+    await api(`/api/matches/${matchId}`, {
+      method: "PATCH",
+      body: JSON.stringify({ user_status }),
+    });
+    await Promise.all([loadMatches(), loadSaved(), loadRadars(), loadPulse()]);
+  } catch (e) {
+    toast(e.message, "err");
+  }
+};
+
+function setFeedMode(mode) {
+  state.feedMode = mode;
+  document.querySelectorAll("#feedQuickPills .filter-pill").forEach((b) => {
+    b.classList.toggle("active", b.dataset.feedMode === mode);
+  });
+}
+
+document.querySelectorAll("#feedQuickPills .filter-pill").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    setFeedMode(btn.dataset.feedMode);
+    loadMatches();
+  });
+});
+
+// ---------- Filter Builder Bottom Sheet ----------
+function populateModalCatalogSelectors() {
+  const subcats = state.catalog.realEstate.subCategories || [];
+  $("fSubcategory").innerHTML =
+    `<option value="">${t("allRealEstate")}</option>` +
+    subcats
+      .map((s) => {
+        const label = state.lang === "ru" ? s.categoryNameRu : `${s.categoryName} — ${s.categoryNameRu}`;
+        return `<option value="${s.id}">${esc(label)}</option>`;
+      })
+      .join("");
+
+  const regions = state.catalog.regions || [];
+  $("fCity").innerHTML =
+    `<option value="all">${t("allTurkmenistan")}</option>` +
+    regions
+      .map((r) => {
+        const label = state.lang === "ru" ? r.name_ru : `${r.name} / ${r.name_ru}`;
+        return `<option value="${r.code}">${esc(label)}</option>`;
+      })
+      .join("");
+}
+
+function renderSubCities() {
+  const code = $("fCity").value;
+  const block = $("subCitiesBlock");
+  const zonesBox = $("subCityZones");
+  const region = state.catalog.regions.find((r) => r.code === code);
+  if (!region || !(region.cities || []).length) {
+    block.classList.add("hidden");
+    if (zonesBox) zonesBox.innerHTML = "";
+    return;
+  }
+  block.classList.remove("hidden");
+
+  const allCities = region.cities;
+  const allIds = allCities.map((c) => String(c.id));
+  const allSelected = allIds.length > 0 && allIds.every((id) => state.selectedSubCities.has(id));
+
+  // 1-Tap Zone Selector + All / Clear Bar
+  if (zonesBox) {
+    const pills = [];
+    pills.push(
+      `<button type="button" class="zone-pill zone-pill-all ${allSelected ? "active" : ""}" data-zone-action="all">${t("zoneAll")} <span class="zone-cnt">${allIds.length}</span></button>`
+    );
+
+    if (code === "AG") {
+      const cityIdSet = new Set(allIds);
+      for (const z of ASHGABAT_ZONES) {
+        const validIds = z.ids.filter((id) => cityIdSet.has(id));
+        if (!validIds.length) continue;
+        const selCount = validIds.filter((id) => state.selectedSubCities.has(id)).length;
+        const isFull = selCount === validIds.length;
+        const isPartial = selCount > 0 && !isFull;
+        const cls = isFull ? "active" : isPartial ? "partial" : "";
+        const label = state.lang === "ru" ? z.labelRu : z.labelEn;
+        const cntText = selCount > 0 ? `${selCount}/${validIds.length}` : `${validIds.length}`;
+        pills.push(
+          `<button type="button" class="zone-pill ${cls}" data-zone-id="${z.id}">${label} <span class="zone-cnt">${cntText}</span></button>`
+        );
+      }
+    }
+
+    if (state.selectedSubCities.size > 0) {
+      pills.push(
+        `<button type="button" class="zone-pill zone-pill-clear" data-zone-action="clear">${t("zoneClear")}</button>`
+      );
+    }
+
+    zonesBox.innerHTML = pills.join("");
+
+    zonesBox.querySelectorAll(".zone-pill").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const action = btn.dataset.zoneAction;
+        const zoneId = btn.dataset.zoneId;
+        if (action === "all") {
+          if (allSelected) {
+            state.selectedSubCities.clear();
+          } else {
+            state.selectedSubCities = new Set(allIds);
+          }
+        } else if (action === "clear") {
+          state.selectedSubCities.clear();
+        } else if (zoneId) {
+          const z = ASHGABAT_ZONES.find((x) => x.id === zoneId);
+          if (z) {
+            const validIds = z.ids.filter((id) => allIds.includes(id));
+            const allInZone = validIds.every((id) => state.selectedSubCities.has(id));
+            if (allInZone) {
+              validIds.forEach((id) => state.selectedSubCities.delete(id));
+            } else {
+              validIds.forEach((id) => state.selectedSubCities.add(id));
+            }
+          }
+        }
+        renderSubCities();
+        updateUrlPreview();
+      });
+    });
+  }
+
+  const q = ($("subCitySearch").value || "").trim().toLowerCase();
+  const list = allCities.filter(
+    (c) => !q || (c.name || "").toLowerCase().includes(q) || (c.name_ru || "").toLowerCase().includes(q)
+  );
+  $("subCitiesSelectedCount").textContent = state.selectedSubCities.size
+    ? t("subSelected", { n: state.selectedSubCities.size })
+    : t("subOptional");
+
+  const renderChip = (c) => {
+    const idStr = String(c.id);
+    const sel = state.selectedSubCities.has(idStr);
+    return `<button type="button" class="choice-chip ${sel ? "selected" : ""}" data-subcity="${idStr}">${esc(c.name_ru || c.name)}</button>`;
+  };
+
+  // For Ashgabat without search filter, organize chips cleanly under Center / South / East / West / North headers
+  if (code === "AG" && !q) {
+    const byId = new Map(allCities.map((c) => [String(c.id), c]));
+    const used = new Set();
+    const htmlParts = [];
+    for (const z of ASHGABAT_ZONES) {
+      const items = z.ids.map((id) => byId.get(id)).filter(Boolean);
+      if (!items.length) continue;
+      items.forEach((c) => used.add(String(c.id)));
+      const label = state.lang === "ru" ? z.labelRu : z.labelEn;
+      htmlParts.push(`<div class="zone-group-header">${label} (${items.length})</div>`);
+      htmlParts.push(items.map(renderChip).join(""));
+    }
+    const leftovers = allCities.filter((c) => !used.has(String(c.id)));
+    if (leftovers.length) {
+      htmlParts.push(`<div class="zone-group-header">${t("zoneOther")} (${leftovers.length})</div>`);
+      htmlParts.push(leftovers.map(renderChip).join(""));
+    }
+    $("subCitiesChips").innerHTML = htmlParts.join("");
+  } else {
+    $("subCitiesChips").innerHTML = list.map(renderChip).join("");
+  }
+
+  $("subCitiesChips").querySelectorAll(".choice-chip").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const idStr = btn.dataset.subcity;
+      if (state.selectedSubCities.has(idStr)) state.selectedSubCities.delete(idStr);
+      else state.selectedSubCities.add(idStr);
+      renderSubCities();
+      updateUrlPreview();
+    });
+  });
+}
+
+function renderDynamicOptions() {
+  const subId = $("fSubcategory").value;
+  const block = $("dynamicOptionsBlock");
+  const sub = state.catalog.realEstate.subCategories.find((s) => String(s.id) === String(subId));
+  const options = sub?.options || [];
+  if (!options.length) {
+    block.innerHTML = "";
+    return;
+  }
+  // Keep Property Type & Rooms expanded by default, collapse the rest until tapped (or if it has selections!)
+  const defaultOpen = new Set(["emlakgornush", "otagsany"]);
+  block.innerHTML = options
+    .map((opt) => {
+      const chosen = state.selectedOpts[opt.code] || new Set();
+      const title = state.lang === "ru" ? opt.nameRu : `${opt.name} / ${opt.nameRu}`;
+      const isOpen = defaultOpen.has(opt.code) || chosen.size > 0;
+      const countBadge = chosen.size > 0 ? `<span class="pill pill-green" style="margin-left:6px">${chosen.size}</span>` : "";
+      return `
+      <details class="option-group" ${isOpen ? "open" : ""}>
+        <summary><span>${esc(title)}${countBadge}</span></summary>
+        <div class="option-group-body">
+          <div class="chip-box">
+            ${(opt.optVals || [])
+              .map((v) => {
+                const isSel = chosen.has(v.code);
+                return `<button type="button" class="choice-chip ${isSel ? "selected" : ""}" data-opt="${esc(opt.code)}" data-val="${esc(v.code)}">${esc(v.nameRu || v.name)}</button>`;
+              })
+              .join("")}
+          </div>
+        </div>
+      </details>`;
+    })
+    .join("");
+
+  block.querySelectorAll(".choice-chip").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const code = btn.dataset.opt;
+      const val = btn.dataset.val;
+      if (!state.selectedOpts[code]) state.selectedOpts[code] = new Set();
+      if (state.selectedOpts[code].has(val)) state.selectedOpts[code].delete(val);
+      else state.selectedOpts[code].add(val);
+      renderDynamicOptions();
+      updateUrlPreview();
+    });
+  });
+}
+
+function applyPreset(key) {
+  const p = QUICK_PRESETS[key];
+  if (!p) return;
+  $("fName").value = state.lang === "ru" ? p.nameRu : p.nameEn;
+  $("fSubcategory").value = p.subcategory_id;
+  $("fCity").value = p.city;
+  $("fPriceStart").value = p.priceStart ?? "";
+  $("fPriceEnd").value = p.priceEnd ?? "";
+  $("fBusinessAd").value = p.businessAd;
+  $("fIncludeUnpriced").checked = p.includeUnpriced;
+  $("fIncludePhoto").checked = p.includePhoto;
+  $("fIgnoreVip").checked = p.ignoreVip;
+  state.selectedSubCities = new Set((p.subCityIds || []).map(String));
+  state.selectedOpts = {};
+  for (const [k, vals] of Object.entries(p.opts || {})) {
+    state.selectedOpts[k] = new Set(vals);
+  }
+  renderSubCities();
+  renderDynamicOptions();
+  updateUrlPreview();
+  toast(t("toastPresetLoaded"));
+}
+
+window.openModalWithPreset = (key) => {
+  openNewRadarModal();
+  applyPreset(key);
+};
+
+document.querySelectorAll(".preset-chip").forEach((btn) => {
+  btn.addEventListener("click", () => applyPreset(btn.dataset.preset));
+});
+
+function collectModalFilters() {
+  const opts = {};
+  for (const [k, setVals] of Object.entries(state.selectedOpts)) {
+    if (setVals && setVals.size > 0) opts[k] = Array.from(setVals);
+  }
+  const sortVal = $("fSort").value;
+  let sort = "";
+  let order = "";
+  if (sortVal === "price_asc") { sort = "price"; order = "asc"; }
+  if (sortVal === "price_desc") { sort = "price"; order = "desc"; }
+
+  return {
+    city: $("fCity").value || "all",
+    subCityIds: Array.from(state.selectedSubCities),
+    opts,
+    priceStart: $("fPriceStart").value ? Number($("fPriceStart").value) : null,
+    priceEnd: $("fPriceEnd").value ? Number($("fPriceEnd").value) : null,
+    businessAd: $("fBusinessAd").value || "",
+    publishedDateRange: $("fPublishedRange").value || "",
+    includePhoto: $("fIncludePhoto").checked,
+    includeUnpriced: $("fIncludeUnpriced").checked,
+    ignoreVip: $("fIgnoreVip").checked,
+    sort,
+    order,
+  };
+}
+
+let previewTimer = null;
+function updateUrlPreview() {
+  clearTimeout(previewTimer);
+  previewTimer = setTimeout(async () => {
+    const subVal = $("fSubcategory").value;
+    const payload = {
+      subcategory_id: subVal ? Number(subVal) : null,
+      filters: collectModalFilters(),
+    };
+    try {
+      const res = await api("/api/preview-url", {
+        method: "POST",
+        body: JSON.stringify(payload),
+      });
+      $("urlPreviewText").textContent = res.target_url;
+      $("urlPreviewOpen").href = res.target_url;
+    } catch {}
+  }, 120);
+}
+
+function openNewRadarModal() {
+  $("modalTitle").textContent = t("modalNewTitle");
+  $("modalPresets").classList.remove("hidden");
+  $("editRadarId").value = "";
+  $("fName").value = "";
+  $("fInterval").value = "1800";
+  $("fSubcategory").value = "1446384988";
+  $("fCity").value = "AG";
+  $("subCitySearch").value = "";
+  $("fPriceStart").value = "";
+  $("fPriceEnd").value = "";
+  $("fBusinessAd").value = "";
+  $("fPublishedRange").value = "";
+  $("fSort").value = "";
+  $("fIncludePhoto").checked = false;
+  $("fIncludeUnpriced").checked = true;
+  $("fIgnoreVip").checked = false;
+  state.selectedSubCities = new Set();
+  state.selectedOpts = {};
+  renderSubCities();
+  renderDynamicOptions();
+  updateUrlPreview();
+  $("radarModal").classList.remove("hidden");
+  document.body.style.overflow = "hidden";
+}
+
+window.openEditRadar = (id) => {
+  const r = state.radars.find((x) => x.id === id);
+  if (!r) return;
+  const f = r.filters || {};
+  $("modalTitle").textContent = t("modalEditTitle", { id: r.id });
+  $("modalPresets").classList.add("hidden");
+  $("editRadarId").value = String(r.id);
+  $("fName").value = r.name || "";
+  $("fInterval").value = String(r.interval_seconds || 1800);
+  $("fSubcategory").value = r.subcategory_id ? String(r.subcategory_id) : "";
+  $("fCity").value = f.city || "all";
+  $("subCitySearch").value = "";
+  $("fPriceStart").value = f.priceStart ?? "";
+  $("fPriceEnd").value = f.priceEnd ?? "";
+  $("fBusinessAd").value = f.businessAd ?? "";
+  $("fPublishedRange").value = f.publishedDateRange ?? "";
+  $("fSort").value = f.sort === "price" && f.order ? `price_${f.order}` : "";
+  $("fIncludePhoto").checked = Boolean(f.includePhoto);
+  $("fIncludeUnpriced").checked = Boolean(f.includeUnpriced);
+  $("fIgnoreVip").checked = Boolean(f.ignoreVip);
+  state.selectedSubCities = new Set((f.subCityIds || []).map(String));
+  state.selectedOpts = {};
+  for (const [k, arr] of Object.entries(f.opts || {})) {
+    state.selectedOpts[k] = new Set(arr || []);
+  }
+  renderSubCities();
+  renderDynamicOptions();
+  updateUrlPreview();
+  $("radarModal").classList.remove("hidden");
+  document.body.style.overflow = "hidden";
+};
+
+function closeModal() {
+  $("radarModal").classList.add("hidden");
+  document.body.style.overflow = "";
+}
+
+// ---------- Listeners ----------
+$("btnNewRadarDesktop").addEventListener("click", openNewRadarModal);
+$("btnNewRadarMobile").addEventListener("click", openNewRadarModal);
+$("btnCloseModal").addEventListener("click", closeModal);
+$("btnCancelModal").addEventListener("click", closeModal);
+$("radarModal").addEventListener("click", (e) => {
+  if (e.target === $("radarModal")) closeModal();
+});
+
+$("fSubcategory").addEventListener("change", () => {
+  state.selectedOpts = {};
+  renderDynamicOptions();
+  updateUrlPreview();
+});
+$("fCity").addEventListener("change", () => {
+  state.selectedSubCities = new Set();
+  $("subCitySearch").value = "";
+  renderSubCities();
+  updateUrlPreview();
+});
+$("subCitySearch").addEventListener("input", renderSubCities);
+
+["fPriceStart", "fPriceEnd", "fBusinessAd", "fPublishedRange", "fSort", "fIncludePhoto", "fIncludeUnpriced", "fIgnoreVip"].forEach(
+  (id) => $(id).addEventListener("change", updateUrlPreview)
+);
+
+$("radarForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const btn = $("btnSubmitRadar");
+  btn.disabled = true;
+  btn.textContent = t("savingScanning");
+  const editId = $("editRadarId").value;
+  const subVal = $("fSubcategory").value;
+  const filters = collectModalFilters();
+  try {
+    if (editId) {
+      await api(`/api/radars/${editId}`, {
+        method: "PUT",
+        body: JSON.stringify({
+          name: $("fName").value.trim(),
+          subcategory_id: subVal ? Number(subVal) : null,
+          update_subcategory: true,
+          filters,
+          interval_seconds: Number($("fInterval").value),
+        }),
+      });
+      toast(t("toastUpdated"));
+    } else {
+      const res = await api("/api/radars", {
+        method: "POST",
+        body: JSON.stringify({
+          name: $("fName").value.trim(),
+          subcategory_id: subVal ? Number(subVal) : null,
+          filters,
+          interval_seconds: Number($("fInterval").value),
+          enabled: true,
+          scan_immediately: true,
+        }),
+      });
+      const init = res.initial_scan;
+      if (init && init.status === "ok") {
+        toast(t("toastCreatedArmed", { n: init.items_fetched, total: init.total_count }));
+      } else if (init && init.status === "error") {
+        toast(t("toastCreatedScanRetry"), "err");
+      } else {
+        toast(t("toastCreated"));
+      }
+    }
+    closeModal();
+    await Promise.all([loadRadars(), loadMatches(), loadSaved(), loadPulse(), loadHealth()]);
+  } catch (err) {
+    toast(err.message, "err");
+  } finally {
+    btn.disabled = false;
+    btn.textContent = t("saveArmRadar");
+  }
+});
+
+$("btnScanAll").addEventListener("click", async () => {
+  const btn = $("btnScanAll");
+  btn.disabled = true;
+  btn.classList.add("spinning");
+  try {
+    const res = await api("/api/radars/scan-all", { method: "POST" });
+    toast(t("toastScannedAll", { n: (res.results || []).length }));
+    await Promise.all([loadRadars(), loadMatches(), loadSaved(), loadPulse(), loadHealth()]);
+  } catch (e) {
+    toast(e.message, "err");
+  } finally {
+    btn.disabled = false;
+    btn.classList.remove("spinning");
+  }
+});
+
+$("feedRadarFilter").addEventListener("change", loadMatches);
+$("btnRefreshFeed").addEventListener("click", loadMatches);
+$("feedSort").addEventListener("change", () => {
+  state.feedSort = $("feedSort").value;
+  localStorage.setItem("tmcars_feed_sort", state.feedSort);
+  renderFeedView();
+});
+$("savedSort").addEventListener("change", () => {
+  state.savedSort = $("savedSort").value;
+  renderSavedView();
+});
+document.querySelectorAll("#feedViewSwitch .lang-btn").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    state.feedView = btn.dataset.fview;
+    localStorage.setItem("tmcars_feed_view", state.feedView);
+    renderFeedView();
+  });
+});
+document.querySelectorAll("#feedGroupSwitch .lang-btn").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    state.feedGroup = btn.dataset.fgroup;
+    localStorage.setItem("tmcars_feed_group", state.feedGroup);
+    renderFeedView();
+  });
+});
+document.querySelectorAll("#savedViewSwitch .lang-btn").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    state.savedView = btn.dataset.sview;
+    localStorage.setItem("tmcars_saved_view", state.savedView);
+    renderSavedView();
+  });
+});
+$("btnToggleFeedFilters").addEventListener("click", () => {
+  $("feedFilterDrawer").classList.toggle("hidden");
+});
+$("feedSearch").addEventListener("input", () => {
+  state.feedFilters.q = $("feedSearch").value;
+  renderFeedView();
+});
+$("feedPriceMin").addEventListener("input", () => {
+  state.feedFilters.minPrice = $("feedPriceMin").value ? Number($("feedPriceMin").value) : null;
+  renderFeedView();
+});
+$("feedPriceMax").addEventListener("input", () => {
+  state.feedFilters.maxPrice = $("feedPriceMax").value ? Number($("feedPriceMax").value) : null;
+  renderFeedView();
+});
+$("btnFeedBudget4055").addEventListener("click", () => {
+  const isAlready = state.feedFilters.minPrice === 40000 && state.feedFilters.maxPrice === 55000;
+  if (isAlready) {
+    state.feedFilters.minPrice = null;
+    state.feedFilters.maxPrice = null;
+    $("feedPriceMin").value = "";
+    $("feedPriceMax").value = "";
+  } else {
+    state.feedFilters.minPrice = 40000;
+    state.feedFilters.maxPrice = 55000;
+    $("feedPriceMin").value = "40000";
+    $("feedPriceMax").value = "55000";
+  }
+  renderFeedView();
+});
+document.querySelectorAll("#feedTypePills .filter-pill").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    state.feedFilters.ptype = btn.dataset.ptype;
+    document.querySelectorAll("#feedTypePills .filter-pill").forEach((b) =>
+      b.classList.toggle("active", b.dataset.ptype === state.feedFilters.ptype)
+    );
+    renderFeedView();
+  });
+});
+document.querySelectorAll("#feedRoomsPills .filter-pill").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    state.feedFilters.rooms = btn.dataset.rooms;
+    document.querySelectorAll("#feedRoomsPills .filter-pill").forEach((b) =>
+      b.classList.toggle("active", b.dataset.rooms === state.feedFilters.rooms)
+    );
+    renderFeedView();
+  });
+});
+[
+  ["feedOnlyOwner", "onlyOwner"],
+  ["feedOnlyUrgent", "onlyUrgent"],
+  ["feedOnlyPhoto", "onlyPhoto"],
+  ["feedOnlyPriced", "onlyPriced"],
+  ["feedHideVip", "hideVip"],
+  ["feedHideRisks", "hideRisks"],
+].forEach(([elId, key]) => {
+  $(elId).addEventListener("change", () => {
+    state.feedFilters[key] = $(elId).checked;
+    renderFeedView();
+  });
+});
+$("btnResetFeedFilters").addEventListener("click", () => {
+  state.feedFilters = {
+    q: "",
+    minPrice: null,
+    maxPrice: null,
+    ptype: "all",
+    rooms: "all",
+    onlyOwner: false,
+    onlyUrgent: false,
+    onlyPhoto: false,
+    onlyPriced: false,
+    hideVip: false,
+    hideRisks: false,
+  };
+  $("feedSearch").value = "";
+  $("feedPriceMin").value = "";
+  $("feedPriceMax").value = "";
+  ["feedOnlyOwner", "feedOnlyUrgent", "feedOnlyPhoto", "feedOnlyPriced", "feedHideVip", "feedHideRisks"].forEach(
+    (id) => ($(id).checked = false)
+  );
+  document.querySelectorAll("#feedTypePills .filter-pill").forEach((b) =>
+    b.classList.toggle("active", b.dataset.ptype === "all")
+  );
+  document.querySelectorAll("#feedRoomsPills .filter-pill").forEach((b) =>
+    b.classList.toggle("active", b.dataset.rooms === "all")
+  );
+  renderFeedView();
+});
+$("btnRefreshHealth").addEventListener("click", loadHealth);
+$("pulseRadarFilter").addEventListener("change", loadPulse);
+$("btnRefreshPulse").addEventListener("click", loadPulse);
+document.querySelectorAll("#pulseScopeSwitch .lang-btn").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    state.pulseScope = btn.dataset.pscope;
+    localStorage.setItem("tmcars_pulse_scope", state.pulseScope);
+    loadPulse();
+  });
+});
+document.querySelectorAll("#pulseSubNav .seg-btn").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    switchPulseView(btn.dataset.pview, false);
+  });
+});
+$("btnClearDistrict").addEventListener("click", () => {
+  state.activeDistrict = "";
+  loadMatches();
+});
+document.querySelectorAll("#currencySwitch .lang-btn").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    state.pulseCurrency = btn.dataset.curr;
+    localStorage.setItem("tmcars_pulse_curr", state.pulseCurrency);
+    renderPulse();
+  });
+});
+document.querySelectorAll("#districtSortSwitch .lang-btn").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    state.districtSort = btn.dataset.dsort;
+    document.querySelectorAll("#districtSortSwitch .lang-btn").forEach((b) => {
+      b.classList.toggle("active", b.dataset.dsort === state.districtSort);
+    });
+    renderPulse();
+  });
+});
+
+document.querySelectorAll("#mapModeSwitch .lang-btn").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll("#mapModeSwitch .lang-btn").forEach((b) => b.classList.remove("active"));
+    btn.classList.add("active");
+    if (window.AshgabatMap) window.AshgabatMap.setMode(btn.dataset.mmode, getMapRenderOpts());
+  });
+});
+document.querySelectorAll("#mapMetricSwitch .lang-btn").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll("#mapMetricSwitch .lang-btn").forEach((b) => b.classList.remove("active"));
+    btn.classList.add("active");
+    if (window.AshgabatMap) window.AshgabatMap.setMetric(btn.dataset.mmetric, getMapRenderOpts());
+  });
+});
+$("btnMapZoomIn").addEventListener("click", () => window.AshgabatMap?.zoomBy(0.45, getMapRenderOpts()));
+$("btnMapZoomOut").addEventListener("click", () => window.AshgabatMap?.zoomBy(-0.45, getMapRenderOpts()));
+$("btnMapReset").addEventListener("click", () => window.AshgabatMap?.resetView(getMapRenderOpts()));
+document.querySelectorAll("#mapCameraPresets .map-cam-btn").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    window.AshgabatMap?.focusPreset(btn.dataset.cam, getMapRenderOpts());
+  });
+});
+
+async function saveAllSettings() {
+  try {
+    await api("/api/settings", {
+      method: "PUT",
+      body: JSON.stringify({
+        telegram_enabled: $("setTelegramEnabled").checked,
+        telegram_bot_token: $("setTelegramToken").value.trim(),
+        telegram_chat_id: $("setTelegramChatId").value.trim(),
+        alert_mode: $("setAlertMode").value || "smart",
+        alert_min_score: Number($("setAlertMinScore").value || 70),
+        alert_priority_district: $("setAlertPriorityDistrict").value.trim(),
+        alert_bundle_multi: $("setAlertBundleMulti").checked,
+        alert_skip_vip: $("setAlertSkipVip").checked,
+        alert_skip_risks: $("setAlertSkipRisks").checked,
+        dnd_enabled: $("setDndEnabled").checked,
+        dnd_start: $("setDndStart").value,
+        dnd_end: $("setDndEnd").value,
+        timezone: $("setTimezone").value,
+        health_alert_threshold: Number($("setHealthThreshold").value || 5),
+        usd_to_tmt_rate: Number($("setUsdRate").value || 19.5),
+        display_currency: $("setDisplayCurrency").value || "USD",
+      }),
+    });
+    toast(t("toastSettingsSaved"));
+    await Promise.all([loadHealth(), loadPulse()]);
+  } catch (e) {
+    toast(e.message, "err");
+  }
+}
+
+$("setTelegramEnabled").addEventListener("change", saveAllSettings);
+$("btnSaveAlertRules").addEventListener("click", saveAllSettings);
+$("btnSaveSettings").addEventListener("click", saveAllSettings);
+$("btnSaveDnd").addEventListener("click", saveAllSettings);
+
+$("btnTestTelegram").addEventListener("click", async () => {
+  try {
+    await api("/api/settings/test-telegram", {
+      method: "POST",
+      body: JSON.stringify({
+        telegram_bot_token: $("setTelegramToken").value.trim(),
+        telegram_chat_id: $("setTelegramChatId").value.trim(),
+      }),
+    });
+    toast(t("toastTestSent"));
+  } catch (e) {
+    toast(e.message, "err");
+  }
+});
+
+$("btnRegisterWebhook").addEventListener("click", async () => {
+  try {
+    await saveAllSettings();
+    await api("/api/settings/register-webhook", {
+      method: "POST",
+      body: JSON.stringify({
+        base_url: window.location.origin,
+        telegram_bot_token: $("setTelegramToken").value.trim(),
+      }),
+    });
+    toast(t("toastWebhookOk"));
+  } catch (e) {
+    toast(e.message, "err");
+  }
+});
+
+$("btnFlushDigest").addEventListener("click", async () => {
+  try {
+    const res = await api("/api/settings/flush-digest", { method: "POST" });
+    toast(res.sent_events ? t("toastDigestSent", { n: res.sent_events }) : t("toastNoQueued"));
+    await loadHealth();
+  } catch (e) {
+    toast(e.message, "err");
+  }
+});
+
+init();

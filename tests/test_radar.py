@@ -1,0 +1,502 @@
+from __future__ import annotations
+
+from datetime import datetime, timezone
+from pathlib import Path
+from unittest.mock import AsyncMock, patch
+
+import pytest
+
+from app.config import REAL_ESTATE_RENT_SUBCAT_ID, REAL_ESTATE_SALE_SUBCAT_ID, get_catalog
+from app.db import Database
+from app.extractor import (
+    compute_price_per_m2,
+    extract_area_m2,
+    extract_district,
+    extract_land_sotok,
+    extract_listing_tags,
+    extract_price_from_text,
+    extract_rooms,
+    normalize_price_usd_tmt,
+    normalize_sale_shorthand_price,
+    parse_days_on_market,
+)
+from app.scanner import RadarScanner, is_in_quiet_hours
+from app.telegram_notifier import TelegramNotifier
+from app.url_builder import build_shorthand_price_url, build_tmcars_url, passes_local_filters
+
+
+def test_catalog_enriches_rent_options():
+    cat = get_catalog()
+    subcats = {s["id"]: s for s in cat["realEstate"]["subCategories"]}
+    assert len(subcats) == 7
+    assert len(subcats[REAL_ESTATE_SALE_SUBCAT_ID]["options"]) == 8
+    assert len(subcats[REAL_ESTATE_RENT_SUBCAT_ID]["options"]) == 7
+    rent_codes = {o["code"] for o in subcats[REAL_ESTATE_RENT_SUBCAT_ID]["options"]}
+    assert "swap" not in rent_codes
+    assert {"emlakgornush", "otagsany", "gat", "meydany", "bgat", "rem", "lift"} == rent_codes
+
+
+def test_url_builder_exact_tmcars_grammar():
+    url = build_tmcars_url(
+        REAL_ESTATE_SALE_SUBCAT_ID,
+        {
+            "city": "AG",
+            "subCityIds": ["2497626296", "2497626297"],
+            "opts": {"emlakgornush": ["kwartira", "elitka"], "otagsany": ["ks2", "ks3"]},
+            "priceStart": 40000,
+            "priceEnd": 95000,
+            "businessAd": "false",
+            "publishedDateRange": "4",
+            "includePhoto": True,
+            "includeUnpriced": False,
+            "sort": "price",
+            "order": "asc",
+        },
+    )
+    assert url.startswith("https://tmcars.info/others/all/nedvijimost/prodaja-kvartir-i-domov?")
+    assert "city=AG" in url
+    assert "subCityIds=2497626296,2497626297" in url
+    assert "opts.emlakgornush=kwartira,elitka" in url
+    assert "opts.otagsany=ks2,ks3" in url
+    assert "priceStart=40000" in url
+    assert "priceEnd=95000" in url
+    assert "businessAd=false" in url
+    assert "publishedDateRange=4" in url
+    assert "includePhoto=true" in url
+    assert "sort=price&order=asc" in url
+
+
+def test_blank_price_rescue_omits_remote_price_and_filters_locally():
+    filters = {
+        "city": "AG",
+        "priceStart": 50000,
+        "priceEnd": 90000,
+        "includeUnpriced": True,
+        "ignoreVip": True,
+    }
+    url = build_tmcars_url(REAL_ESTATE_SALE_SUBCAT_ID, filters)
+    assert "priceStart" not in url
+    assert "priceEnd" not in url
+
+    # Unpriced listing passes!
+    assert passes_local_filters({"effective_price": None, "is_vip": False}, filters) is True
+    # In-range listing passes!
+    assert passes_local_filters({"effective_price": 75000, "is_vip": False}, filters) is True
+    # Out-of-range priced listing rejected!
+    assert passes_local_filters({"effective_price": 120000, "is_vip": False}, filters) is False
+    # VIP rejected when ignoreVip=True!
+    assert passes_local_filters({"effective_price": 75000, "is_vip": True}, filters) is False
+
+
+def test_extractors():
+    assert extract_area_m2("Mir1 12/6et 3kom 93.2m²", "") == 93.2
+    assert extract_area_m2("МИР 4", "2 ком 2 эт общ Пл 63 м") == 63.0
+    assert extract_area_m2("Elitka 110 kv", "") == 110.0
+
+    assert extract_price_from_text("Mir 2", "Baha 72 müň gowy oňuşyk bar") == 72000
+    assert extract_price_from_text("Arenda", "6 000 manat ayyna") == 6000
+    assert extract_price_from_text("Elitka", "Цена $85,000 торг") == 85000
+    assert compute_price_per_m2(79500, 93.2) == 853.0
+
+
+def test_quiet_hours_midnight_wrap():
+    settings = {
+        "dnd_enabled": "true",
+        "dnd_start": "23:00",
+        "dnd_end": "08:00",
+        "timezone": "UTC",
+    }
+    assert is_in_quiet_hours(settings, datetime(2026, 12, 13, 23, 30, tzinfo=timezone.utc)) is True
+    assert is_in_quiet_hours(settings, datetime(2026, 12, 14, 3, 15, tzinfo=timezone.utc)) is True
+    assert is_in_quiet_hours(settings, datetime(2026, 12, 14, 8, 5, tzinfo=timezone.utc)) is False
+    assert is_in_quiet_hours(settings, datetime(2026, 12, 14, 15, 0, tzinfo=timezone.utc)) is False
+
+
+def _mk_item(lid: int, price: int, title: str = "Apt", area: float = 80.0, vip: bool = False):
+    return {
+        "id": lid,
+        "title": title,
+        "href": f"/others/{lid}/apt",
+        "full_url": f"https://tmcars.info/others/{lid}/apt",
+        "image_url": None,
+        "price": price,
+        "parsed_price": None,
+        "effective_price": price,
+        "area_m2": area,
+        "price_per_m2": compute_price_per_m2(price, area),
+        "is_vip": vip,
+        "description": "Nice flat",
+        "elapsed_time": "şu wagt",
+        "city_name": "Ашхабад",
+    }
+
+
+@pytest.mark.anyio
+async def test_scanner_baseline_new_match_price_drop_and_median(tmp_path: Path):
+    db = Database(tmp_path / "test.db")
+    db.update_settings({"dnd_enabled": "false"})
+    notifier = TelegramNotifier(db.get_settings)
+    notifier.send_new_listing_alert = AsyncMock(return_value=True)  # type: ignore[method-assign]
+    notifier.send_price_drop_alert = AsyncMock(return_value=True)  # type: ignore[method-assign]
+
+    scanner = RadarScanner(db, notifier)
+    radar = db.create_radar("Ashgabat Sale", REAL_ESTATE_SALE_SUBCAT_ID, {"city": "AG"})
+
+    # Scan 1 (Baseline): 5 listings -> silent baseline, 0 alerts
+    feed1 = {
+        "total_count": 5,
+        "items": [
+            _mk_item(101, 80000, "Apt 101", 80.0, vip=True),
+            _mk_item(102, 82000, "Apt 102", 80.0),
+            _mk_item(103, 84000, "Apt 103", 80.0),
+            _mk_item(104, 86000, "Apt 104", 80.0),
+            _mk_item(105, 88000, "Apt 105", 80.0),
+        ],
+        "filter_chips": [],
+    }
+    with patch("app.scanner.fetch_tmcars_feed", new=AsyncMock(return_value=feed1)):
+        res1 = await scanner.scan_radar(radar["id"])
+
+    assert res1["baseline_seeded"] is True
+    assert res1["new_matches"] == 0
+    assert notifier.send_new_listing_alert.await_count == 0
+
+    # Scan 2: VIP 101 re-pinned (ignored!), 102 dropped price 82000 -> 74000, 106 is BRAND NEW at 68000
+    feed2 = {
+        "total_count": 6,
+        "items": [
+            _mk_item(101, 80000, "Apt 101", 80.0, vip=True),
+            _mk_item(102, 74000, "Apt 102", 80.0),
+            _mk_item(106, 68000, "Apt 106 Bargain", 80.0),
+        ],
+        "filter_chips": [],
+    }
+    with patch("app.scanner.fetch_tmcars_feed", new=AsyncMock(return_value=feed2)):
+        res2 = await scanner.scan_radar(radar["id"])
+
+    assert res2["baseline_seeded"] is False
+    assert res2["new_matches"] == 1
+    assert res2["price_drops"] == 1
+    assert notifier.send_new_listing_alert.await_count == 1
+    assert notifier.send_price_drop_alert.await_count == 1
+
+    # Verify median deal calculation on match 106
+    matches = db.list_matches(radar_id=radar["id"], include_baseline=False)
+    assert len(matches) == 1
+    assert matches[0]["id"] == 106
+    assert matches[0]["deal_vs_median_pct"] is not None
+    assert matches[0]["deal_vs_median_pct"] < -10.0
+
+    # Verify price drop recorded in price_history for listing 102
+    drops = db.list_matches(radar_id=radar["id"], include_baseline=True, price_drops_only=True)
+    assert len(drops) == 1
+    assert drops[0]["id"] == 102
+    assert drops[0]["latest_price_drop"]["previous_price"] == 82000
+    assert drops[0]["latest_price_drop"]["price"] == 74000
+
+
+@pytest.mark.anyio
+async def test_health_alert_and_recovery(tmp_path: Path):
+    db = Database(tmp_path / "health.db")
+    db.update_settings({"health_alert_threshold": "2", "dnd_enabled": "false"})
+    notifier = TelegramNotifier(db.get_settings)
+    notifier.send_health_alert = AsyncMock(return_value=True)  # type: ignore[method-assign]
+    notifier.send_health_recovered = AsyncMock(return_value=True)  # type: ignore[method-assign]
+    scanner = RadarScanner(db, notifier)
+    radar = db.create_radar("Health Test", REAL_ESTATE_SALE_SUBCAT_ID, {"city": "AG"})
+
+    with patch("app.scanner.fetch_tmcars_feed", new=AsyncMock(side_effect=RuntimeError("timeout"))):
+        await scanner.scan_radar(radar["id"])
+        assert notifier.send_health_alert.await_count == 0
+        await scanner.scan_radar(radar["id"])
+        assert notifier.send_health_alert.await_count == 1
+        # 3rd failure should NOT spam again
+        await scanner.scan_radar(radar["id"])
+        assert notifier.send_health_alert.await_count == 1
+
+    with patch(
+        "app.scanner.fetch_tmcars_feed",
+        new=AsyncMock(return_value={"total_count": 0, "items": [], "filter_chips": []}),
+    ):
+        await scanner.scan_radar(radar["id"])
+    assert notifier.send_health_recovered.await_count == 1
+
+
+def test_vercel_entrypoint_manifest_and_cron_tick():
+    from fastapi.testclient import TestClient
+    from api.index import app as vercel_app
+
+    with TestClient(vercel_app) as client:
+        assert client.get("/manifest.json").status_code == 200
+        assert client.get("/static/icon.svg").status_code == 200
+        auth = client.get("/api/auth/status")
+        assert auth.status_code == 200 and auth.json()["authenticated"] is True
+        health = client.get("/api/health")
+        assert health.status_code == 200
+        assert health.json()["db_backend"] in ("sqlite", "postgres")
+        cron_res = client.post("/api/cron/scan")
+        assert cron_res.status_code == 200
+        assert "scanned_count" in cron_res.json()
+        pulse_res = client.get("/api/market-pulse")
+        assert pulse_res.status_code == 200
+        assert "summary" in pulse_res.json()
+        assert "districts" in pulse_res.json()
+
+
+def test_market_pulse_district_days_and_currency_normalizer(tmp_path: Path):
+    assert extract_district("🇹🇲МИР 4 ул Московская", "", "Ашхабад") == "Mir 4 (Parahat 4)"
+    assert extract_district("4 мкр 2 комн 1 этаж болгарка", "", "Ашхабад") == "4 mkr"
+    assert extract_district("Nebit Gaz Elitka 3 etaj", "", "Ашхабад") == "Nebitgaz"
+    assert extract_district("Безмеин Томатный 3 ком", "", "Ашхабад") == "Büzmeýin"
+
+    now = datetime(2026, 12, 13, 12, 0, tzinfo=timezone.utc)
+    assert parse_days_on_market("şu wagt", now_utc=now) == 0
+    assert parse_days_on_market("düýn", now_utc=now) == 1
+    assert parse_days_on_market("01.12.2026", now_utc=now) == 12
+
+    sale_usd = normalize_price_usd_tmt(74000, REAL_ESTATE_SALE_SUBCAT_ID, 19.5, 80.0)
+    assert sale_usd["detected_currency"] == "USD" and sale_usd["usd"] == 74000 and sale_usd["usd_per_m2"] == 925.0
+    sale_tmt = normalize_price_usd_tmt(1_560_000, REAL_ESTATE_SALE_SUBCAT_ID, 19.5, 80.0)
+    assert sale_tmt["detected_currency"] == "TMT" and sale_tmt["usd"] == 80000
+    rent_tmt = normalize_price_usd_tmt(6000, REAL_ESTATE_RENT_SUBCAT_ID, 20.0, 60.0)
+    assert rent_tmt["detected_currency"] == "TMT" and rent_tmt["usd"] == 300
+
+    db = Database(tmp_path / "pulse.db")
+    radar = db.create_radar("Ashgabat Pulse", REAL_ESTATE_SALE_SUBCAT_ID, {"city": "AG"})
+    for idx, (title, price, area) in enumerate(
+        [
+            ("Mir 1 3kom 90m2", 70000, 90.0),
+            ("Mir 1 2kom 70m2", 65000, 70.0),
+            ("15-nji tapgyr elitka 120m2", 140000, 120.0),
+            ("4 mkr 2kom 60m2", 52000, 60.0),
+            ("Mir 4 3kom 85m2", 78000, 85.0),
+            ("4 mkr super deal 65m2", 42000, 65.0),
+        ],
+        start=500,
+    ):
+        item = _mk_item(idx, price, title, area)
+        item["elapsed_time"] = "01.12.2026"
+        db.upsert_listing_and_check_price_drop(item)
+        db.record_match(radar["id"], idx, is_baseline=True)
+
+    pulse = db.get_market_pulse(radar_id=radar["id"])
+    assert pulse["summary"]["total_listings"] == 6
+    assert pulse["summary"]["median_usd"] is not None
+    assert len(pulse["districts"]) >= 3
+    assert len(pulse["top_deals"]) >= 1
+    assert len(pulse["longest_on_market"]) == 6
+
+
+def test_url_builder_omits_subcities_when_all_selected():
+    cat = get_catalog()
+    ag = next(r for r in cat["regions"] if r["code"] == "AG")
+    all_ag_ids = [str(c["id"]) for c in ag["cities"]]
+
+    url_all = build_tmcars_url(
+        REAL_ESTATE_SALE_SUBCAT_ID,
+        {"city": "AG", "subCityIds": all_ag_ids, "priceStart": 40000, "priceEnd": 55000},
+    )
+    assert "city=AG" in url_all
+    assert "subCityIds=" not in url_all
+
+    url_partial = build_tmcars_url(
+        REAL_ESTATE_SALE_SUBCAT_ID,
+        {"city": "AG", "subCityIds": all_ag_ids[:5], "priceStart": 40000, "priceEnd": 55000},
+    )
+    assert "subCityIds=" in url_partial
+
+
+def test_ashgabat_zones_cover_all_catalog_districts():
+    import re
+
+    cat = get_catalog()
+    ag = next(r for r in cat["regions"] if r["code"] == "AG")
+    expected_ids = {str(c["id"]) for c in ag["cities"]}
+
+    js_text = Path(__file__).resolve().parent.parent / "app" / "static" / "app.js"
+    src = js_text.read_text(encoding="utf-8")
+    m = re.search(r"const ASHGABAT_ZONES = \[(.*?)\];", src, re.DOTALL)
+    assert m is not None, "ASHGABAT_ZONES constant missing from app.js"
+    found_ids = re.findall(r'"(\d{8,12})"', m.group(1))
+    assert len(found_ids) == len(set(found_ids)), "Duplicate subCityId in ASHGABAT_ZONES"
+    assert set(found_ids) == expected_ids, (
+        f"Missing: {expected_ids - set(found_ids)}, Extra: {set(found_ids) - expected_ids}"
+    )
+
+
+def test_tmcars_house_research_extractors_and_shorthand_rescue():
+    # 1. Shorthand price normalization (Sale 10..999 -> *1000; Rent untouched)
+    assert normalize_sale_shorthand_price(42, REAL_ESTATE_SALE_SUBCAT_ID) == (42000, True)
+    assert normalize_sale_shorthand_price(54, REAL_ESTATE_SALE_SUBCAT_ID) == (54000, True)
+    assert normalize_sale_shorthand_price(48000, REAL_ESTATE_SALE_SUBCAT_ID) == (48000, False)
+    assert normalize_sale_shorthand_price(500, REAL_ESTATE_RENT_SUBCAT_ID) == (500, False)
+
+    # 2. Companion shorthand URL builder
+    sh_url = build_shorthand_price_url(
+        REAL_ESTATE_SALE_SUBCAT_ID,
+        {"city": "AG", "priceStart": 40000, "priceEnd": 55000, "includeUnpriced": False},
+    )
+    assert sh_url is not None and "priceStart=40" in sh_url and "priceEnd=55" in sh_url
+    assert build_shorthand_price_url(
+        REAL_ESTATE_RENT_SUBCAT_ID,
+        {"city": "AG", "priceStart": 4000, "priceEnd": 8000, "includeUnpriced": False},
+    ) is None
+
+    # 3. Real-world house area, sotok, rooms, price text & signal tags
+    assert extract_area_m2("BAGYR PLAN 10_SOTOK 5_KOMNAT 251-KW", "") == 251.0
+    assert extract_area_m2("ÇOGANLY PLAN 12 SOTOK 150 MR²", "") == 150.0
+    assert extract_area_m2("Änew kottej 350 m/2", "") == 350.0
+    assert extract_area_m2("Coganly 320 kwm²", "") == 320.0
+
+    assert extract_land_sotok("Çoganly plan 2.5 sotok", "") == 2.5
+    assert extract_land_sotok("ХИТРОВКА 4 СОТКИ ДВОР", "") == 4.0
+    assert extract_land_sotok("BAGYR 10_SOTOK", "") == 10.0
+
+    assert extract_rooms("30mkr 3/2 1kom", "") == 1
+    assert extract_rooms("ÇOGANLY 4--KOMNAT", "") == 4
+    assert extract_rooms("Gökje 3+1 комнаты", "") == 3
+
+    assert extract_price_from_text("Coganly", "baha 40ooo onusuk bar", REAL_ESTATE_SALE_SUBCAT_ID) == 40000
+    assert extract_price_from_text("Plan jay", "bahasy 45 gyssagly", REAL_ESTATE_SALE_SUBCAT_ID) == 45000
+    assert extract_price_from_text("Plan jay", "baha 4.5 mlrd", REAL_ESTATE_SALE_SUBCAT_ID) == 900000
+    assert extract_price_from_text("Ekin yer", "baha 800 mln", REAL_ESTATE_SALE_SUBCAT_ID) == 160000
+
+    house_tags = extract_listing_tags(
+        "SATLYK ÇOGANLY PLAN JAY GYSSAGLY",
+        "4 SOTOK karopka ipotekada duran eýesinden dokument tayyn",
+    )
+    assert house_tags["property_type"] == "house"
+    assert house_tags["is_owner_text"] is True
+    assert house_tags["is_urgent"] is True
+    assert house_tags["is_ipoteka"] is True
+    assert house_tags["is_karobka"] is True
+    assert house_tags["is_docs_ready"] is True
+
+    snos_tags = extract_listing_tags("Под снос! Döwülmeli jaý!", "30 мкр 1 комн")
+    assert snos_tags["is_demolition"] is True
+
+    # 4. Newly added house districts
+    assert extract_district("Yalkym eksbaza 6 sotok", "", "Ашхабад") == "Ýalkym"
+    assert extract_district("Köne Gämi дом 6 соток", "", "Ашхабад") == "Köne Gämi"
+    assert extract_district("30 мкл 1эт", "", "Ашхабад") == "30 mkr"
+
+
+def test_opportunity_score_and_extended_market_pulse_boards(tmp_path: Path):
+    db = Database(tmp_path / "decision_intel.db")
+    radar = db.create_radar("Decision Test", REAL_ESTATE_SALE_SUBCAT_ID, {"city": "AG"})
+
+    sample_rows = [
+        (701, "30 mkr 2 kom Eýesinden Gyssagly 62m2 dokument tayyn", 44000, 62.0, "01.12.2026"),
+        (702, "30 mkr 1 kom 42m2", 48000, 42.0, "düýn"),
+        (703, "Mir 4 2 kom 65m2", 52000, 65.0, "şu wagt"),
+        (704, "Çoganly plan jay 4 sotok 3 kom 110m2 karobka", 45000, 110.0, "05.12.2026"),
+        (705, "30 mkr Под снос 1 kom 36m2", 46000, 36.0, "şu wagt"),
+        (706, "11 mkr 2 kom 58m2 ipoteka bergi", 49000, 58.0, "şu wagt"),
+    ]
+    for lid, title, price, area, elapsed in sample_rows:
+        item = _mk_item(lid, price, title, area)
+        item["elapsed_time"] = elapsed
+        db.upsert_listing_and_check_price_drop(item)
+        db.record_match(radar["id"], lid, is_baseline=True)
+
+    pulse = db.get_market_pulse(radar_id=radar["id"])
+    assert len(pulse["opportunity_board"]) == 6
+    # Listing 701 (30 mkr owner + urgent + docs + discount + 12d on market) MUST rank #1!
+    assert pulse["opportunity_board"][0]["id"] == 701
+    assert pulse["opportunity_board"][0]["opportunity_score"] >= 76
+    assert pulse["opportunity_board"][0]["opportunity_grade"] == "A+"
+
+    # Risky listings (705 demolition, 706 ipoteka) must score significantly lower than 701
+    by_id = {x["id"]: x for x in pulse["opportunity_board"]}
+    assert by_id[705]["opportunity_score"] < by_id[701]["opportunity_score"] - 25
+    assert by_id[706]["opportunity_score"] < by_id[701]["opportunity_score"] - 20
+
+    # Verify all new analytics boards are populated
+    assert len(pulse["price_histogram"]) == 6
+    assert sum(h["count"] for h in pulse["price_histogram"]) == 6
+    assert len(pulse["scatter_points"]) == 6
+    assert len(pulse["room_breakdown"]) >= 3
+    assert len(pulse["type_breakdown"]) >= 2
+    assert pulse["signals"]["owner"]["count"] == 1
+    assert pulse["signals"]["demolition"]["count"] == 1
+    assert pulse["signals"]["ipoteka"]["count"] == 1
+    assert pulse["mkr30_vs_city"]["mkr30_count"] == 3
+    assert pulse["mkr30_vs_city"]["city_count"] == 3
+    assert len(pulse["daily_activity"]) >= 1
+
+    # Verify personal memory notes (user_note) save & clear cleanly
+    matches = db.list_matches(radar_id=radar["id"], include_baseline=True)
+    mid = matches[0]["match_id"]
+    assert db.update_match_status(mid, user_note="Near Bagatyr, 2nd floor, ask $42k") is True
+    updated = [m for m in db.list_matches(radar_id=radar["id"], include_baseline=True) if m["match_id"] == mid][0]
+    assert updated["user_note"] == "Near Bagatyr, 2nd floor, ask $42k"
+    assert db.update_match_status(mid, user_note="") is True
+    cleared = [m for m in db.list_matches(radar_id=radar["id"], include_baseline=True) if m["match_id"] == mid][0]
+    assert cleared["user_note"] is None
+
+
+@pytest.mark.anyio
+async def test_telegram_smart_quality_filter_dedup_and_bundling(tmp_path: Path):
+    db = Database(tmp_path / "tg_quality.db")
+    db.update_settings({
+        "dnd_enabled": "false",
+        "alert_mode": "smart",
+        "alert_min_score": "70",
+        "alert_skip_vip": "true",
+        "alert_skip_risks": "true",
+        "alert_priority_district": "30 mkr",
+        "alert_bundle_multi": "true",
+    })
+    notifier = TelegramNotifier(db.get_settings)
+    notifier.send_new_listing_alert = AsyncMock(return_value=True)  # type: ignore[method-assign]
+    notifier.send_bundled_new_listings_alert = AsyncMock(return_value=True)  # type: ignore[method-assign]
+
+    scanner = RadarScanner(db, notifier)
+    r1 = db.create_radar("30 mkr", REAL_ESTATE_SALE_SUBCAT_ID, {"city": "AG"})
+    r2 = db.create_radar("Ashgabat", REAL_ESTATE_SALE_SUBCAT_ID, {"city": "AG"})
+
+    # Seed silent baseline on both radars (5 listings at 50k)
+    base_feed = {"total_count": 5, "items": [_mk_item(800 + i, 50000, f"Base {i}", 60.0) for i in range(5)], "filter_chips": []}
+    with patch("app.scanner.fetch_tmcars_feed", new=AsyncMock(return_value=base_feed)):
+        await scanner.scan_radar(r1["id"])
+        await scanner.scan_radar(r2["id"])
+
+    # Scan 2 on r1: 5 brand new items ->
+    #   901: 30 mkr clean ($48k) -> WORTHY (priority district)
+    #   902: Owner + Urgent bargain ($42k) -> WORTHY (high score)
+    #   903: VIP agency overpriced ($55k) -> SKIPPED (VIP)
+    #   904: Pod snos demolition ($44k) -> SKIPPED (risk)
+    #   905: Average Mir 4 overpriced ($55k) -> SKIPPED (low score)
+    feed_new = {
+        "total_count": 10,
+        "items": [
+            _mk_item(901, 48000, "30 mkr 2 kom arassa", 58.0),
+            _mk_item(902, 42000, "Eýesinden Gyssagly 11 mkr 2 kom dokument tayyn", 62.0),
+            _mk_item(903, 55000, "Mir 2 VIP", 55.0, vip=True),
+            _mk_item(904, 44000, "30 mkr Под снос 1 kom", 38.0),
+            _mk_item(905, 55000, "Mir 4 flat", 50.0),
+        ],
+        "filter_chips": [],
+    }
+    with patch("app.scanner.fetch_tmcars_feed", new=AsyncMock(return_value=feed_new)):
+        res_r1 = await scanner.scan_radar(r1["id"])
+
+    # Only 2 worthy deals (901 & 902), bundled into ONE single Telegram message!
+    assert res_r1["new_matches"] == 5
+    assert res_r1["worthy_alerts"] == 2
+    assert res_r1["alerts_sent"] == 1
+    assert notifier.send_bundled_new_listings_alert.await_count == 1
+    assert notifier.send_new_listing_alert.await_count == 0
+
+    # Overlapping radar r2 sees the exact same 901 & 902 -> Cross-radar dedup sends ZERO duplicate alerts!
+    with patch("app.scanner.fetch_tmcars_feed", new=AsyncMock(return_value=feed_new)):
+        res_r2 = await scanner.scan_radar(r2["id"])
+    assert res_r2["worthy_alerts"] == 0
+    assert res_r2["alerts_sent"] == 0
+    assert notifier.send_bundled_new_listings_alert.await_count == 1
+
+    # Verify /alerts command works cleanly
+    reply = await scanner.handle_telegram_command("/alerts deals")
+    assert reply is not None and "A+" in reply
+    assert db.get_settings()["alert_mode"] == "deals"
+

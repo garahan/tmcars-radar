@@ -1,0 +1,794 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#090d14" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="TmCars Radar" />
+  <meta name="format-detection" content="telephone=no" />
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="/static/icon-192.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+  <title>TmCars Real Estate Radar</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <!-- LOGIN OVERLAY (shown only when APP_PASSWORD is set) -->
+  <div class="login-screen hidden" id="loginScreen">
+    <form class="login-card" id="loginForm">
+      <div class="login-top-row">
+        <div class="lang-switch" data-lang-switch>
+          <button type="button" class="lang-btn" data-lang="en">EN</button>
+          <button type="button" class="lang-btn" data-lang="ru">RU</button>
+        </div>
+      </div>
+      <img src="/static/icon-192.png" alt="TmCars Radar" class="login-icon" />
+      <h1 class="login-title">TmCars Radar</h1>
+      <p class="muted small login-sub" data-i18n="loginSubtitle">
+        Enter your personal access password to open your Real Estate Radar.
+      </p>
+      <div class="form-row">
+        <input type="password" id="loginPassword" class="input" data-i18n-placeholder="loginPlaceholder" placeholder="Access password" required autocomplete="current-password" />
+      </div>
+      <button type="submit" class="btn btn-primary btn-block" id="btnLoginSubmit" data-i18n="loginButton">
+        Unlock Dashboard
+      </button>
+      <p class="small hidden" id="loginError" style="color:#fca5a5;text-align:center;margin:12px 0 0"></p>
+    </form>
+  </div>
+
+  <div class="warning-banner hidden" id="ephemeralDbBanner" data-i18n-html="ephemeralWarning">
+    ⚠️ Running on Vercel without persistent storage — attach Private Vercel Blob or Postgres so your radars persist.
+  </div>
+
+  <!-- STICKY TOP APP BAR (Dynamic Island safe-area aware, ultra-clean single row) -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand-wrap">
+        <img src="/static/icon-192.png" alt="" class="brand-icon" />
+        <div class="brand-text">
+          <div class="brand-title">
+            <span>TmCars Radar</span>
+            <span class="live-dot" id="liveDot" title="Status"></span>
+          </div>
+          <div class="brand-sub" id="topbarSubline" data-i18n="connecting">Connecting…</div>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <div class="lang-switch" data-lang-switch>
+          <button type="button" class="lang-btn" data-lang="en">EN</button>
+          <button type="button" class="lang-btn" data-lang="ru">RU</button>
+        </div>
+        <button class="icon-pill-btn" id="btnScanAll" title="Scan All" aria-label="Scan All">
+          <span class="spin-icon">↻</span>
+          <span class="desktop-only" data-i18n="scanAllShort">Scan All</span>
+        </button>
+        <button class="icon-pill-btn" id="btnOpenSettingsTop" title="Settings" aria-label="Settings">⚙️</button>
+        <button class="btn btn-primary desktop-only" id="btnNewRadarDesktop" data-i18n="newRadar">+ New Radar</button>
+        <button class="icon-pill-btn hidden" id="btnLogout" title="Lock Dashboard" aria-label="Lock">🔒</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- DESKTOP TABS (hidden on iPhone/mobile where bottom tab bar takes over) -->
+  <nav class="tabs desktop-tabs">
+    <button class="tab active" data-tab="radars">
+      <span>📡 <span data-i18n="tabRadars">Radars</span></span>
+      <span class="tab-badge" id="badgeRadarsDesktop">0</span>
+    </button>
+    <button class="tab" data-tab="feed">
+      <span>🏠 <span data-i18n="tabFeed">Live Feed</span></span>
+      <span class="tab-badge" id="badgeFeedDesktop">0</span>
+    </button>
+    <button class="tab" data-tab="pulse">
+      <span>📊 <span data-i18n="tabPulse">Market Pulse</span></span>
+    </button>
+    <button class="tab" data-tab="saved">
+      <span>⭐ <span data-i18n="tabSaved">Saved</span></span>
+      <span class="tab-badge" id="badgeSavedDesktop">0</span>
+    </button>
+    <button class="tab" data-tab="settings">
+      <span>⚙️ <span data-i18n="tabSettings">Settings &amp; Health</span></span>
+    </button>
+  </nav>
+
+  <main class="container">
+    <!-- TAB 1: RADARS -->
+    <section class="tab-panel active" id="panel-radars">
+      <div class="panel-header">
+        <div>
+          <h2 data-i18n="radarsTitle">Your Real Estate Radars</h2>
+          <p class="muted" data-i18n="radarsSubtitle">
+            First scan builds a silent baseline so you never get spammed. Every new listing or price drop after that triggers instant alerts.
+          </p>
+        </div>
+      </div>
+
+      <!-- 1-Tap Quick-Launch Preset Rail -->
+      <div class="quick-launch-rail">
+        <span class="ql-label" data-i18n="quickLaunchLbl">Quick Arm:</span>
+        <button type="button" class="ql-chip" onclick="openModalWithPreset('mkr30_budget')" data-i18n="preset30mkr">🎯 30 mkr ($40k–$55k)</button>
+        <button type="button" class="ql-chip" onclick="openModalWithPreset('houses_budget')" data-i18n="presetHouses">🏡 Plan Jaý ($40k–$55k)</button>
+        <button type="button" class="ql-chip" onclick="openModalWithPreset('mkr30_nearby')" data-i18n="preset30Nearby">🧭 30 mkr + Nearby</button>
+        <button type="button" class="ql-chip" onclick="openModalWithPreset('ashgabat_budget_owners')" data-i18n="presetAshBudget">🏢 Ashgabat $40k–$55k</button>
+      </div>
+
+      <div class="radars-grid" id="radarsList"></div>
+    </section>
+
+    <!-- TAB 2: LIVE FEED -->
+    <section class="tab-panel" id="panel-feed">
+      <div class="feed-controls">
+        <div class="feed-top-row">
+          <select id="feedRadarFilter" class="input input-compact">
+            <option value="" data-i18n="allRadars">All Radars</option>
+          </select>
+          <select id="feedSort" class="input input-compact feed-sort-select" aria-label="Sort listings">
+            <option value="price_asc" selected data-i18n="sortPriceLow">⬆️ Price: Low → High</option>
+            <option value="price_desc" data-i18n="sortPriceHigh">⬇️ Price: High → Low</option>
+            <option value="score_desc" data-i18n="sortBestScore">⚡ Best Score</option>
+            <option value="ppm2_asc" data-i18n="sortPpm2">📐 Best $/m²</option>
+            <option value="newest" data-i18n="sortNewest">🕒 Newest</option>
+            <option value="deal_asc" data-i18n="sortBestDeal">🔥 Best Deals</option>
+            <option value="area_desc" data-i18n="sortAreaBig">📏 Largest m²</option>
+            <option value="sotok_desc" data-i18n="sortSotokBig">🌿 Largest Plot</option>
+            <option value="dom_desc" data-i18n="sortOldest">⏳ Longest on Market</option>
+          </select>
+          <button type="button" class="icon-pill-btn" id="btnToggleFeedFilters" title="Filters" aria-label="Filters">
+            <span>🎛️</span>
+            <span class="filter-count-dot hidden" id="feedFilterCountBadge">0</span>
+          </button>
+          <button class="icon-pill-btn" id="btnRefreshFeed" title="Refresh" aria-label="Refresh">↻</button>
+        </div>
+
+        <!-- Compact View Mode & Grouping Bar (List vs Cards + Group by Area/Price) -->
+        <div class="feed-view-bar">
+          <div class="lang-switch" id="feedViewSwitch">
+            <button type="button" class="lang-btn active" data-fview="list" data-i18n="viewList">📋 List</button>
+            <button type="button" class="lang-btn" data-fview="cards" data-i18n="viewCards">🃏 Cards</button>
+          </div>
+          <div class="lang-switch" id="feedGroupSwitch">
+            <button type="button" class="lang-btn active" data-fgroup="none" data-i18n="grpFlat">↕️ All</button>
+            <button type="button" class="lang-btn" data-fgroup="district" data-i18n="grpArea">📍 Area</button>
+            <button type="button" class="lang-btn" data-fgroup="tier" data-i18n="grpTier">💰 Price</button>
+          </div>
+          <span class="muted small feed-count-inline" id="feedCountInline"></span>
+        </div>
+
+        <div class="filter-pills-row" id="feedQuickPills">
+          <button type="button" class="filter-pill active" data-feed-mode="active" data-i18n="pillAllActive">All</button>
+          <button type="button" class="filter-pill" data-feed-mode="new" data-i18n="pillUnread">Unread</button>
+          <button type="button" class="filter-pill" data-feed-mode="drops" data-i18n="pillDrops">📉 Price Drops</button>
+          <button type="button" class="filter-pill" data-feed-mode="baseline" data-i18n="pillBaseline">All + Baseline</button>
+          <button type="button" class="filter-pill" data-feed-mode="hidden" data-i18n="pillHidden">🙈 Hidden</button>
+        </div>
+
+        <!-- Collapsible Smart Feed Filter Drawer (Instant Local Filtering!) -->
+        <div id="feedFilterDrawer" class="feed-filter-drawer hidden">
+          <div class="feed-filter-row">
+            <input type="search" id="feedSearch" class="input input-compact" data-i18n-placeholder="feedSearchPlaceholder" placeholder="Search title, district, sotok, owner…" />
+          </div>
+          <div class="feed-price-row">
+            <input type="number" id="feedPriceMin" class="input input-compact" min="0" inputmode="numeric" data-i18n-placeholder="feedPriceMinPh" placeholder="Min $" />
+            <input type="number" id="feedPriceMax" class="input input-compact" min="0" inputmode="numeric" data-i18n-placeholder="feedPriceMaxPh" placeholder="Max $" />
+            <button type="button" class="btn btn-secondary btn-xs" id="btnFeedBudget4055">🎯 $40k–$55k</button>
+          </div>
+          <div class="feed-pill-group">
+            <span class="feed-group-lbl" data-i18n="feedTypeLabel">Type:</span>
+            <div class="feed-sub-pills" id="feedTypePills">
+              <button type="button" class="filter-pill active" data-ptype="all" data-i18n="typeAll">All</button>
+              <button type="button" class="filter-pill" data-ptype="house" data-i18n="typeHouse">🏡 Houses</button>
+              <button type="button" class="filter-pill" data-ptype="flat" data-i18n="typeFlat">🏢 Flats</button>
+              <button type="button" class="filter-pill" data-ptype="elitka" data-i18n="typeElitka">✨ Elitka</button>
+            </div>
+          </div>
+          <div class="feed-pill-group">
+            <span class="feed-group-lbl" data-i18n="feedRoomsLabel">Rooms:</span>
+            <div class="feed-sub-pills" id="feedRoomsPills">
+              <button type="button" class="filter-pill active" data-rooms="all" data-i18n="roomsAny">Any</button>
+              <button type="button" class="filter-pill" data-rooms="1">1</button>
+              <button type="button" class="filter-pill" data-rooms="2">2</button>
+              <button type="button" class="filter-pill" data-rooms="3">3</button>
+              <button type="button" class="filter-pill" data-rooms="4">4+</button>
+            </div>
+          </div>
+          <div class="feed-signal-toggles">
+            <label class="mini-toggle"><input type="checkbox" id="feedOnlyOwner" /> <span data-i18n="sigOwner">👤 Owner</span></label>
+            <label class="mini-toggle"><input type="checkbox" id="feedOnlyUrgent" /> <span data-i18n="sigUrgent">🔥 Urgent</span></label>
+            <label class="mini-toggle"><input type="checkbox" id="feedOnlyPhoto" /> <span data-i18n="sigPhoto">📷 Photo</span></label>
+            <label class="mini-toggle"><input type="checkbox" id="feedOnlyPriced" /> <span data-i18n="sigPriced">💰 Priced</span></label>
+            <label class="mini-toggle"><input type="checkbox" id="feedHideVip" /> <span data-i18n="sigHideVip">🚫 No VIP</span></label>
+            <label class="mini-toggle"><input type="checkbox" id="feedHideRisks" /> <span data-i18n="sigHideRisks">🛡️ No Ipoteka/Snos</span></label>
+          </div>
+          <div class="feed-drawer-footer">
+            <span class="muted small" id="feedResultCount"></span>
+            <button type="button" class="btn btn-secondary btn-xs" id="btnResetFeedFilters" data-i18n="resetFilters">✕ Reset</button>
+          </div>
+        </div>
+
+        <div id="feedActiveChips" class="active-chips-row hidden"></div>
+        <div id="activeDistrictChip" class="district-chip-row hidden">
+          <span class="pill pill-blue" id="activeDistrictLabel"></span>
+          <button type="button" class="btn btn-secondary btn-xs" id="btnClearDistrict" data-i18n="clearDistrict">✕ All Districts</button>
+        </div>
+      </div>
+      <div class="matches-grid" id="matchesList"></div>
+    </section>
+
+    <!-- TAB 3: VISUAL MARKET PULSE & DECISION INTELLIGENCE (Full Independent Market OR My Radars!) -->
+    <section class="tab-panel" id="panel-pulse">
+      <div class="pulse-toolbar">
+        <div class="lang-switch" id="pulseScopeSwitch">
+          <button type="button" class="lang-btn active" data-pscope="market" data-i18n="scopeMarket">🌍 Full Market</button>
+          <button type="button" class="lang-btn" data-pscope="radars" data-i18n="scopeRadars">📡 My Radars</button>
+        </div>
+        <select id="pulseRadarFilter" class="input input-compact hidden">
+          <option value="" data-i18n="allRadars">All Radars</option>
+        </select>
+        <div class="lang-switch" id="currencySwitch">
+          <button type="button" class="lang-btn active" data-curr="USD">USD</button>
+          <button type="button" class="lang-btn" data-curr="TMT">TMT</button>
+        </div>
+        <button class="icon-pill-btn" id="btnRefreshPulse" title="Refresh Pulse" aria-label="Refresh">↻</button>
+      </div>
+      <div class="muted small" id="pulseScopeBanner" style="margin:-6px 0 10px"></div>
+
+      <!-- Native iOS 3-Way Segmented Sub-View Switcher -->
+      <div class="segmented-control" id="pulseSubNav" role="tablist">
+        <button type="button" class="seg-btn active" data-pview="overview" data-i18n="pviewOverview">⚡ Briefing</button>
+        <button type="button" class="seg-btn" data-pview="map" data-i18n="pviewMap">🗺️ Map &amp; Areas</button>
+        <button type="button" class="seg-btn" data-pview="analytics" data-i18n="pviewAnalytics">📈 Market Data</button>
+      </div>
+
+      <!-- SUB-VIEW 1: ⚡ DAILY BRIEFING (KPIs + 30mkr Benchmark + Opportunity Board + Drops/Negotiate) -->
+      <div class="pulse-subview active" id="pview-overview">
+        <div class="kpi-grid" id="pulseKpis"></div>
+        <div id="pulseBenchmarkStrip" class="benchmark-strip hidden"></div>
+
+        <div class="card mt-16" id="secOppBoard">
+          <div class="card-header-row" style="margin-bottom:6px">
+            <div>
+              <h3 style="margin:0" data-i18n="oppBoardTitle">⚡ Opportunity Board — Call These First</h3>
+              <p class="muted small" style="margin:2px 0 0" data-i18n="oppBoardSub">Scored 0–99 by discount vs median, direct owner, urgency, docs, negotiation days &amp; risk checks.</p>
+            </div>
+          </div>
+          <div class="pulse-list" id="pulseOpportunityBoard"></div>
+        </div>
+
+        <div class="settings-grid mt-16">
+          <div class="card">
+            <h3 data-i18n="pulseDropsTitle">📉 Recent Price Drops</h3>
+            <div class="pulse-list" id="pulseRecentDrops"></div>
+          </div>
+          <div class="card">
+            <h3 data-i18n="pulseSittingTitle">⏳ Longest on Market (Negotiate!)</h3>
+            <p class="muted small" style="margin:0 0 10px" data-i18n="pulseSittingSub">Listings sitting longest unsold often have the most room to negotiate.</p>
+            <div class="pulse-list" id="pulseLongestSitting"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SUB-VIEW 2: 🗺️ MAP & DISTRICTS (2D Ashgabat Tactical Map + District Leaderboard) -->
+      <div class="pulse-subview" id="pview-map">
+        <div class="card map-card" id="secMap">
+          <div class="map-header">
+            <div>
+              <h3 style="margin:0" data-i18n="mapTitle">🗺️ Ashgabat Live 2D Radar Map</h3>
+              <p class="muted small" style="margin:2px 0 0" data-i18n="mapSubtitle">Tap any district pin to inspect prices or arm a 1-tap neighborhood radar.</p>
+            </div>
+            <div class="map-controls-row">
+              <div class="lang-switch" id="mapModeSwitch">
+                <button type="button" class="lang-btn active" data-mmode="heatmap" data-i18n="mapModeHeat">🔥 Heat</button>
+                <button type="button" class="lang-btn" data-mmode="tags" data-i18n="mapModeTags">🏷️ Tags</button>
+                <button type="button" class="lang-btn" data-mmode="all" data-i18n="mapModeAll">📍 All</button>
+              </div>
+              <div class="lang-switch" id="mapMetricSwitch">
+                <button type="button" class="lang-btn active" data-mmetric="ppm2">$/m²</button>
+                <button type="button" class="lang-btn" data-mmetric="price" data-i18n="sortMedian">Price</button>
+                <button type="button" class="lang-btn" data-mmetric="budget">🎯 40–55k</button>
+                <button type="button" class="lang-btn" data-mmetric="count" data-i18n="sortCount">Ads</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 1-Tap Tactical Camera Focus Presets -->
+          <div class="map-cam-rail" id="mapCameraPresets">
+            <button type="button" class="map-cam-btn active" data-cam="core" data-i18n="camCore">🎯 Core City</button>
+            <button type="button" class="map-cam-btn" data-cam="mkr30" data-i18n="cam30mkr">⭐ 30 mkr</button>
+            <button type="button" class="map-cam-btn" data-cam="mir" data-i18n="camMir">🏙️ Mir &amp; 1–11</button>
+            <button type="button" class="map-cam-btn" data-cam="houses" data-i18n="camHouses">🏡 Houses N/W</button>
+            <button type="button" class="map-cam-btn" data-cam="metro" data-i18n="camMetro">🌐 Full Metro</button>
+          </div>
+
+          <div class="map-stage">
+            <div id="ashgabatMapViewport" class="map-viewport"></div>
+            <!-- Tactical HUD: Live GPS + Compass + True km Scale Bar -->
+            <div class="map-hud-gps" id="mapHudGps">37.926°N · 58.385°E · 2.1×</div>
+            <div class="map-hud-compass" aria-hidden="true"><span>N</span><span>▲</span></div>
+            <div class="map-hud-scale" aria-hidden="true">
+              <div class="map-scale-bar" id="mapScaleBar"></div>
+              <span id="mapScaleLabel">2 km</span>
+            </div>
+            <div class="map-zoom-controls">
+              <button type="button" class="map-zoom-btn" id="btnMapZoomIn" aria-label="Zoom In">＋</button>
+              <button type="button" class="map-zoom-btn" id="btnMapZoomOut" aria-label="Zoom Out">－</button>
+              <button type="button" class="map-zoom-btn" id="btnMapReset" aria-label="Reset View">⌖</button>
+            </div>
+          </div>
+
+          <div class="map-legend">
+            <span class="muted" data-i18n="legendLow">Best Value</span>
+            <div class="legend-bar"></div>
+            <span class="muted" data-i18n="legendHigh">Premium</span>
+          </div>
+
+          <div id="mapInspector" class="map-inspector hidden"></div>
+        </div>
+
+        <div class="card mt-16" id="secDistricts">
+          <div class="card-header-row" style="flex-wrap:wrap;gap:8px">
+            <div>
+              <h3 style="margin:0" data-i18n="pulseDistrictsTitle">🏙️ District Price Leaderboard</h3>
+              <p class="muted small" style="margin:2px 0 0" data-i18n="pulseDistrictsSub">Tap any district to open its listings in the Feed.</p>
+            </div>
+            <div class="lang-switch" id="districtSortSwitch">
+              <button type="button" class="lang-btn active" data-dsort="ppm2" data-i18n="sortPerM2">$/m²</button>
+              <button type="button" class="lang-btn" data-dsort="price" data-i18n="sortMedian">Price</button>
+              <button type="button" class="lang-btn" data-dsort="budget">🎯 40–55k</button>
+              <button type="button" class="lang-btn" data-dsort="count" data-i18n="sortCount">Ads</button>
+            </div>
+          </div>
+          <div class="district-bars" id="pulseDistrictBars"></div>
+        </div>
+      </div>
+
+      <!-- SUB-VIEW 3: 📈 MARKET DATA (Zones, Price Histogram, Scatter Plot, Rooms/Type, Signals & Supply) -->
+      <div class="pulse-subview" id="pview-analytics">
+        <div class="card" id="pulseZonesCard" style="margin-bottom:16px">
+          <h3 style="margin:0 0 3px" data-i18n="zonesMatrixTitle">🧭 Ashgabat 5-Zone True Price Comparison</h3>
+          <p class="muted small" style="margin:0 0 10px" data-i18n="zonesMatrixSub">True full-market median price, $/m² &amp; $40k–$55k availability across all 5 zones.</p>
+          <div id="pulseZonesMatrix"></div>
+        </div>
+        <div class="settings-grid" id="secCharts">
+          <div class="card">
+            <h3 style="margin:0 0 3px" data-i18n="histTitle">📊 Price Distribution &amp; Sweet Spot</h3>
+            <p class="muted small" style="margin:0 0 10px" data-i18n="histSub">Emerald bars = your $40k–$55k target zone. Tap any bar to open those listings in Feed.</p>
+            <div id="pulsePriceHistogram"></div>
+            <div class="quartile-strip" id="pulseQuartiles"></div>
+          </div>
+          <div class="card">
+            <h3 style="margin:0 0 3px" data-i18n="scatterTitle">🎯 Value Map — Price vs Size (m²)</h3>
+            <p class="muted small" style="margin:0 0 10px" data-i18n="scatterSub">Dots below the dashed Fair-Value line give more m² for your money. Tap any dot to inspect.</p>
+            <div id="pulseScatterPlot"></div>
+            <div id="scatterInspector" class="scatter-inspector hidden"></div>
+          </div>
+        </div>
+
+        <div class="settings-grid mt-16" id="secRooms">
+          <div class="card">
+            <h3 style="margin:0 0 3px" data-i18n="roomsMatrixTitle">🚪 Price by Room Count</h3>
+            <p class="muted small" style="margin:0 0 10px" data-i18n="roomsMatrixSub">Tap any row to filter your Live Feed by room count.</p>
+            <div id="pulseRoomsMatrix"></div>
+          </div>
+          <div class="card">
+            <h3 style="margin:0 0 3px" data-i18n="typeMatrixTitle">🏡 Houses vs Flats vs Elitkas</h3>
+            <p class="muted small" style="margin:0 0 10px" data-i18n="typeMatrixSub">Instant market comparison across property types.</p>
+            <div id="pulseTypeMatrix"></div>
+          </div>
+        </div>
+
+        <div class="settings-grid mt-16" id="secSignals">
+          <div class="card">
+            <h3 style="margin:0 0 3px" data-i18n="signalsTitle">🛡️ Buyer Signals &amp; Risk Radar</h3>
+            <p class="muted small" style="margin:0 0 10px" data-i18n="signalsSub">Spot direct owners &amp; urgent sales — and see hidden ipoteka or demolition risks.</p>
+            <div class="signals-grid" id="pulseSignalsGrid"></div>
+          </div>
+          <div class="card">
+            <h3 style="margin:0 0 3px" data-i18n="activityTitle">📅 Supply Flow (Tracked per Day)</h3>
+            <p class="muted small" style="margin:0 0 10px" data-i18n="activitySub">New listings indexed across your active radars over recent days.</p>
+            <div id="pulseDailyActivity"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: SAVED SHORTLIST -->
+    <section class="tab-panel" id="panel-saved">
+      <div class="panel-header" style="display:flex;justify-content:space-between;align-items:flex-end;gap:10px;flex-wrap:wrap">
+        <div>
+          <h2 data-i18n="savedTitle">Saved Shortlist</h2>
+          <p class="muted" data-i18n="savedSubtitle">Properties you bookmarked to compare, call, or revisit later.</p>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+          <div class="lang-switch" id="savedViewSwitch">
+            <button type="button" class="lang-btn active" data-sview="list" data-i18n="viewList">📋 List</button>
+            <button type="button" class="lang-btn" data-sview="cards" data-i18n="viewCards">🃏 Cards</button>
+          </div>
+          <select id="savedSort" class="input input-compact" style="width:auto;min-width:155px" aria-label="Sort saved">
+            <option value="price_asc" selected data-i18n="sortPriceLow">⬆️ Price: Low → High</option>
+            <option value="price_desc" data-i18n="sortPriceHigh">⬇️ Price: High → Low</option>
+            <option value="score_desc" data-i18n="sortBestScore">⚡ Best Score</option>
+            <option value="ppm2_asc" data-i18n="sortPpm2">📐 Best $/m²</option>
+            <option value="area_desc" data-i18n="sortAreaBig">📏 Largest m²</option>
+            <option value="newest" data-i18n="sortNewest">🕒 Newest</option>
+          </select>
+        </div>
+      </div>
+      <!-- Side-by-Side Comparison Matrix (auto-appears when 2+ properties are saved) -->
+      <div id="savedCompareCard" class="card compare-card hidden" style="margin-bottom:14px">
+        <div class="card-header-row" style="margin-bottom:8px">
+          <div>
+            <h3 style="margin:0" data-i18n="compareTitle">⚖️ Side-by-Side Decision Matrix</h3>
+            <p class="muted small" style="margin:2px 0 0" data-i18n="compareSub">Best price, best $/m², largest size &amp; top score highlighted in green.</p>
+          </div>
+        </div>
+        <div class="table-wrap" id="savedCompareTable"></div>
+      </div>
+      <div class="matches-grid" id="savedList"></div>
+    </section>
+
+    <!-- TAB 5: SETTINGS & SYSTEM HEALTH -->
+    <section class="tab-panel" id="panel-settings">
+      <!-- Live System Telemetry Card (moved cleanly out of global header!) -->
+      <div class="card system-telemetry-card" style="margin-bottom:14px">
+        <div class="card-header-row" style="margin-bottom:8px">
+          <h3 style="margin:0" data-i18n="sysStatusTitle">⚡ System &amp; Cloud Status</h3>
+          <button class="btn btn-secondary btn-xs" id="btnRefreshHealthTop" onclick="loadHealth()" data-i18n="refresh">↻ Refresh</button>
+        </div>
+        <div class="status-strip" id="statusStrip" style="flex-wrap:wrap;width:auto">
+          <span class="pill pill-muted" data-i18n="connecting">Connecting…</span>
+        </div>
+      </div>
+
+      <!-- iOS Install Tip Card (auto-hidden when already opened from Home Screen) -->
+      <div class="card install-card hidden" id="iosInstallCard">
+        <div class="install-card-row">
+          <img src="/static/icon-192.png" alt="" class="install-icon" />
+          <div>
+            <h3 data-i18n="iosInstallTitle">Add to iPhone Home Screen</h3>
+            <p class="muted small" style="margin:0" data-i18n-html="iosInstallDesc">
+              In Safari, tap <strong>Share (⬆️)</strong> → <strong>Add to Home Screen</strong> to launch TmCars Radar full-screen like a native iOS app.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <div class="settings-grid">
+        <!-- Telegram Card (Pre-Wired & Zero-Clutter) -->
+        <div class="card">
+          <div class="card-header-row" style="margin-bottom:6px">
+            <h3 style="margin:0" data-i18n="tgCardTitle">✈️ Telegram Bot Alerts</h3>
+            <span class="pill pill-green" id="tgConnectedBadge">● Connected</span>
+          </div>
+          <p class="muted small" style="margin:0 0 12px" id="tgConnectedSummary" data-i18n-html="tgCardDesc">
+            Connect your Telegram bot from <strong>@BotFather</strong> for instant photo alerts.
+          </p>
+          <div class="form-row">
+            <label class="toggle-row">
+              <input type="checkbox" id="setTelegramEnabled" />
+              <span data-i18n="tgEnableLabel">Enable Telegram Alerts &amp; Bot Commands</span>
+            </label>
+          </div>
+
+          <!-- Smart Alert Quality Control (Zero Spam, Never Miss Great Deals!) -->
+          <div class="alert-quality-box">
+            <div class="form-grid-2">
+              <div class="form-row" style="margin-bottom:8px">
+                <label data-i18n="alertModeLabel">Alert Quality Mode</label>
+                <select id="setAlertMode" class="input">
+                  <option value="smart" data-i18n="modeSmart">Smart Deals + Priority Area</option>
+                  <option value="deals" data-i18n="modeDeals">🔥 A+ Bargains &amp; Drops Only</option>
+                  <option value="all" data-i18n="modeAll">📢 All New (Bundled)</option>
+                </select>
+              </div>
+              <div class="form-row" style="margin-bottom:8px">
+                <label data-i18n="alertScoreLabel">Min Score (⚡)</label>
+                <select id="setAlertMinScore" class="input">
+                  <option value="60">⚡ 60+ (Relaxed)</option>
+                  <option value="70" selected>⚡ 70+ (Recommended)</option>
+                  <option value="76">⚡ 76+ (A+ Only)</option>
+                  <option value="82">⚡ 82+ (Sniper)</option>
+                </select>
+              </div>
+            </div>
+            <div class="form-row" style="margin-bottom:8px">
+              <label data-i18n="alertPrioLabel">Priority Area (Always Alert Clean Matches)</label>
+              <input type="text" id="setAlertPriorityDistrict" class="input" value="" placeholder="e.g. 30 mkr, Mir 4" />
+            </div>
+            <div class="toggles-bar" style="margin-bottom:8px">
+              <label class="toggle-row">
+                <input type="checkbox" id="setAlertBundleMulti" checked />
+                <span data-i18n="alertBundleLabel">📦 Bundle 2+ matches into 1 clean message</span>
+              </label>
+              <label class="toggle-row">
+                <input type="checkbox" id="setAlertSkipVip" checked />
+                <span data-i18n="alertSkipVipLabel">🚫 Skip VIP / agency re-pins</span>
+              </label>
+              <label class="toggle-row">
+                <input type="checkbox" id="setAlertSkipRisks" checked />
+                <span data-i18n="alertSkipRisksLabel">🛡️ Skip Ipoteka &amp; Pod Snos traps</span>
+              </label>
+            </div>
+            <button class="btn btn-primary btn-sm btn-block" id="btnSaveAlertRules" data-i18n="saveAlertRules">Save Alert Rules</button>
+          </div>
+
+          <div class="btn-row" style="margin-top:10px;margin-bottom:12px">
+            <button class="btn btn-secondary btn-sm" id="btnTestTelegram" data-i18n="sendTestAlert">✈️ Send Test Alert</button>
+            <button class="btn btn-secondary btn-sm" id="btnRegisterWebhook" data-i18n="registerWebhook">🔗 Sync Webhook</button>
+            <a class="btn btn-secondary btn-sm" href="https://t.me/BotFather" target="_blank" rel="noopener noreferrer" data-i18n="openBot">BotFather ↗</a>
+          </div>
+          <details class="option-group">
+            <summary><span data-i18n="tgAdvancedCreds">🔑 Bot Token &amp; Chat ID</span></summary>
+            <div class="option-group-body">
+              <div class="form-row">
+                <label data-i18n="tgTokenLabel">Bot Token</label>
+                <input type="password" id="setTelegramToken" class="input" placeholder="123456789:AAH..." autocomplete="off" />
+              </div>
+              <div class="form-row">
+                <label data-i18n="tgChatIdLabel">Chat ID</label>
+                <input type="text" id="setTelegramChatId" class="input" placeholder="123456789" inputmode="numeric" />
+              </div>
+              <button class="btn btn-primary btn-sm btn-block" id="btnSaveSettings" data-i18n="saveSettings">Save Credentials</button>
+            </div>
+          </details>
+        </div>
+
+        <!-- Quiet Hours & Health Card -->
+        <div class="card">
+          <h3 data-i18n="dndCardTitle">🌙 Quiet Hours (DND) &amp; Health</h3>
+          <p class="muted small" data-i18n-html="dndCardDesc">
+            During Quiet Hours, scans keep running silently and queue matches for one clean <strong>Morning Digest</strong>.
+          </p>
+          <div class="form-row">
+            <label class="toggle-row">
+              <input type="checkbox" id="setDndEnabled" />
+              <span data-i18n="dndEnableLabel">Enable Quiet Hours + Morning Digest</span>
+            </label>
+          </div>
+          <div class="form-grid-2">
+            <div class="form-row">
+              <label data-i18n="dndStartLabel">Quiet Start</label>
+              <input type="time" id="setDndStart" class="input" value="23:00" />
+            </div>
+            <div class="form-row">
+              <label data-i18n="dndEndLabel">Quiet End / Digest</label>
+              <input type="time" id="setDndEnd" class="input" value="08:00" />
+            </div>
+          </div>
+          <div class="form-grid-2">
+            <div class="form-row">
+              <label data-i18n="timezoneLabel">Timezone</label>
+              <select id="setTimezone" class="input">
+                <option value="Asia/Ashgabat">Asia/Ashgabat (UTC+5)</option>
+                <option value="Asia/Tokyo">Asia/Tokyo (UTC+9)</option>
+                <option value="Europe/Moscow">Europe/Moscow (UTC+3)</option>
+                <option value="Europe/Istanbul">Europe/Istanbul (UTC+3)</option>
+                <option value="Asia/Dubai">Asia/Dubai (UTC+4)</option>
+                <option value="UTC">UTC</option>
+              </select>
+            </div>
+            <div class="form-row">
+              <label data-i18n="healthThresholdLabel">Alert After N Failures</label>
+              <input type="number" id="setHealthThreshold" class="input" min="1" max="50" value="5" inputmode="numeric" />
+            </div>
+          </div>
+          <div class="form-grid-2">
+            <div class="form-row">
+              <label data-i18n="usdRateLabel">USD → TMT Rate (for Market Pulse)</label>
+              <input type="number" id="setUsdRate" class="input" step="0.1" min="1" max="500" value="19.5" inputmode="decimal" />
+            </div>
+            <div class="form-row">
+              <label data-i18n="displayCurrencyLabel">Pulse Default Currency</label>
+              <select id="setDisplayCurrency" class="input">
+                <option value="USD">USD ($)</option>
+                <option value="TMT">TMT (manat)</option>
+              </select>
+            </div>
+          </div>
+          <div class="btn-row">
+            <button class="btn btn-primary" id="btnSaveDnd" data-i18n="saveSchedule">Save Schedule</button>
+            <button class="btn btn-secondary" id="btnFlushDigest">
+              <span data-i18n="flushDigest">☀️ Flush Digest</span> (<span id="queuedCount">0</span>)
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card mt-16">
+        <div class="card-header-row">
+          <h3 data-i18n="recentRunsTitle">🩺 Recent Scan Runs</h3>
+          <button class="btn btn-secondary btn-sm" id="btnRefreshHealth" data-i18n="refresh">↻ Refresh</button>
+        </div>
+        <div class="table-wrap">
+          <table class="health-table">
+            <thead>
+              <tr>
+                <th data-i18n="colTime">Time</th>
+                <th data-i18n="colRadar">Radar</th>
+                <th data-i18n="colStatus">Status</th>
+                <th data-i18n="colLatency">Speed</th>
+                <th data-i18n="colFetched">Ads</th>
+                <th data-i18n="colNew">New</th>
+                <th data-i18n="colDrops">Drops</th>
+                <th data-i18n="colDetails">Info</th>
+              </tr>
+            </thead>
+            <tbody id="healthTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- NATIVE iOS BOTTOM TAB BAR (5 daily-use tabs; Settings ⚙️ lives cleanly in topbar) -->
+  <nav class="bottom-nav" aria-label="Main Navigation">
+    <button class="bnav-item" data-tab="feed">
+      <span class="bnav-icon">🏠<span class="bnav-badge hidden" id="badgeFeedMobile">0</span></span>
+      <span class="bnav-label" data-i18n="navFeed">Feed</span>
+    </button>
+    <button class="bnav-item" data-tab="pulse">
+      <span class="bnav-icon">📊</span>
+      <span class="bnav-label" data-i18n="navPulse">Pulse</span>
+    </button>
+    <button class="bnav-add" id="btnNewRadarMobile" aria-label="New Radar">
+      <span class="bnav-add-circle">＋</span>
+      <span class="bnav-label" data-i18n="navAdd">New</span>
+    </button>
+    <button class="bnav-item active" data-tab="radars">
+      <span class="bnav-icon">📡<span class="bnav-badge bnav-badge-muted hidden" id="badgeRadarsMobile">0</span></span>
+      <span class="bnav-label" data-i18n="navRadars">Radars</span>
+    </button>
+    <button class="bnav-item" data-tab="saved">
+      <span class="bnav-icon">⭐<span class="bnav-badge bnav-badge-amber hidden" id="badgeSavedMobile">0</span></span>
+      <span class="bnav-label" data-i18n="navSaved">Saved</span>
+    </button>
+  </nav>
+
+  <!-- iOS BOTTOM-SHEET MODAL: CREATE / EDIT RADAR -->
+  <div class="modal-backdrop hidden" id="radarModal">
+    <div class="modal" role="dialog" aria-modal="true">
+      <div class="sheet-handle-wrap"><div class="sheet-handle"></div></div>
+      <div class="modal-header">
+        <h2 id="modalTitle" data-i18n="modalNewTitle">New Real Estate Radar</h2>
+        <button class="icon-btn" id="btnCloseModal" aria-label="Close">✕</button>
+      </div>
+
+      <form id="radarForm" class="modal-form">
+        <div class="modal-body">
+          <input type="hidden" id="editRadarId" value="" />
+
+          <!-- 1-Tap Personal Hunt Shortcuts ($40k–$55k & 30 mkr focus) -->
+          <div class="preset-bar" id="modalPresets">
+            <div class="preset-label" data-i18n="quickPresetsLabel">Quick Shortcuts ($40k – $55k)</div>
+            <div class="preset-chips">
+              <button type="button" class="preset-chip" data-preset="mkr30_budget" data-i18n="preset30mkr">🎯 30 mkr ($40k–$55k)</button>
+              <button type="button" class="preset-chip" data-preset="mkr30_nearby" data-i18n="preset30Nearby">🧭 30 mkr + Nearby</button>
+              <button type="button" class="preset-chip" data-preset="ashgabat_budget_owners" data-i18n="presetAshBudget">🏢 Ashgabat $40k–$55k</button>
+              <button type="button" class="preset-chip" data-preset="houses_budget" data-i18n="presetHouses">🏡 Plan Jaý ($40k–$55k)</button>
+            </div>
+          </div>
+
+          <div class="form-grid-2">
+            <div class="form-row">
+              <label data-i18n="fNameLabel">Radar Name *</label>
+              <input type="text" id="fName" class="input" required data-i18n-placeholder="fNamePlaceholder" placeholder="e.g. Ashgabat 2-3r Elitka Owners" />
+            </div>
+            <div class="form-row">
+              <label data-i18n="fIntervalLabel">Scan Every</label>
+              <select id="fInterval" class="input">
+                <option value="900" data-i18n="int15m">15 minutes</option>
+                <option value="1800" selected data-i18n="int30m">30 minutes (recommended)</option>
+                <option value="3600" data-i18n="int1h">1 hour</option>
+                <option value="7200" data-i18n="int2h">2 hours</option>
+                <option value="21600" data-i18n="int6h">6 hours</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-grid-2">
+            <div class="form-row">
+              <label data-i18n="fSubcatLabel">Real Estate Subcategory</label>
+              <select id="fSubcategory" class="input"></select>
+            </div>
+            <div class="form-row">
+              <label data-i18n="fCityLabel">Region / City</label>
+              <select id="fCity" class="input"></select>
+            </div>
+          </div>
+
+          <!-- Zone Shortcuts + Searchable Sub-Locations -->
+          <div class="form-row hidden" id="subCitiesBlock">
+            <div class="label-row">
+              <label><span data-i18n="fDistrictsLabel">Neighborhoods / Districts</span> <span class="muted" id="subCitiesSelectedCount"></span></label>
+              <div class="zone-pills-row" id="subCityZones"></div>
+              <input type="search" id="subCitySearch" class="input input-search" data-i18n-placeholder="subCitySearchPlaceholder" placeholder="Search Mir, 11 mkr, 15…" />
+            </div>
+            <div class="chip-box chip-box-scroll" id="subCitiesChips"></div>
+          </div>
+
+          <!-- Dynamic Real Estate Attributes (Collapsible Accordions on Mobile!) -->
+          <div id="dynamicOptionsBlock" class="options-block"></div>
+
+          <!-- Price & Seller -->
+          <div class="form-grid-3">
+            <div class="form-row">
+              <label data-i18n="fPriceStartLabel">Price From</label>
+              <input type="number" id="fPriceStart" class="input" min="0" inputmode="numeric" placeholder="40000" />
+            </div>
+            <div class="form-row">
+              <label data-i18n="fPriceEndLabel">Price To</label>
+              <input type="number" id="fPriceEnd" class="input" min="0" inputmode="numeric" placeholder="95000" />
+            </div>
+            <div class="form-row">
+              <label data-i18n="fSellerLabel">Seller Type</label>
+              <select id="fBusinessAd" class="input">
+                <option value="" data-i18n="sellerAll">All (Owners + Agencies)</option>
+                <option value="false" data-i18n="sellerOwner">Owner Only</option>
+                <option value="true" data-i18n="sellerBusiness">Business / Agency Only</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-grid-2">
+            <div class="form-row">
+              <label data-i18n="fPubRangeLabel">TmCars Published Window</label>
+              <select id="fPublishedRange" class="input">
+                <option value="" data-i18n="pubAny">Any time (Best for Price Drops)</option>
+                <option value="1" data-i18n="pub1h">Last 1 hour</option>
+                <option value="2" data-i18n="pub5h">Last 5 hours</option>
+                <option value="3" data-i18n="pub1d">Last 1 day</option>
+                <option value="4" data-i18n="pub3d">Last 3 days</option>
+              </select>
+            </div>
+            <div class="form-row">
+              <label data-i18n="fSortLabel">Sort Order</label>
+              <select id="fSort" class="input">
+                <option value="" data-i18n="sortDefault">Default (Newest first)</option>
+                <option value="price_asc" data-i18n="sortPriceAsc">Price: Low → High</option>
+                <option value="price_desc" data-i18n="sortPriceDesc">Price: High → Low</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="toggles-bar">
+            <label class="toggle-chip">
+              <input type="checkbox" id="fIncludeUnpriced" checked />
+              <span data-i18n="toggleUnpriced">🛟 Blank-Price Rescue (keep unpriced ads &amp; extract text price)</span>
+            </label>
+            <label class="toggle-chip">
+              <input type="checkbox" id="fIncludePhoto" />
+              <span data-i18n="togglePhoto">📷 With Photos Only</span>
+            </label>
+            <label class="toggle-chip">
+              <input type="checkbox" id="fIgnoreVip" />
+              <span data-i18n="toggleIgnoreVip">🚫 Ignore VIP Ads</span>
+            </label>
+          </div>
+
+          <div class="url-preview">
+            <div class="url-preview-head">
+              <span data-i18n="urlPreviewLabel">Generated TmCars URL</span>
+              <a id="urlPreviewOpen" href="#" target="_blank" rel="noopener noreferrer" data-i18n="openOnTmCars">Open on TmCars ↗</a>
+            </div>
+            <code id="urlPreviewText">https://tmcars.info/others/all/nedvijimost</code>
+          </div>
+        </div>
+
+        <!-- Sticky Bottom Sheet Footer -->
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" id="btnCancelModal" data-i18n="cancel">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="btnSubmitRadar" data-i18n="saveArmRadar">Save &amp; Arm Radar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="toast-container" id="toastContainer"></div>
+
+  <script src="/static/ashgabat-map.js"></script>
+  <script src="/static/app.js"></script>
+</body>
+</html>
