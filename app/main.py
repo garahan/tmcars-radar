@@ -225,6 +225,7 @@ class SettingsUpdateRequest(BaseModel):
     usd_to_tmt_rate: Optional[float] = Field(default=None, gt=0.1, le=1000.0)
     display_currency: Optional[str] = None
     weekly_macro_enabled: Optional[bool] = None
+    ui_theme: Optional[str] = None
 
 
 class TestTelegramRequest(BaseModel):

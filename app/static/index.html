@@ -12,7 +12,15 @@
   <link rel="icon" type="image/png" sizes="192x192" href="/static/icon-192.png" />
   <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
   <title>TmCars Real Estate Radar</title>
-  <link rel="stylesheet" href="/static/styles.css?v=20261214p" />
+  <script>
+    try {
+      var _t = localStorage.getItem("tmcars_radar_theme");
+      if (_t && ["midnight","vscode","dracula","nord","light"].indexOf(_t) !== -1) {
+        document.documentElement.setAttribute("data-theme", _t);
+      }
+    } catch (e) {}
+  </script>
+  <link rel="stylesheet" href="/static/styles.css?v=20261214t" />
 </head>
 <body>
   <!-- LOGIN OVERLAY (shown only when APP_PASSWORD is set) -->
@@ -483,6 +491,58 @@
         </div>
       </div>
 
+      <!-- Theme Color Picker Card (VS Code Dark+, Dracula, Nord, Midnight, VS Light+) -->
+      <div class="card" style="margin-bottom:14px">
+        <div class="card-header-row" style="margin-bottom:6px">
+          <div>
+            <h3 style="margin:0" data-i18n="themeTitle">🎨 Appearance &amp; Theme</h3>
+            <p class="muted small" style="margin:2px 0 0" data-i18n="themeSubtitle">Choose a color theme — applies instantly and syncs to your account.</p>
+          </div>
+        </div>
+        <div class="theme-grid" id="themePickerGrid">
+          <button type="button" class="theme-card active" data-theme-choice="midnight">
+            <div class="theme-swatch" style="background:#070b12;border-color:rgba(148,163,184,0.22)">
+              <span class="swatch-bar" style="background:#0f1623"></span>
+              <span class="swatch-dot" style="background:#10b981"></span>
+              <span class="swatch-dot" style="background:#38bdf8"></span>
+            </div>
+            <span class="theme-name" data-i18n="themeMidnight">Midnight</span>
+          </button>
+          <button type="button" class="theme-card" data-theme-choice="vscode">
+            <div class="theme-swatch" style="background:#1e1e1e;border-color:rgba(255,255,255,0.16)">
+              <span class="swatch-bar" style="background:#252526"></span>
+              <span class="swatch-dot" style="background:#007acc"></span>
+              <span class="swatch-dot" style="background:#4ec9b0"></span>
+            </div>
+            <span class="theme-name" data-i18n="themeVscode">VS Code Dark+</span>
+          </button>
+          <button type="button" class="theme-card" data-theme-choice="dracula">
+            <div class="theme-swatch" style="background:#191a24;border-color:rgba(189,147,249,0.25)">
+              <span class="swatch-bar" style="background:#242636"></span>
+              <span class="swatch-dot" style="background:#a78bfa"></span>
+              <span class="swatch-dot" style="background:#50fa7b"></span>
+            </div>
+            <span class="theme-name" data-i18n="themeDracula">Dracula</span>
+          </button>
+          <button type="button" class="theme-card" data-theme-choice="nord">
+            <div class="theme-swatch" style="background:#242933;border-color:rgba(136,192,208,0.25)">
+              <span class="swatch-bar" style="background:#2e3440"></span>
+              <span class="swatch-dot" style="background:#88c0d0"></span>
+              <span class="swatch-dot" style="background:#a3be8c"></span>
+            </div>
+            <span class="theme-name" data-i18n="themeNord">Nord Frost</span>
+          </button>
+          <button type="button" class="theme-card" data-theme-choice="light">
+            <div class="theme-swatch" style="background:#f3f4f6;border-color:rgba(15,23,42,0.18)">
+              <span class="swatch-bar" style="background:#ffffff"></span>
+              <span class="swatch-dot" style="background:#0066b8"></span>
+              <span class="swatch-dot" style="background:#059669"></span>
+            </div>
+            <span class="theme-name" data-i18n="themeLight">VS Light+</span>
+          </button>
+        </div>
+      </div>
+
       <div class="settings-grid">
         <!-- Telegram Card (Pre-Wired & Zero-Clutter) -->
         <div class="card">
@@ -816,7 +876,7 @@
 
   <div class="toast-container" id="toastContainer"></div>
 
-  <script src="/static/ashgabat-map.js?v=20261214p" defer></script>
-  <script src="/static/app.js?v=20261214p" defer></script>
+  <script src="/static/ashgabat-map.js?v=20261214t" defer></script>
+  <script src="/static/app.js?v=20261214t" defer></script>
 </body>
 </html>

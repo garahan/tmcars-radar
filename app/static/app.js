@@ -376,6 +376,13 @@ const I18N = {
     cmpInspect: "Inspection",
     toastSavedPipe: "Deal stage updated",
     toastSavedInspect: "Inspection checklist saved",
+    themeTitle: "🎨 Appearance & Theme",
+    themeSubtitle: "Choose a color theme — applies instantly and syncs across your devices.",
+    themeMidnight: "Midnight",
+    themeVscode: "VS Code Dark+",
+    themeDracula: "Dracula",
+    themeNord: "Nord Frost",
+    themeLight: "VS Light+",
   },
   ru: {
     logoSub: "Недвижимость · Jaýlar",
@@ -752,6 +759,13 @@ const I18N = {
     cmpInspect: "Осмотр",
     toastSavedPipe: "Этап сделки обновлён",
     toastSavedInspect: "Чек-лист осмотра сохранён",
+    themeTitle: "🎨 Тема оформления",
+    themeSubtitle: "Выберите цветовую схему — применяется мгновенно и синхронизируется.",
+    themeMidnight: "Midnight",
+    themeVscode: "VS Code Dark+",
+    themeDracula: "Dracula",
+    themeNord: "Nord Frost",
+    themeLight: "VS Light+",
   },
   tm: {
     logoSub: "Emläk · Jaýlar",
@@ -1127,6 +1141,13 @@ const I18N = {
     cmpInspect: "Barlag",
     toastSavedPipe: "Geleşik tapgyry täzelendi",
     toastSavedInspect: "Barlag sanawy saklandy",
+    themeTitle: "🎨 Reňk temasy",
+    themeSubtitle: "Reňk temasyny saýlaň — derrew ulanylýar we enjamlarda saklanýar.",
+    themeMidnight: "Midnight",
+    themeVscode: "VS Code Dark+",
+    themeDracula: "Dracula",
+    themeNord: "Nord Frost",
+    themeLight: "VS Light+",
   },
 };
 
@@ -1802,6 +1823,11 @@ function applySettingsToUi(settingsObj) {
   if (!localStorage.getItem("tmcars_pulse_curr") && state.settings.display_currency) {
     state.pulseCurrency = state.settings.display_currency === "TMT" ? "TMT" : "USD";
     syncCurrencyButtons();
+  }
+  if (!localStorage.getItem("tmcars_radar_theme") && state.settings.ui_theme) {
+    applyTheme(state.settings.ui_theme, { persistCloud: false });
+  } else {
+    syncThemeButtons();
   }
 }
 
@@ -4630,4 +4656,56 @@ $("btnSendWeeklyMacro")?.addEventListener("click", async () => {
   }
 });
 
+// =========================================================================
+// COLOR THEME ENGINE (Midnight / VS Code Dark+ / Dracula / Nord / VS Light+)
+// =========================================================================
+const THEME_META_COLORS = {
+  midnight: "#070b12",
+  vscode: "#1e1e1e",
+  dracula: "#191a24",
+  nord: "#242933",
+  light: "#f3f5f8",
+};
+
+function getCurrentTheme() {
+  const saved = localStorage.getItem("tmcars_radar_theme") || document.documentElement.getAttribute("data-theme") || "midnight";
+  return THEME_META_COLORS[saved] ? saved : "midnight";
+}
+
+function syncThemeButtons() {
+  const cur = getCurrentTheme();
+  document.querySelectorAll("#themePickerGrid .theme-card").forEach((btn) => {
+    btn.classList.toggle("active", btn.dataset.themeChoice === cur);
+  });
+}
+
+function applyTheme(themeId, { persistCloud = false } = {}) {
+  const valid = THEME_META_COLORS[themeId] ? themeId : "midnight";
+  if (valid === "midnight") {
+    document.documentElement.removeAttribute("data-theme");
+  } else {
+    document.documentElement.setAttribute("data-theme", valid);
+  }
+  const metaTheme = document.querySelector('meta[name="theme-color"]');
+  if (metaTheme) metaTheme.setAttribute("content", THEME_META_COLORS[valid]);
+  try {
+    localStorage.setItem("tmcars_radar_theme", valid);
+  } catch {}
+  syncThemeButtons();
+
+  if (persistCloud) {
+    api("/api/settings", {
+      method: "PUT",
+      body: JSON.stringify({ ui_theme: valid }),
+    }).catch(() => {});
+  }
+}
+
+document.querySelectorAll("#themePickerGrid .theme-card").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    applyTheme(btn.dataset.themeChoice, { persistCloud: true });
+  });
+});
+
+applyTheme(getCurrentTheme(), { persistCloud: false });
 init();

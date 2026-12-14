@@ -2340,3 +2340,190 @@ select.input {
   content-visibility: auto;
   contain-intrinsic-size: auto 290px;
 }
+
+
+/* ========== Color Themes (VS Code Dark+, Dracula, Nord Frost, VS Light+) ========== */
+:root[data-theme="vscode"] {
+  --bg: #1e1e1e;
+  --surface: #252526;
+  --surface-2: #2d2d30;
+  --surface-glass: rgba(30, 30, 30, 0.9);
+  --border: rgba(255, 255, 255, 0.1);
+  --border-strong: rgba(255, 255, 255, 0.2);
+  --text: #d4d4d4;
+  --muted: #969696;
+  --accent: #007acc;
+  --accent-bright: #3794ff;
+  --accent-hover: #0062a3;
+  --accent-soft: rgba(0, 122, 204, 0.2);
+  --blue: #3794ff;
+  --blue-soft: rgba(55, 148, 255, 0.18);
+}
+
+:root[data-theme="dracula"] {
+  --bg: #191a24;
+  --surface: #222434;
+  --surface-2: #2b2e42;
+  --surface-glass: rgba(25, 26, 36, 0.88);
+  --border: rgba(189, 147, 249, 0.16);
+  --border-strong: rgba(189, 147, 249, 0.3);
+  --text: #f8f8f2;
+  --muted: #9aa2c2;
+  --accent: #a78bfa;
+  --accent-bright: #c4b5fd;
+  --accent-hover: #8b5cf6;
+  --accent-soft: rgba(167, 139, 250, 0.18);
+  --blue: #8be9fd;
+  --blue-soft: rgba(139, 233, 253, 0.16);
+}
+
+:root[data-theme="nord"] {
+  --bg: #242933;
+  --surface: #2e3440;
+  --surface-2: #3b4252;
+  --surface-glass: rgba(36, 41, 51, 0.9);
+  --border: rgba(216, 222, 233, 0.12);
+  --border-strong: rgba(216, 222, 233, 0.24);
+  --text: #eceff4;
+  --muted: #9aa7bc;
+  --accent: #88c0d0;
+  --accent-bright: #8fbcbb;
+  --accent-hover: #6faec0;
+  --accent-soft: rgba(136, 192, 208, 0.18);
+  --blue: #81a1c1;
+  --blue-soft: rgba(129, 161, 193, 0.2);
+}
+
+:root[data-theme="light"] {
+  --bg: #f3f5f8;
+  --surface: #ffffff;
+  --surface-2: #e9eef5;
+  --surface-glass: rgba(255, 255, 255, 0.9);
+  --border: rgba(15, 23, 42, 0.1);
+  --border-strong: rgba(15, 23, 42, 0.2);
+  --text: #0f172a;
+  --muted: #475569;
+  --accent: #0066b8;
+  --accent-bright: #007acc;
+  --accent-hover: #005091;
+  --accent-soft: rgba(0, 102, 184, 0.12);
+  --blue: #2563eb;
+  --blue-soft: rgba(37, 99, 235, 0.12);
+  --amber: #d97706;
+  --amber-soft: rgba(217, 119, 6, 0.12);
+  --red: #dc2626;
+  --red-soft: rgba(220, 38, 38, 0.12);
+  --shadow-card: 0 2px 10px rgba(15, 23, 42, 0.06);
+}
+
+:root[data-theme="light"] .btn-primary,
+:root[data-theme="vscode"] .btn-primary {
+  color: #ffffff;
+}
+
+:root[data-theme="light"] .compact-expand,
+:root[data-theme="light"] .pro-mini-card,
+:root[data-theme="light"] .pipeline-box,
+:root[data-theme="light"] .history-chart-box,
+:root[data-theme="light"] .map-insp-history,
+:root[data-theme="light"] .alert-quality-box,
+:root[data-theme="light"] .stat-box {
+  background: #f8fafc;
+  border-color: rgba(15, 23, 42, 0.1);
+}
+
+:root[data-theme="light"] .checklist-item,
+:root[data-theme="light"] .roi-tier-btn {
+  color: #1e293b;
+}
+
+:root[data-theme="light"] .roi-tier-btn {
+  background: #e2e8f0;
+  border-color: rgba(15, 23, 42, 0.15);
+}
+
+:root[data-theme="light"] .roi-tier-btn.active {
+  background: rgba(0, 102, 184, 0.14);
+  border-color: rgba(0, 102, 184, 0.4);
+  color: #0066b8;
+}
+
+:root[data-theme="light"] .bottom-nav,
+:root[data-theme="light"] .modal-panel,
+:root[data-theme="light"] .login-card {
+  background: #ffffff;
+}
+
+:root[data-theme="light"] .input,
+:root[data-theme="light"] select.input {
+  background: #ffffff;
+  color: #0f172a;
+}
+
+:root[data-theme="light"] .pill-muted,
+:root[data-theme="light"] .trend-stable,
+:root[data-theme="light"] .liq-medium {
+  color: #334155;
+  background: rgba(15, 23, 42, 0.07);
+}
+
+/* Theme Picker Swatch Grid */
+.theme-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.theme-card {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+  padding: 8px;
+  border-radius: 12px;
+  border: 1.5px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text);
+  cursor: pointer;
+  text-align: left;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.theme-card:hover {
+  border-color: var(--border-strong);
+}
+
+.theme-card.active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.theme-swatch {
+  height: 36px;
+  border-radius: 8px;
+  border: 1px solid;
+  padding: 5px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.swatch-bar {
+  flex: 1;
+  height: 100%;
+  border-radius: 4px;
+}
+
+.swatch-dot {
+  width: 11px;
+  height: 11px;
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+
+.theme-name {
+  font-size: 0.78rem;
+  font-weight: 700;
+  line-height: 1.2;
+}

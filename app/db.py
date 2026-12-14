@@ -99,6 +99,7 @@ DEFAULT_SETTINGS: Dict[str, str] = {
     "display_currency": "auto",
     "weekly_macro_enabled": "true",
     "weekly_macro_last_sent": "",
+    "ui_theme": "midnight",
 }
 
 
