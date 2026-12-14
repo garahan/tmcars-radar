@@ -380,7 +380,7 @@ const I18N = {
     themeSubtitle: "Choose a color theme — applies instantly and syncs across your devices.",
     themeMidnight: "Midnight",
     themeVscode: "VS Code Dark+",
-    themeDracula: "Dracula",
+    themeKarakum: "Karakum Gold",
     themeNord: "Nord Frost",
     themeLight: "VS Light+",
   },
@@ -763,7 +763,7 @@ const I18N = {
     themeSubtitle: "Выберите цветовую схему — применяется мгновенно и синхронизируется.",
     themeMidnight: "Midnight",
     themeVscode: "VS Code Dark+",
-    themeDracula: "Dracula",
+    themeKarakum: "Каракум Золото",
     themeNord: "Nord Frost",
     themeLight: "VS Light+",
   },
@@ -1145,7 +1145,7 @@ const I18N = {
     themeSubtitle: "Reňk temasyny saýlaň — derrew ulanylýar we enjamlarda saklanýar.",
     themeMidnight: "Midnight",
     themeVscode: "VS Code Dark+",
-    themeDracula: "Dracula",
+    themeKarakum: "Garagum Altyn",
     themeNord: "Nord Frost",
     themeLight: "VS Light+",
   },
@@ -4657,12 +4657,12 @@ $("btnSendWeeklyMacro")?.addEventListener("click", async () => {
 });
 
 // =========================================================================
-// COLOR THEME ENGINE (Midnight / VS Code Dark+ / Dracula / Nord / VS Light+)
+// COLOR THEME ENGINE (Midnight / VS Code Dark+ / Karakum Gold / Nord / VS Light+)
 // =========================================================================
 const THEME_META_COLORS = {
   midnight: "#070b12",
   vscode: "#1e1e1e",
-  dracula: "#191a24",
+  karakum: "#110f0c",
   nord: "#242933",
   light: "#f3f5f8",
 };

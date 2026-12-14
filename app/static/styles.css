@@ -2360,21 +2360,25 @@ select.input {
   --blue-soft: rgba(55, 148, 255, 0.18);
 }
 
-:root[data-theme="dracula"] {
-  --bg: #191a24;
-  --surface: #222434;
-  --surface-2: #2b2e42;
-  --surface-glass: rgba(25, 26, 36, 0.88);
-  --border: rgba(189, 147, 249, 0.16);
-  --border-strong: rgba(189, 147, 249, 0.3);
-  --text: #f8f8f2;
-  --muted: #9aa2c2;
-  --accent: #a78bfa;
-  --accent-bright: #c4b5fd;
-  --accent-hover: #8b5cf6;
-  --accent-soft: rgba(167, 139, 250, 0.18);
-  --blue: #8be9fd;
-  --blue-soft: rgba(139, 233, 253, 0.16);
+:root[data-theme="karakum"] {
+  --bg: #110f0c;
+  --surface: #1b1712;
+  --surface-2: #252019;
+  --surface-glass: rgba(17, 15, 12, 0.9);
+  --border: rgba(212, 162, 76, 0.16);
+  --border-strong: rgba(212, 162, 76, 0.32);
+  --text: #f7f3eb;
+  --muted: #b3a692;
+  --accent: #d4a24c;
+  --accent-bright: #f0c46c;
+  --accent-hover: #bd8c38;
+  --accent-soft: rgba(212, 162, 76, 0.18);
+  --blue: #e07a5f;
+  --blue-soft: rgba(224, 122, 95, 0.18);
+}
+
+:root[data-theme="karakum"] .btn-primary {
+  color: #14100a;
 }
 
 :root[data-theme="nord"] {

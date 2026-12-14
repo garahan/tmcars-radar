@@ -15,12 +15,12 @@
   <script>
     try {
       var _t = localStorage.getItem("tmcars_radar_theme");
-      if (_t && ["midnight","vscode","dracula","nord","light"].indexOf(_t) !== -1) {
+      if (_t && ["midnight","vscode","karakum","nord","light"].indexOf(_t) !== -1) {
         document.documentElement.setAttribute("data-theme", _t);
       }
     } catch (e) {}
   </script>
-  <link rel="stylesheet" href="/static/styles.css?v=20261214t" />
+  <link rel="stylesheet" href="/static/styles.css?v=20261214k" />
 </head>
 <body>
   <!-- LOGIN OVERLAY (shown only when APP_PASSWORD is set) -->
@@ -516,13 +516,13 @@
             </div>
             <span class="theme-name" data-i18n="themeVscode">VS Code Dark+</span>
           </button>
-          <button type="button" class="theme-card" data-theme-choice="dracula">
-            <div class="theme-swatch" style="background:#191a24;border-color:rgba(189,147,249,0.25)">
-              <span class="swatch-bar" style="background:#242636"></span>
-              <span class="swatch-dot" style="background:#a78bfa"></span>
-              <span class="swatch-dot" style="background:#50fa7b"></span>
+          <button type="button" class="theme-card" data-theme-choice="karakum">
+            <div class="theme-swatch" style="background:#110f0c;border-color:rgba(212,162,76,0.3)">
+              <span class="swatch-bar" style="background:#1c1813"></span>
+              <span class="swatch-dot" style="background:#d4a24c"></span>
+              <span class="swatch-dot" style="background:#e07a5f"></span>
             </div>
-            <span class="theme-name" data-i18n="themeDracula">Dracula</span>
+            <span class="theme-name" data-i18n="themeKarakum">Karakum Gold</span>
           </button>
           <button type="button" class="theme-card" data-theme-choice="nord">
             <div class="theme-swatch" style="background:#242933;border-color:rgba(136,192,208,0.25)">
@@ -876,7 +876,7 @@
 
   <div class="toast-container" id="toastContainer"></div>
 
-  <script src="/static/ashgabat-map.js?v=20261214t" defer></script>
-  <script src="/static/app.js?v=20261214t" defer></script>
+  <script src="/static/ashgabat-map.js?v=20261214k" defer></script>
+  <script src="/static/app.js?v=20261214k" defer></script>
 </body>
 </html>
