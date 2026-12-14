@@ -1312,7 +1312,7 @@ const state = {
   activeTab: "radars",
   pulseScope: localStorage.getItem("tmcars_pulse_scope") || "market", // market | radars
   pulseSubView: localStorage.getItem("tmcars_pulse_subview") || "overview",
-  feedMode: "active", // active | new | drops | baseline | hidden
+  feedMode: "baseline", // always show all active + baseline listings cleanly
   feedSort: localStorage.getItem("tmcars_feed_sort") || "price_asc",
   feedView: localStorage.getItem("tmcars_feed_view") || "list", // list | cards
   feedGroup: localStorage.getItem("tmcars_feed_group") || "none", // none | district | tier
