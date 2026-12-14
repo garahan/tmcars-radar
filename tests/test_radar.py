@@ -500,3 +500,129 @@ async def test_telegram_smart_quality_filter_dedup_and_bundling(tmp_path: Path):
     assert reply is not None and "A+" in reply
     assert db.get_settings()["alert_mode"] == "deals"
 
+
+
+def test_district_price_history_momentum_and_market_series(tmp_path: Path):
+    db = Database(db_path=tmp_path / "hist.db")
+    # Seeded automatically from market_snapshot.json
+    status = db.get_census_status()
+    assert status["districts_total"] >= 50
+    assert status["history_days"] >= 1
+
+    # Insert a newer daily snapshot showing 30 mkr cooling by ~5%
+    inserted = db.upsert_district_snapshots(
+        [
+            {
+                "district": "30 mkr",
+                "zone": "Center",
+                "sub_city_id": "2497626275",
+                "total_on_tmcars": 430,
+                "sample_size": 40,
+                "median_usd": 55000,
+                "p25_usd": 45000,
+                "p75_usd": 65000,
+                "median_ppm2_usd": 950.0,
+                "budget_40_55_pct": 42.5,
+                "owner_pct": 20.0,
+                "avg_days_on_market": 2.4,
+            }
+        ],
+        snapshot_date="2026-12-20",
+    )
+    assert inserted == 1
+
+    hist = db.get_district_history("30 mkr", days=90)
+    assert len(hist["points"]) >= 2
+    assert hist["summary"]["trend"] == "cooling"
+    assert hist["summary"]["price_change_pct"] is not None and hist["summary"]["price_change_pct"] < 0
+    assert hist["summary"]["liquidity"] == "high"
+    assert hist["summary"]["rent_yield"]["gross_yield_pct"] > 0
+
+    mhist = db.get_market_history(days=90)
+    assert len(mhist["city"]) >= 2
+    assert "Center" in mhist["zones"]
+
+
+def test_pro_avm_duplicates_negotiation_roi_and_pipeline(tmp_path: Path):
+    db = Database(db_path=tmp_path / "pro.db")
+    radar = db.create_radar("30 mkr Pro", REAL_ESTATE_SALE_SUBCAT_ID, {"city": "AG"})
+
+    # Two copies of the SAME 2-room 60m2 3rd-floor apartment in 30 mkr (owner $46k vs agency $51k)
+    items = [
+        {
+            "id": 8101,
+            "title": "30 mkr 2 kom 3/4 etaj 60m2 Eýesinden Gyssagly karobka",
+            "href": "/others/8101",
+            "price": 46000,
+            "parsed_price": None,
+            "effective_price": 46000,
+            "area_m2": 60.0,
+            "price_per_m2": round(46000 / 60.0, 1),
+            "city_name": "Ашхабад",
+            "description": "dokument tayyn",
+            "image_url": None,
+            "is_vip": False,
+            "elapsed_time": "01.11.2026",
+        },
+        {
+            "id": 8102,
+            "title": "30 mkr 2 kom 3/4 etaj 61m2 euro remont",
+            "href": "/others/8102",
+            "price": 51000,
+            "parsed_price": None,
+            "effective_price": 51000,
+            "area_m2": 61.0,
+            "price_per_m2": round(51000 / 61.0, 1),
+            "city_name": "Ашхабад",
+            "description": "yewro remont",
+            "image_url": None,
+            "is_vip": True,
+            "elapsed_time": "şu wagt",
+        },
+    ]
+    # Simulate a prior price cut ($49k -> $46k) so seller fatigue hits high negotiation power
+    orig_8101 = dict(items[0], price=49000, effective_price=49000, price_per_m2=round(49000 / 60.0, 1))
+    db.upsert_listing_and_check_price_drop(orig_8101)
+    for it in items:
+        db.upsert_listing_and_check_price_drop(it)
+        db.record_match(radar["id"], it["id"], is_baseline=False)
+
+    matches = db.list_matches(radar_id=radar["id"], include_baseline=True)
+    by_id = {m["id"]: m for m in matches}
+
+    owner_copy = by_id[8101]
+    agency_copy = by_id[8102]
+
+    # 1. Fair Value AVM works
+    assert owner_copy["fair_value"] is not None
+    assert owner_copy["fair_value"]["fair_usd"] > 46000
+    assert owner_copy["fair_value"]["diff_pct"] < 0
+
+    # 2. Duplicate cluster detected across owner & agency copies
+    assert owner_copy["duplicate_cluster"] is not None
+    assert owner_copy["duplicate_cluster"]["cluster_size"] == 2
+    assert owner_copy["duplicate_cluster"]["cluster_min_usd"] == 46000
+    assert owner_copy["duplicate_cluster"]["is_cheapest_in_cluster"] is True
+    assert agency_copy["duplicate_cluster"]["is_cheapest_in_cluster"] is False
+
+    # 3. Turnkey All-In Cost penalizes karobka vs euro remont & computes rent yield
+    assert owner_copy["economics"]["repair_est_usd"] > agency_copy["economics"]["repair_est_usd"]
+    assert owner_copy["economics"]["gross_yield_pct"] > 0
+
+    # 4. Negotiation Power high for sitting + urgent owner listing
+    assert owner_copy["negotiation"]["level"] == "high"
+    assert owner_copy["negotiation"]["target_offer_low_usd"] < 46000
+
+    # 5. Deal Pipeline & 6-point Inspection Checklist persist cleanly
+    ok = db.update_match_status(
+        owner_copy["match_id"],
+        status="saved",
+        pipeline_status="visited",
+        inspection_checklist={"docs": True, "structure": True, "utilities": False},
+        inspection_score=8,
+    )
+    assert ok is True
+    reloaded = {m["id"]: m for m in db.list_matches(radar_id=radar["id"], status_filter="saved")}[8101]
+    assert reloaded["pipeline_status"] == "visited"
+    assert reloaded["inspection_checklist"]["docs"] is True
+    assert reloaded["inspection_score"] == 8

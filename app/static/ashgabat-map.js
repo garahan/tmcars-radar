@@ -547,10 +547,29 @@
         const roomsLine = roomEntries.length
           ? roomEntries.map(([rk, rv]) => `${rk === "4" ? "4+" : rk}${lang === "ru" ? "к" : "r"}: <b>$${Math.round(rv / 1000)}k</b>`).join(" · ")
           : "";
+        const trend = st && st.trend ? st.trend : "stable";
+        const chgPct = st && st.price_change_pct !== null && st.price_change_pct !== undefined ? st.price_change_pct : null;
+        const trendLabel =
+          chgPct !== null
+            ? `${chgPct > 0 ? "↗ +" : chgPct < 0 ? "↘ " : "→ "}${chgPct}%`
+            : trend === "cooling"
+            ? (lang === "ru" ? "↘ Охлаждение" : "↘ Cooling")
+            : trend === "heating"
+            ? (lang === "ru" ? "↗ Рост" : "↗ Heating")
+            : (lang === "ru" ? "→ Стабильно" : "→ Stable");
+        const liq = st && st.liquidity ? st.liquidity : "medium";
+        const liqLabel =
+          liq === "high"
+            ? (lang === "ru" ? "⚡ Высокая ликвидность" : "⚡ High liquidity")
+            : liq === "slow"
+            ? (lang === "ru" ? "🐢 Медленный рынок" : "🐢 Slow market")
+            : (lang === "ru" ? "⚖️ Средняя ликвидность" : "⚖️ Medium liquidity");
         const extraMeta = [
           budgetPct !== null ? `🎯 $40k–$55k: <b style="color:#34d399">${budgetPct}</b>` : "",
           st && st.owner_pct ? `👤 ${lang === "ru" ? "Хозяева" : "Owners"}: ${st.owner_pct}%` : "",
           st && st.avg_days_on_market ? `⏳ ~${st.avg_days_on_market}${lang === "ru" ? "д" : "d"}` : "",
+          `<span class="trend-pill trend-${trend}">${trendLabel}</span>`,
+          `<span class="liq-pill liq-${liq}">${liqLabel}</span>`,
         ].filter(Boolean).join(" · ");
         const watchBtnLabel = lang === "ru" ? "📡 Следить за районом" : "📡 Watch This District";
         const viewBtnLabel = lang === "ru" ? `🏠 В ленте` : `🏠 In Feed`;
@@ -577,13 +596,17 @@
               <div class="stat-lbl">${lang === "ru" ? "Типично (P25–P75)" : "Typical (P25–P75)"} · ${adsCount}</div>
             </div>
           </div>
-          ${extraMeta ? `<div class="small" style="margin-bottom:6px;color:#cbd5e1">${extraMeta}</div>` : ""}
-          ${roomsLine ? `<div class="small muted" style="margin-bottom:10px">🚪 ${roomsLine}</div>` : ""}
+          ${extraMeta ? `<div class="small" style="margin-bottom:6px;color:#cbd5e1;line-height:1.6">${extraMeta}</div>` : ""}
+          ${roomsLine ? `<div class="small muted" style="margin-bottom:8px">🚪 ${roomsLine}</div>` : ""}
+          <div id="mapInspHistorySlot" class="map-insp-history"></div>
           <div class="map-insp-actions">
             ${adsCount > 0 ? `<button type="button" class="btn btn-secondary btn-sm" onclick="openDistrictInFeed('${node.key.replaceAll("'", "\\'")}')">${viewBtnLabel}</button>` : ""}
             <button type="button" class="btn btn-primary btn-sm" onclick="watchDistrictFromMap('${node.key.replaceAll("'", "\\'")}', '${node.labelRu.replaceAll("'", "\\'")}', '${node.subCityId || ""}', '${node.cityCode || "AG"}')">${watchBtnLabel}</button>
           </div>
         `;
+        if (typeof window.loadDistrictInspectorHistory === "function") {
+          window.loadDistrictInspectorHistory(node.key);
+        }
         const closeBtn = document.getElementById("btnCloseMapInsp");
         if (closeBtn) {
           closeBtn.onclick = () => {

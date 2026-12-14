@@ -31,9 +31,13 @@ from app.config import (
     ENV_TELEGRAM_CHAT_ID,
 )
 from app.extractor import (
+    compute_negotiation_power,
+    estimate_all_in_and_yield,
     extract_district,
+    extract_floor,
     extract_land_sotok,
     extract_listing_tags,
+    extract_renovation_tier,
     extract_rooms,
     normalize_price_usd_tmt,
     parse_days_on_market,
@@ -41,6 +45,34 @@ from app.extractor import (
 from app.url_builder import build_tmcars_url
 
 logger = logging.getLogger("tmcars_radar.db")
+
+_CENSUS_SNAPSHOT_PATH = Path(__file__).resolve().parent / "market_snapshot.json"
+_CENSUS_BENCHMARKS_CACHE: Optional[Dict[str, Dict[str, Any]]] = None
+_CENSUS_RAW_CACHE: Optional[Dict[str, Any]] = None
+
+
+def _get_census_raw() -> Optional[Dict[str, Any]]:
+    global _CENSUS_RAW_CACHE
+    if _CENSUS_RAW_CACHE is None and _CENSUS_SNAPSHOT_PATH.exists():
+        try:
+            _CENSUS_RAW_CACHE = json.loads(_CENSUS_SNAPSHOT_PATH.read_text(encoding="utf-8"))
+        except Exception:
+            return None
+    return _CENSUS_RAW_CACHE
+
+
+def _get_census_benchmarks() -> Dict[str, Dict[str, Any]]:
+    """Map lowercase district name -> census stats (median_usd, median_usd_per_m2, zone, median_by_rooms)."""
+    global _CENSUS_BENCHMARKS_CACHE
+    if _CENSUS_BENCHMARKS_CACHE is None:
+        raw = _get_census_raw() or {}
+        out: Dict[str, Dict[str, Any]] = {}
+        for d in raw.get("districts") or []:
+            name = str(d.get("district") or "").strip()
+            if name:
+                out[name.lower()] = d
+        _CENSUS_BENCHMARKS_CACHE = out
+    return _CENSUS_BENCHMARKS_CACHE
 
 
 def utc_now_iso() -> str:
@@ -64,6 +96,8 @@ DEFAULT_SETTINGS: Dict[str, str] = {
     "health_alert_threshold": "5",
     "usd_to_tmt_rate": "19.5",
     "display_currency": "auto",
+    "weekly_macro_enabled": "true",
+    "weekly_macro_last_sent": "",
 }
 
 
@@ -150,9 +184,41 @@ class Database:
                 try:
                     c = sqlite3.connect(str(self.db_path), timeout=10.0)
                     cols = {r[1] for r in c.execute("PRAGMA table_info(radar_matches)").fetchall()}
-                    if cols and "user_note" not in cols:
-                        c.execute("ALTER TABLE radar_matches ADD COLUMN user_note TEXT")
-                        c.commit()
+                    if cols:
+                        if "user_note" not in cols:
+                            c.execute("ALTER TABLE radar_matches ADD COLUMN user_note TEXT")
+                        if "pipeline_status" not in cols:
+                            c.execute("ALTER TABLE radar_matches ADD COLUMN pipeline_status TEXT NOT NULL DEFAULT 'watching'")
+                        if "inspection_json" not in cols:
+                            c.execute("ALTER TABLE radar_matches ADD COLUMN inspection_json TEXT")
+                        if "inspection_score" not in cols:
+                            c.execute("ALTER TABLE radar_matches ADD COLUMN inspection_score INTEGER")
+                    c.execute(
+                        """
+                        CREATE TABLE IF NOT EXISTS district_snapshots (
+                            id INTEGER PRIMARY KEY AUTOINCREMENT,
+                            snapshot_date TEXT NOT NULL,
+                            district TEXT NOT NULL,
+                            zone TEXT NOT NULL DEFAULT 'Center',
+                            sub_city_id TEXT,
+                            total_on_tmcars INTEGER NOT NULL DEFAULT 0,
+                            sample_size INTEGER NOT NULL DEFAULT 0,
+                            median_usd INTEGER,
+                            p25_usd INTEGER,
+                            p75_usd INTEGER,
+                            median_ppm2_usd REAL,
+                            budget_40_55_pct REAL,
+                            owner_pct REAL,
+                            avg_days_on_market REAL,
+                            captured_at TEXT NOT NULL,
+                            UNIQUE(snapshot_date, district)
+                        )
+                        """
+                    )
+                    c.execute(
+                        "CREATE INDEX IF NOT EXISTS idx_district_snapshots_dist_date ON district_snapshots(district, snapshot_date DESC)"
+                    )
+                    c.commit()
                     c.close()
                 except Exception:
                     pass
@@ -347,6 +413,9 @@ class Database:
                 notified_at TEXT,
                 user_status TEXT NOT NULL DEFAULT 'new',
                 user_note TEXT,
+                pipeline_status TEXT NOT NULL DEFAULT 'watching',
+                inspection_json TEXT,
+                inspection_score INTEGER,
                 matched_at TEXT NOT NULL,
                 UNIQUE(radar_id, listing_id)
             )
@@ -393,19 +462,52 @@ class Database:
             CREATE INDEX IF NOT EXISTS idx_notif_queue_unsent
                 ON notification_queue(sent_at, created_at)
             """,
+            f"""
+            CREATE TABLE IF NOT EXISTS district_snapshots (
+                id {id_pk},
+                snapshot_date TEXT NOT NULL,
+                district TEXT NOT NULL,
+                zone TEXT NOT NULL DEFAULT 'Center',
+                sub_city_id TEXT,
+                total_on_tmcars INTEGER NOT NULL DEFAULT 0,
+                sample_size INTEGER NOT NULL DEFAULT 0,
+                median_usd INTEGER,
+                p25_usd INTEGER,
+                p75_usd INTEGER,
+                median_ppm2_usd {double_col},
+                budget_40_55_pct {double_col},
+                owner_pct {double_col},
+                avg_days_on_market {double_col},
+                captured_at TEXT NOT NULL,
+                UNIQUE(snapshot_date, district)
+            )
+            """,
+            """
+            CREATE INDEX IF NOT EXISTS idx_district_snapshots_dist_date
+                ON district_snapshots(district, snapshot_date DESC)
+            """,
         ]
 
         with self.connect() as conn:
             for stmt in statements:
                 self._exec(conn, stmt)
-            # Safe additive migration for existing SQLite/Postgres DBs
+            # Safe additive migrations for existing SQLite/Postgres DBs
             try:
                 if self.is_postgres:
                     self._exec(conn, "ALTER TABLE radar_matches ADD COLUMN IF NOT EXISTS user_note TEXT")
+                    self._exec(conn, "ALTER TABLE radar_matches ADD COLUMN IF NOT EXISTS pipeline_status TEXT NOT NULL DEFAULT 'watching'")
+                    self._exec(conn, "ALTER TABLE radar_matches ADD COLUMN IF NOT EXISTS inspection_json TEXT")
+                    self._exec(conn, "ALTER TABLE radar_matches ADD COLUMN IF NOT EXISTS inspection_score INTEGER")
                 else:
                     cols = {r["name"] for r in self._fetchall(conn, "PRAGMA table_info(radar_matches)")}
                     if "user_note" not in cols:
                         self._exec(conn, "ALTER TABLE radar_matches ADD COLUMN user_note TEXT")
+                    if "pipeline_status" not in cols:
+                        self._exec(conn, "ALTER TABLE radar_matches ADD COLUMN pipeline_status TEXT NOT NULL DEFAULT 'watching'")
+                    if "inspection_json" not in cols:
+                        self._exec(conn, "ALTER TABLE radar_matches ADD COLUMN inspection_json TEXT")
+                    if "inspection_score" not in cols:
+                        self._exec(conn, "ALTER TABLE radar_matches ADD COLUMN inspection_score INTEGER")
             except Exception:
                 pass
             for k, v in DEFAULT_SETTINGS.items():
@@ -414,6 +516,10 @@ class Database:
                     "INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO NOTHING",
                     (k, v),
                 )
+        try:
+            self.seed_district_snapshots_from_census()
+        except Exception as exc:
+            logger.debug("Census snapshot seed skipped: %s", exc)
 
     # ---------- Settings ----------
     def get_settings(self) -> Dict[str, str]:
@@ -971,6 +1077,9 @@ class Database:
                 rm.notified_at,
                 rm.user_status,
                 rm.user_note,
+                rm.pipeline_status,
+                rm.inspection_json,
+                rm.inspection_score,
                 rm.matched_at,
                 l.*
             FROM radar_matches rm
@@ -1016,9 +1125,20 @@ class Database:
                 )
                 d["land_sotok"] = extract_land_sotok(title_s, desc_s)
                 d["rooms"] = extract_rooms(title_s, desc_s)
+                d["floor"] = extract_floor(title_s, desc_s)
+                d["renovation_tier"] = extract_renovation_tier(title_s, desc_s)
                 tags = extract_listing_tags(title_s, desc_s)
                 d["property_type"] = tags["property_type"]
                 d["tags"] = tags
+                d["pipeline_status"] = d.get("pipeline_status") or "watching"
+                raw_insp = d.pop("inspection_json", None)
+                if raw_insp:
+                    try:
+                        d["inspection_checklist"] = json.loads(raw_insp)
+                    except Exception:
+                        d["inspection_checklist"] = {}
+                else:
+                    d["inspection_checklist"] = {}
                 d["normalized_price"] = normalize_price_usd_tmt(
                     d.get("effective_price"),
                     subcategory_id=d.get("radar_subcategory_id"),
@@ -1038,6 +1158,7 @@ class Database:
                     (d["id"],),
                 )
                 d["price_history"] = ph_rows
+                drops_count = sum(1 for p in ph_rows if p["delta"] is not None and p["delta"] < 0)
                 latest_drop = next(
                     (p for p in reversed(ph_rows) if p["delta"] is not None and p["delta"] < 0),
                     None,
@@ -1071,10 +1192,43 @@ class Database:
                 d["opportunity_score"] = opp["score"]
                 d["opportunity_grade"] = opp["grade"]
                 d["opportunity_reasons"] = opp["reasons"]
+
+                # Pro Decision Intelligence: Fair Value AVM, Turnkey All-In + Rent ROI, Negotiation Power
+                fv = self.compute_fair_value(d)
+                d["fair_value"] = fv
+                bench = _get_census_benchmarks().get((d.get("district") or "").lower()) or {}
+                d["zone"] = bench.get("zone") or None
+                np_info = d.get("normalized_price") or {}
+                usd_val = np_info.get("usd")
+                d["economics"] = estimate_all_in_and_yield(
+                    usd=usd_val,
+                    area_m2=d.get("area_m2"),
+                    zone=d.get("zone"),
+                    property_type=d.get("property_type") or "flat",
+                    renovation_tier=d.get("renovation_tier") or "unknown",
+                    rooms=d.get("rooms"),
+                )
+                d["negotiation"] = compute_negotiation_power(
+                    usd=usd_val,
+                    days_on_market=d.get("days_on_market"),
+                    price_drops_count=drops_count,
+                    is_urgent=bool(tags.get("is_urgent")),
+                    is_owner_text=bool(tags.get("is_owner_text")),
+                    fair_diff_pct=fv.get("diff_pct") if fv else deal_vs_median_pct,
+                )
                 results.append(d)
+            self._attach_duplicate_clusters(results)
             return results
 
-    def update_match_status(self, match_id: int, status: Optional[str] = None, user_note: Any = ...) -> bool:
+    def update_match_status(
+        self,
+        match_id: int,
+        status: Optional[str] = None,
+        user_note: Any = ...,
+        pipeline_status: Any = ...,
+        inspection_checklist: Any = ...,
+        inspection_score: Any = ...,
+    ) -> bool:
         sets: List[str] = []
         params: List[Any] = []
         if status is not None:
@@ -1086,6 +1240,30 @@ class Database:
             clean_note = (str(user_note).strip()[:280] if user_note is not None else "") or None
             sets.append("user_note = ?")
             params.append(clean_note)
+        if pipeline_status is not ...:
+            ps = str(pipeline_status or "watching").strip().lower()
+            if ps not in ("watching", "called", "visited", "negotiating", "rejected"):
+                raise ValueError("Invalid pipeline_status")
+            sets.append("pipeline_status = ?")
+            params.append(ps)
+        if inspection_checklist is not ...:
+            if isinstance(inspection_checklist, dict):
+                clean_cl = {str(k)[:32]: bool(v) for k, v in inspection_checklist.items()}
+                sets.append("inspection_json = ?")
+                params.append(json.dumps(clean_cl, ensure_ascii=False))
+            elif inspection_checklist is None:
+                sets.append("inspection_json = ?")
+                params.append(None)
+        if inspection_score is not ...:
+            if inspection_score is None:
+                sets.append("inspection_score = ?")
+                params.append(None)
+            else:
+                sc = int(inspection_score)
+                if not (1 <= sc <= 10):
+                    raise ValueError("inspection_score must be 1..10")
+                sets.append("inspection_score = ?")
+                params.append(sc)
         if not sets:
             return False
         params.append(match_id)
@@ -1445,3 +1623,532 @@ class Database:
                 f"UPDATE notification_queue SET sent_at = ? WHERE id IN ({placeholders})",
                 [now, *ids],
             )
+
+    # ---------- Pro Analytics: Fair Value AVM & Duplicate/Makler Clusters ----------
+    def compute_fair_value(self, item: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+        """
+        Estimate Fair Market Value (USD) for a listing using the 58-district Ashgabat
+        market census (district + room-count median + district $/m² + property adjustments).
+        """
+        np_info = item.get("normalized_price") or {}
+        usd = np_info.get("usd")
+        if not usd or usd < 5_000:
+            return None
+        tags = item.get("tags") or {}
+        if tags.get("is_ipoteka") and usd < 38_000:
+            return None
+
+        dist_key = str(item.get("district") or "").strip().lower()
+        bench = _get_census_benchmarks().get(dist_key)
+        if not bench:
+            return None
+
+        rooms = item.get("rooms")
+        area = item.get("area_m2")
+        med_by_rooms = bench.get("median_by_rooms") or {}
+        room_est: Optional[float] = None
+        if rooms is not None and str(rooms) in med_by_rooms:
+            room_est = float(med_by_rooms[str(rooms)])
+
+        m2_est: Optional[float] = None
+        ppm2 = bench.get("median_usd_per_m2")
+        if area and float(area) >= 16.0 and ppm2 and float(ppm2) >= 250.0:
+            m2_est = float(area) * float(ppm2)
+
+        dist_med = float(bench["median_usd"]) if bench.get("median_usd") else None
+
+        basis = "district"
+        confidence = "low"
+        if room_est and m2_est:
+            fair = 0.55 * m2_est + 0.45 * room_est
+            basis = "district+rooms+m2"
+            confidence = "high"
+        elif m2_est:
+            fair = m2_est
+            basis = "district+m2"
+            confidence = "high" if (bench.get("area_count") or 0) >= 6 else "medium"
+        elif room_est:
+            fair = room_est
+            basis = "district+rooms"
+            confidence = "medium"
+        elif dist_med:
+            fair = dist_med
+            basis = "district"
+            confidence = "low"
+        else:
+            return None
+
+        # Mild property condition & class adjustment
+        prop_type = item.get("property_type") or "flat"
+        reno = item.get("renovation_tier") or "unknown"
+        if prop_type == "elitka" and basis != "district+m2":
+            fair *= 1.12
+        if reno == "karobka":
+            fair *= 0.90
+        elif reno == "euro":
+            fair *= 1.04
+
+        fair_usd = int(round(fair / 500.0) * 500)
+        if fair_usd <= 0:
+            return None
+        diff_usd = int(usd - fair_usd)
+        diff_pct = round(((usd - fair_usd) / fair_usd) * 100.0, 1)
+        if diff_pct < -65.0 or diff_pct > 180.0:
+            return None
+        return {
+            "fair_usd": fair_usd,
+            "diff_usd": diff_usd,
+            "diff_pct": diff_pct,
+            "confidence": confidence,
+            "basis": basis,
+        }
+
+    @staticmethod
+    def _attach_duplicate_clusters(items: List[Dict[str, Any]]) -> None:
+        """
+        Detect likely duplicate / multi-agency postings of the same apartment:
+        same canonical district + same rooms + compatible floor + area within ±3m²
+        (or similar price within ±20% when area is missing on same floor).
+        """
+        # Group candidate buckets by (district, rooms)
+        buckets: Dict[Tuple[str, int], List[Dict[str, Any]]] = {}
+        for it in items:
+            it["duplicate_cluster"] = None
+            dist = str(it.get("district") or "").strip().lower()
+            rooms = it.get("rooms")
+            if not dist or dist in ("ashgabat", "ашхабад", "other", "unknown") or rooms is None:
+                continue
+            buckets.setdefault((dist, int(rooms)), []).append(it)
+
+        cluster_seq = 0
+        for (_dist, _rooms), group in buckets.items():
+            if len(group) < 2:
+                continue
+            visited: set[int] = set()
+            for i, a in enumerate(group):
+                if i in visited:
+                    continue
+                comp = [i]
+                a_area = a.get("area_m2")
+                a_floor = a.get("floor")
+                a_usd = (a.get("normalized_price") or {}).get("usd")
+                for j in range(i + 1, len(group)):
+                    if j in visited:
+                        continue
+                    b = group[j]
+                    if a.get("id") == b.get("id"):
+                        continue
+                    b_area = b.get("area_m2")
+                    b_floor = b.get("floor")
+                    b_usd = (b.get("normalized_price") or {}).get("usd")
+                    # Floor mismatch rules out same unit
+                    if a_floor is not None and b_floor is not None and a_floor != b_floor:
+                        continue
+                    same_unit = False
+                    if a_area is not None and b_area is not None:
+                        if abs(float(a_area) - float(b_area)) <= 3.0:
+                            if not (a_usd and b_usd) or abs(a_usd - b_usd) / max(a_usd, b_usd) <= 0.25:
+                                same_unit = True
+                    elif a_floor is not None and b_floor is not None and a_floor == b_floor:
+                        if a_usd and b_usd and abs(a_usd - b_usd) / max(a_usd, b_usd) <= 0.16:
+                            same_unit = True
+                    if same_unit:
+                        comp.append(j)
+                if len(comp) >= 2:
+                    cluster_seq += 1
+                    cid = f"dup-{cluster_seq}"
+                    members = [group[idx] for idx in comp]
+                    for idx in comp:
+                        visited.add(idx)
+                    priced = [
+                        (m, (m.get("normalized_price") or {}).get("usd"))
+                        for m in members
+                    ]
+                    valid_prices = [p for _, p in priced if p and p > 0]
+                    min_usd = min(valid_prices) if valid_prices else None
+                    max_usd = max(valid_prices) if valid_prices else None
+                    peers = []
+                    for m, u in sorted(priced, key=lambda x: (x[1] is None, x[1] or 0)):
+                        peers.append(
+                            {
+                                "match_id": m.get("match_id"),
+                                "listing_id": m.get("id"),
+                                "usd": u,
+                                "is_owner": bool((m.get("tags") or {}).get("is_owner_text")),
+                                "is_vip": bool(m.get("is_vip")),
+                                "title": str(m.get("title") or "")[:72],
+                                "full_url": m.get("full_url"),
+                            }
+                        )
+                    for m in members:
+                        m_usd = (m.get("normalized_price") or {}).get("usd")
+                        m["duplicate_cluster"] = {
+                            "cluster_id": cid,
+                            "cluster_size": len(members),
+                            "cluster_min_usd": min_usd,
+                            "cluster_max_usd": max_usd,
+                            "savings_vs_highest_usd": (max_usd - min_usd) if (min_usd and max_usd and max_usd > min_usd) else 0,
+                            "is_cheapest_in_cluster": bool(min_usd and m_usd and m_usd <= min_usd),
+                            "peers": peers,
+                        }
+
+    # ---------- District Price History & Rolling Census Snapshots ----------
+    def seed_district_snapshots_from_census(self) -> int:
+        """Seed initial baseline rows into `district_snapshots` from `app/market_snapshot.json` if empty."""
+        raw = _get_census_raw()
+        if not raw:
+            return 0
+        captured_at = str(raw.get("captured_at") or utc_now_iso())
+        snap_date = captured_at[:10]
+        districts = raw.get("districts") or []
+        if not districts:
+            return 0
+        with self.connect(write=False) as conn:
+            cnt = self._fetchone(conn, "SELECT COUNT(*) AS c FROM district_snapshots")
+            if cnt and int(cnt["c"]) > 0:
+                return 0
+        rows = []
+        for d in districts:
+            rows.append(
+                {
+                    "district": d.get("district"),
+                    "zone": d.get("zone") or "Center",
+                    "sub_city_id": str(d.get("sub_city_id") or ""),
+                    "total_on_tmcars": int(d.get("count") or 0),
+                    "sample_size": int(d.get("sample_size") or 0),
+                    "median_usd": d.get("median_usd"),
+                    "p25_usd": d.get("p25_usd"),
+                    "p75_usd": d.get("p75_usd"),
+                    "median_ppm2_usd": d.get("median_usd_per_m2"),
+                    "budget_40_55_pct": d.get("budget_40_55_pct"),
+                    "owner_pct": d.get("owner_pct"),
+                    "avg_days_on_market": d.get("avg_days_on_market"),
+                }
+            )
+        return self.upsert_district_snapshots(rows, snapshot_date=snap_date, captured_at=captured_at)
+
+    def upsert_district_snapshots(
+        self,
+        rows: List[Dict[str, Any]],
+        *,
+        snapshot_date: Optional[str] = None,
+        captured_at: Optional[str] = None,
+    ) -> int:
+        if not rows:
+            return 0
+        now_iso = captured_at or utc_now_iso()
+        sdate = snapshot_date or now_iso[:10]
+        inserted = 0
+        with self.connect() as conn:
+            for r in rows:
+                dist = str(r.get("district") or "").strip()
+                if not dist:
+                    continue
+                self._exec(
+                    conn,
+                    """
+                    INSERT INTO district_snapshots (
+                        snapshot_date, district, zone, sub_city_id,
+                        total_on_tmcars, sample_size, median_usd, p25_usd, p75_usd,
+                        median_ppm2_usd, budget_40_55_pct, owner_pct, avg_days_on_market, captured_at
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    ON CONFLICT(snapshot_date, district) DO UPDATE SET
+                        zone = excluded.zone,
+                        sub_city_id = excluded.sub_city_id,
+                        total_on_tmcars = excluded.total_on_tmcars,
+                        sample_size = excluded.sample_size,
+                        median_usd = excluded.median_usd,
+                        p25_usd = excluded.p25_usd,
+                        p75_usd = excluded.p75_usd,
+                        median_ppm2_usd = excluded.median_ppm2_usd,
+                        budget_40_55_pct = excluded.budget_40_55_pct,
+                        owner_pct = excluded.owner_pct,
+                        avg_days_on_market = excluded.avg_days_on_market,
+                        captured_at = excluded.captured_at
+                    """,
+                    (
+                        sdate,
+                        dist,
+                        str(r.get("zone") or "Center"),
+                        str(r.get("sub_city_id") or "") or None,
+                        int(r.get("total_on_tmcars") or 0),
+                        int(r.get("sample_size") or 0),
+                        r.get("median_usd"),
+                        r.get("p25_usd"),
+                        r.get("p75_usd"),
+                        r.get("median_ppm2_usd"),
+                        r.get("budget_40_55_pct"),
+                        r.get("owner_pct"),
+                        r.get("avg_days_on_market"),
+                        now_iso,
+                    ),
+                )
+                inserted += 1
+        return inserted
+
+    def get_districts_missing_today(self, snapshot_date: Optional[str] = None) -> List[Dict[str, Any]]:
+        """Return census districts that have not yet been refreshed for `snapshot_date` (UTC today)."""
+        sdate = snapshot_date or utc_now_iso()[:10]
+        raw = _get_census_raw() or {}
+        all_dists = raw.get("districts") or []
+        with self.connect(write=False) as conn:
+            done_rows = self._fetchall(
+                conn,
+                "SELECT district FROM district_snapshots WHERE snapshot_date = ?",
+                (sdate,),
+            )
+        done = {str(r["district"]).lower() for r in done_rows}
+        # Prioritize high-inventory & popular districts first
+        missing = [
+            {
+                "district": d["district"],
+                "zone": d.get("zone") or "Center",
+                "sub_city_id": str(d.get("sub_city_id") or ""),
+                "priority": int(d.get("count") or 0),
+            }
+            for d in all_dists
+            if d.get("sub_city_id") and str(d.get("district") or "").lower() not in done
+        ]
+        missing.sort(key=lambda x: x["priority"], reverse=True)
+        return missing
+
+    def get_census_status(self) -> Dict[str, Any]:
+        today = utc_now_iso()[:10]
+        raw = _get_census_raw() or {}
+        total_districts = len(raw.get("districts") or [])
+        with self.connect(write=False) as conn:
+            today_row = self._fetchone(
+                conn,
+                "SELECT COUNT(*) AS c, MAX(captured_at) AS last_at FROM district_snapshots WHERE snapshot_date = ?",
+                (today,),
+            )
+            days_row = self._fetchone(
+                conn,
+                "SELECT COUNT(DISTINCT snapshot_date) AS days, MIN(snapshot_date) AS first_day, MAX(snapshot_date) AS last_day FROM district_snapshots",
+            )
+        return {
+            "today": today,
+            "districts_total": total_districts,
+            "districts_updated_today": int((today_row or {}).get("c") or 0),
+            "last_captured_at": (today_row or {}).get("last_at") or (raw.get("captured_at") if raw else None),
+            "history_days": int((days_row or {}).get("days") or 0),
+            "first_date": (days_row or {}).get("first_day"),
+            "last_date": (days_row or {}).get("last_day"),
+        }
+
+    def get_latest_district_snapshots_map(self) -> Dict[str, Dict[str, Any]]:
+        """Latest snapshot per district plus change vs earliest available snapshot (for trend badges)."""
+        with self.connect(write=False) as conn:
+            rows = self._fetchall(
+                conn,
+                """
+                SELECT snapshot_date, district, zone, total_on_tmcars, sample_size,
+                       median_usd, p25_usd, p75_usd, median_ppm2_usd,
+                       budget_40_55_pct, owner_pct, avg_days_on_market, captured_at
+                FROM district_snapshots
+                ORDER BY snapshot_date ASC
+                """,
+            )
+        by_dist: Dict[str, List[Dict[str, Any]]] = {}
+        for r in rows:
+            by_dist.setdefault(str(r["district"]).lower(), []).append(r)
+
+        out: Dict[str, Dict[str, Any]] = {}
+        for key, series in by_dist.items():
+            latest = dict(series[-1])
+            first = series[0]
+            price_chg_pct: Optional[float] = None
+            ppm2_chg_pct: Optional[float] = None
+            supply_chg_pct: Optional[float] = None
+            if len(series) >= 2:
+                if first.get("median_usd") and latest.get("median_usd"):
+                    price_chg_pct = round(
+                        ((latest["median_usd"] - first["median_usd"]) / first["median_usd"]) * 100.0,
+                        1,
+                    )
+                if first.get("median_ppm2_usd") and latest.get("median_ppm2_usd"):
+                    ppm2_chg_pct = round(
+                        ((latest["median_ppm2_usd"] - first["median_ppm2_usd"]) / first["median_ppm2_usd"]) * 100.0,
+                        1,
+                    )
+                if first.get("total_on_tmcars") and latest.get("total_on_tmcars"):
+                    supply_chg_pct = round(
+                        ((latest["total_on_tmcars"] - first["total_on_tmcars"]) / first["total_on_tmcars"]) * 100.0,
+                        1,
+                    )
+            trend = "stable"
+            if price_chg_pct is not None:
+                if price_chg_pct <= -2.0:
+                    trend = "cooling"
+                elif price_chg_pct >= 2.0:
+                    trend = "heating"
+            dom = float(latest.get("avg_days_on_market") or 0)
+            if dom > 0 and dom <= 3.0:
+                liquidity = "high"
+            elif dom <= 8.0:
+                liquidity = "medium"
+            else:
+                liquidity = "slow"
+            latest["history_points"] = len(series)
+            latest["price_change_pct"] = price_chg_pct
+            latest["ppm2_change_pct"] = ppm2_chg_pct
+            latest["supply_change_pct"] = supply_chg_pct
+            latest["trend"] = trend
+            latest["liquidity"] = liquidity
+            out[key] = latest
+        return out
+
+    def get_district_history(self, district: str, days: int = 90) -> Dict[str, Any]:
+        dl = district.strip().lower()
+        with self.connect(write=False) as conn:
+            rows = self._fetchall(
+                conn,
+                """
+                SELECT snapshot_date, district, zone, total_on_tmcars, sample_size,
+                       median_usd, p25_usd, p75_usd, median_ppm2_usd,
+                       budget_40_55_pct, owner_pct, avg_days_on_market, captured_at
+                FROM district_snapshots
+                WHERE LOWER(district) = ?
+                ORDER BY snapshot_date ASC
+                """,
+                (dl,),
+            )
+        series = rows[-days:] if len(rows) > days else rows
+        latest = series[-1] if series else None
+        first = series[0] if series else None
+        price_chg = None
+        ppm2_chg = None
+        supply_chg = None
+        if len(series) >= 2 and first and latest:
+            if first.get("median_usd") and latest.get("median_usd"):
+                price_chg = round(((latest["median_usd"] - first["median_usd"]) / first["median_usd"]) * 100.0, 1)
+            if first.get("median_ppm2_usd") and latest.get("median_ppm2_usd"):
+                ppm2_chg = round(
+                    ((latest["median_ppm2_usd"] - first["median_ppm2_usd"]) / first["median_ppm2_usd"]) * 100.0,
+                    1,
+                )
+            if first.get("total_on_tmcars") and latest.get("total_on_tmcars"):
+                supply_chg = round(
+                    ((latest["total_on_tmcars"] - first["total_on_tmcars"]) / first["total_on_tmcars"]) * 100.0,
+                    1,
+                )
+        trend = "stable"
+        if price_chg is not None:
+            trend = "cooling" if price_chg <= -2.0 else ("heating" if price_chg >= 2.0 else "stable")
+
+        # Estimate rental yield for a typical 2-room flat in this district
+        est_yield = None
+        if latest and latest.get("median_usd"):
+            econ = estimate_all_in_and_yield(
+                usd=int(latest["median_usd"]),
+                area_m2=60.0,
+                zone=latest.get("zone"),
+                property_type="flat",
+                renovation_tier="unknown",
+                rooms=2,
+            )
+            if econ:
+                est_yield = {
+                    "est_rent_usd_mo": econ["est_rent_usd_mo"],
+                    "gross_yield_pct": econ["gross_yield_pct"],
+                    "payback_years": econ["payback_years"],
+                }
+
+        dom = float((latest or {}).get("avg_days_on_market") or 0)
+        liquidity = "high" if (0 < dom <= 3.0) else ("medium" if dom <= 8.0 else "slow")
+
+        return {
+            "district": (latest or {}).get("district") or district,
+            "zone": (latest or {}).get("zone"),
+            "points": series,
+            "summary": {
+                "points_count": len(series),
+                "latest_median_usd": (latest or {}).get("median_usd"),
+                "latest_ppm2_usd": (latest or {}).get("median_ppm2_usd"),
+                "latest_supply": (latest or {}).get("total_on_tmcars"),
+                "price_change_pct": price_chg,
+                "ppm2_change_pct": ppm2_chg,
+                "supply_change_pct": supply_chg,
+                "trend": trend,
+                "liquidity": liquidity,
+                "rent_yield": est_yield,
+            },
+        }
+
+    def get_market_history(self, days: int = 90) -> Dict[str, Any]:
+        """Aggregate daily citywide & 5-zone market curves from `district_snapshots`."""
+        with self.connect(write=False) as conn:
+            rows = self._fetchall(
+                conn,
+                """
+                SELECT snapshot_date, district, zone, total_on_tmcars,
+                       median_usd, median_ppm2_usd, budget_40_55_pct
+                FROM district_snapshots
+                ORDER BY snapshot_date ASC
+                """,
+            )
+        by_date: Dict[str, List[Dict[str, Any]]] = {}
+        by_zone_date: Dict[str, Dict[str, List[Dict[str, Any]]]] = {}
+        for r in rows:
+            dt = str(r["snapshot_date"])
+            z = str(r.get("zone") or "Center")
+            by_date.setdefault(dt, []).append(r)
+            by_zone_date.setdefault(z, {}).setdefault(dt, []).append(r)
+
+        def _agg_day(dt: str, items: List[Dict[str, Any]]) -> Dict[str, Any]:
+            meds = [int(x["median_usd"]) for x in items if x.get("median_usd")]
+            ppm2s = [float(x["median_ppm2_usd"]) for x in items if x.get("median_ppm2_usd")]
+            b40 = [float(x["budget_40_55_pct"]) for x in items if x.get("budget_40_55_pct") is not None]
+            return {
+                "snapshot_date": dt,
+                "districts_count": len(items),
+                "total_on_tmcars": sum(int(x.get("total_on_tmcars") or 0) for x in items),
+                "median_usd": int(round(statistics.median(meds))) if meds else None,
+                "median_ppm2_usd": round(statistics.median(ppm2s), 1) if ppm2s else None,
+                "budget_40_55_pct": round(statistics.mean(b40), 1) if b40 else None,
+            }
+
+        city_series = [_agg_day(dt, items) for dt, items in sorted(by_date.items())][-days:]
+        zones_series = {
+            z: [_agg_day(dt, items) for dt, items in sorted(dmap.items())][-days:]
+            for z, dmap in by_zone_date.items()
+        }
+        return {
+            "city": city_series,
+            "zones": zones_series,
+            "census_status": self.get_census_status(),
+        }
+
+    def get_weekly_macro_summary(self) -> Dict[str, Any]:
+        """Compile a concise weekly real estate macro briefing for Telegram `/macro` & Sunday digest."""
+        latest_map = self.get_latest_district_snapshots_map()
+        meds = [int(d["median_usd"]) for d in latest_map.values() if d.get("median_usd")]
+        ppm2s = [float(d["median_ppm2_usd"]) for d in latest_map.values() if d.get("median_ppm2_usd")]
+        cooling = sorted(
+            [d for d in latest_map.values() if d.get("price_change_pct") is not None and d["price_change_pct"] < 0],
+            key=lambda x: x["price_change_pct"],
+        )[:5]
+        heating = sorted(
+            [d for d in latest_map.values() if d.get("price_change_pct") is not None and d["price_change_pct"] > 0],
+            key=lambda x: x["price_change_pct"],
+            reverse=True,
+        )[:5]
+        matches = self.list_matches(include_baseline=True, status_filter="all", limit=200)
+        bargains = sorted(
+            [m for m in matches if (m.get("fair_value") or {}).get("diff_pct") is not None and m["fair_value"]["diff_pct"] <= -8.0],
+            key=lambda x: x["fair_value"]["diff_pct"],
+        )[:5]
+        sitting_long = [m for m in matches if (m.get("days_on_market") or 0) >= 21]
+        dup_clusters = len({(m.get("duplicate_cluster") or {}).get("cluster_id") for m in matches if m.get("duplicate_cluster")})
+        return {
+            "districts_tracked": len(latest_map),
+            "city_median_usd": int(round(statistics.median(meds))) if meds else None,
+            "city_median_ppm2": round(statistics.median(ppm2s), 1) if ppm2s else None,
+            "mkr30": latest_map.get("30 mkr"),
+            "cooling_districts": cooling,
+            "heating_districts": heating,
+            "top_avm_bargains": bargains,
+            "sitting_21d_count": len(sitting_long),
+            "duplicate_clusters_count": dup_clusters,
+            "census_status": self.get_census_status(),
+        }

@@ -342,6 +342,40 @@ const I18N = {
     toastNoQueued: "No queued events to flush",
     toastLinkCopied: "Listing link copied!",
     toastPresetLoaded: "Template applied — customize or tap Save & Arm!",
+    histTrendTitle: "📈 District Price History & Trends",
+    histTrendSub: "Daily snapshots tracked automatically across all 58 Ashgabat districts.",
+    histCityAll: "🌍 All Ashgabat (City Median)",
+    btnUpdateCensus: "🔄 Refresh Census",
+    sendWeeklyMacro: "📈 Macro Briefing",
+    toastMacroSent: "Weekly Macro Briefing sent to Telegram! 📈",
+    toastCensusDone: "Updated {n} districts ({rem} remaining today)",
+    pipeAll: "All",
+    pipeWatching: "👀 Watching",
+    pipeCalled: "📞 Called",
+    pipeVisited: "🏠 Visited",
+    pipeNegotiating: "🤝 Negotiating",
+    pipeRejected: "❌ Rejected",
+    fairValueLbl: "Fair Value (AVM)",
+    negotiationLbl: "Negotiation Power",
+    turnkeyLbl: "Turnkey All-In & ROI",
+    dupClusterLbl: "Possible Duplicate / Agency Copies",
+    roiAsIs: "As-is",
+    roiCosmetic: "Cosmetic",
+    roiFull: "Full Repair",
+    inspectTitle: "🏠 Viewing Checklist & Score",
+    chkDocs: "Docs & Propiska OK",
+    chkStructure: "Not Corner / Roof OK",
+    chkUtilities: "Water & Heating OK",
+    chkBuilding: "Elevator & Entry OK",
+    chkYard: "Parking & Yard OK",
+    chkDebt: "No Hidden Debt",
+    cmpFair: "Fair Value Δ",
+    cmpAllIn: "All-In Cost",
+    cmpYield: "Est. Rent ROI",
+    cmpStage: "Stage",
+    cmpInspect: "Inspection",
+    toastSavedPipe: "Deal stage updated",
+    toastSavedInspect: "Inspection checklist saved",
   },
   ru: {
     logoSub: "Недвижимость · Jaýlar",
@@ -684,6 +718,40 @@ const I18N = {
     toastNoQueued: "Очередь пуста",
     toastLinkCopied: "Ссылка скопирована!",
     toastPresetLoaded: "Шаблон загружен — настройте или нажмите Сохранить!",
+    histTrendTitle: "📈 История цен и тренды по районам",
+    histTrendSub: "Ежедневные срезы автоматически собираются по всем 58 районам Ашхабада.",
+    histCityAll: "🌍 Весь Ашхабад (медиана)",
+    btnUpdateCensus: "🔄 Обновить срез",
+    sendWeeklyMacro: "📈 Макро-сводка",
+    toastMacroSent: "Макро-сводка отправлена в Telegram! 📈",
+    toastCensusDone: "Обновлено районов: {n} (осталось на сегодня: {rem})",
+    pipeAll: "Все",
+    pipeWatching: "👀 Смотрю",
+    pipeCalled: "📞 Звонил",
+    pipeVisited: "🏠 Осмотрел",
+    pipeNegotiating: "🤝 Торг",
+    pipeRejected: "❌ Отсев",
+    fairValueLbl: "Справедливая цена (AVM)",
+    negotiationLbl: "Потенциал торга",
+    turnkeyLbl: "Под ключ и доходность",
+    dupClusterLbl: "Возможные дубли / копии у маклеров",
+    roiAsIs: "Без ремонта",
+    roiCosmetic: "Косметика",
+    roiFull: "Капремонт",
+    inspectTitle: "🏠 Чек-лист осмотра и оценка",
+    chkDocs: "Документы / прописка",
+    chkStructure: "Не угловая / крыша",
+    chkUtilities: "Вода и отопление",
+    chkBuilding: "Лифт и подъезд",
+    chkYard: "Двор и парковка",
+    chkDebt: "Без долгов/обременений",
+    cmpFair: "От справедл.",
+    cmpAllIn: "Под ключ",
+    cmpYield: "Аренда ROI",
+    cmpStage: "Этап",
+    cmpInspect: "Осмотр",
+    toastSavedPipe: "Этап сделки обновлён",
+    toastSavedInspect: "Чек-лист осмотра сохранён",
   },
 };
 
@@ -865,6 +933,11 @@ const state = {
   feedGroup: localStorage.getItem("tmcars_feed_group") || "none", // none | district | tier
   savedSort: "price_asc",
   savedView: localStorage.getItem("tmcars_saved_view") || "list", // list | cards
+  savedPipelineStage: "all",
+  historyTarget: "__CITY__",
+  historyMetric: "median_usd",
+  marketHistory: null,
+  roiTierOverrides: {},
   expandedMatchIds: new Set(),
   feedFilters: {
     q: "",
@@ -1503,6 +1576,10 @@ function renderPulse() {
   if (window.AshgabatMap) {
     window.AshgabatMap.render(getMapRenderOpts());
   }
+
+  // 0b. Populate District Price History selector & render trend chart
+  populateHistorySelector(p);
+  renderMarketHistoryView();
 
   // 1. KPI Hero Grid
   const medPriceMain = fmtCurr(s.median_usd, s.median_tmt);
@@ -2375,8 +2452,32 @@ function renderSavedComparison(sorted) {
           const pm = getNormalizedUsdPerM2(m);
           return `<td class="${pm !== null && pm === minPpm2 ? "compare-win" : ""}">${pm !== null ? `$${fmtNum(Math.round(pm))}/m²` : "—"}</td>`;
         })}
+        ${mkRow(t("cmpFair"), (m) => {
+          const fv = m.fair_value;
+          if (!fv) return "<td>—</td>";
+          const cls = fv.diff_pct <= -5 ? "compare-win" : "";
+          const sign = fv.diff_pct > 0 ? "+" : "";
+          return `<td class="${cls}">$${fmtNum(fv.fair_usd)} (${sign}${fv.diff_pct}%)</td>`;
+        })}
+        ${mkRow(t("cmpAllIn"), (m) => {
+          const ec = m.economics;
+          if (!ec) return "<td>—</td>";
+          return `<td>$${fmtNum(ec.all_in_usd)}</td>`;
+        })}
+        ${mkRow(t("cmpYield"), (m) => {
+          const ec = m.economics;
+          if (!ec || !ec.gross_yield_pct) return "<td>—</td>";
+          return `<td>${ec.gross_yield_pct}% · ${ec.payback_years}y</td>`;
+        })}
         ${mkRow(t("cmpDistrict"), (m) => `<td>${esc(m.district || m.city_name || "—")}</td>`)}
         ${mkRow(t("cmpDom"), (m) => `<td>${m.days_on_market !== null && m.days_on_market !== undefined ? `${m.days_on_market}d` : "—"}</td>`)}
+        ${mkRow(t("cmpStage"), (m) => `<td>${esc(formatPipelineLabel(m.pipeline_status || "watching"))}</td>`)}
+        ${mkRow(t("cmpInspect"), (m) => {
+          const cl = m.inspection_checklist || {};
+          const done = Object.values(cl).filter(Boolean).length;
+          const scStr = m.inspection_score ? `${m.inspection_score}/10` : "";
+          return `<td>${done ? `${done}/6` : "—"}${scStr ? ` · ⭐${scStr}` : ""}</td>`;
+        })}
         ${mkRow(t("cmpSignals"), (m) => {
           const tg = m.tags || {};
           const s = [
@@ -2397,7 +2498,14 @@ function renderSavedView() {
   const sel = $("savedSort");
   if (sel) sel.value = state.savedSort;
   syncViewGroupButtons();
-  const sorted = applyFeedSortAndFilters(state.savedMatches, state.savedSort, false);
+  document.querySelectorAll("#savedPipelineBar .pill-btn").forEach((b) => {
+    b.classList.toggle("active", b.dataset.stage === state.savedPipelineStage);
+  });
+  let list = state.savedMatches || [];
+  if (state.savedPipelineStage && state.savedPipelineStage !== "all") {
+    list = list.filter((m) => (m.pipeline_status || "watching") === state.savedPipelineStage);
+  }
+  const sorted = applyFeedSortAndFilters(list, state.savedSort, false);
   renderSavedComparison(sorted);
   const container = $("savedList");
   if (state.savedView === "list") {
@@ -2445,14 +2553,37 @@ function buildCompactRowHtml(m, rankNum) {
   if (m.property_type === "house" || m.property_type === "dacha") icons.push("🏡");
   if (tg.is_owner_text) icons.push("👤");
   if (tg.is_urgent) icons.push("🔥");
-  if (m.deal_vs_median_pct !== null && m.deal_vs_median_pct <= -5) icons.push(`💚${m.deal_vs_median_pct}%`);
   if (tg.is_ipoteka) icons.push("🏦");
   if (tg.is_demolition) icons.push("⚠️");
+
+  const fv = m.fair_value;
+  const fvPill =
+    fv && fv.diff_pct <= -5
+      ? `<span class="pro-pill pro-pill-good">Fair ${fv.diff_pct}%</span>`
+      : fv && fv.diff_pct >= 10
+      ? `<span class="pro-pill pro-pill-warn">Fair +${fv.diff_pct}%</span>`
+      : m.deal_vs_median_pct !== null && m.deal_vs_median_pct <= -5
+      ? `<span class="pro-pill pro-pill-good">${m.deal_vs_median_pct}%</span>`
+      : "";
+  const dup = m.duplicate_cluster;
+  const dupPill =
+    dup && dup.cluster_size >= 2
+      ? `<span class="pro-pill pro-pill-dup">👥 ${dup.cluster_size}x${dup.cluster_min_usd ? ` · $${Math.round(dup.cluster_min_usd / 1000)}k` : ""}</span>`
+      : "";
+  const neg = m.negotiation;
+  const negPill =
+    neg && neg.level === "high"
+      ? `<span class="pro-pill pro-pill-neg">🤝 −${neg.discount_min_pct}..${neg.discount_max_pct}%</span>`
+      : "";
 
   const sc = m.opportunity_score || 50;
   const scCls = sc >= 76 ? "" : sc >= 55 ? "mid" : "low";
   const isSaved = m.user_status === "saved";
   const isExp = state.expandedMatchIds.has(m.match_id);
+  const pipeBadge =
+    isSaved && m.pipeline_status && m.pipeline_status !== "watching"
+      ? `<span class="pro-pill trend-stable">${esc(formatPipelineLabel(m.pipeline_status))}</span>`
+      : "";
 
   return `
   <div class="compact-row-wrap ${!m.is_baseline && m.user_status === "new" ? "is-new" : ""}" id="crow-${m.match_id}">
@@ -2466,6 +2597,7 @@ function buildCompactRowHtml(m, rankNum) {
         <div class="compact-top">
           <span class="compact-price">${esc(priceStr)}</span>
           <span class="compact-dist">📍 ${esc(dist)}</span>
+          ${fvPill}${dupPill}${negPill}${pipeBadge}
           ${icons.length ? `<span style="font-size:0.72rem">${icons.join(" ")}</span>` : ""}
         </div>
         <div class="compact-specs">${specs.join(" · ") || esc(m.elapsed_time || "—")}${specs.length && m.elapsed_time ? ` · ${esc(m.elapsed_time)}` : ""}</div>
@@ -2482,6 +2614,7 @@ function buildCompactRowHtml(m, rankNum) {
         ? `<div class="compact-expand">
             <div style="font-weight:700;font-size:0.86rem">${esc(m.title)}</div>
             ${m.description ? `<div class="muted small" style="line-height:1.4">${esc(m.description)}</div>` : ""}
+            ${buildProExpandHtml(m, isSaved)}
             <div class="compact-expand-actions">
               <button type="button" class="btn btn-secondary btn-xs" onclick="editMatchNote(${m.match_id}, '${escJsAttr(m.user_note || "")}')">${t("btnNote")}</button>
               <button type="button" class="btn btn-secondary btn-xs" onclick="shareListing('${escJsAttr(m.title)}', '${escJsAttr(priceStr)}', '${escJsAttr(m.full_url)}')">${t("btnShare")}</button>
@@ -3504,6 +3637,437 @@ $("btnFlushDigest").addEventListener("click", async () => {
     const res = await api("/api/settings/flush-digest", { method: "POST" });
     toast(res.sent_events ? t("toastDigestSent", { n: res.sent_events }) : t("toastNoQueued"));
     await loadHealth();
+  } catch (e) {
+    toast(e.message, "err");
+  }
+});
+
+// =========================================================================
+// PRO ANALYTICS: Price History Charts, Fair Value AVM, Duplicates, ROI & Pipeline
+// =========================================================================
+
+function formatPipelineLabel(stage) {
+  const map = {
+    watching: t("pipeWatching"),
+    called: t("pipeCalled"),
+    visited: t("pipeVisited"),
+    negotiating: t("pipeNegotiating"),
+    rejected: t("pipeRejected"),
+  };
+  return map[stage] || map.watching;
+}
+
+function buildTrendSvg(points, valueKey, formatVal, accentColor = "#10b981", height = 96) {
+  const valid = (points || []).filter((pt) => pt && pt[valueKey] !== null && pt[valueKey] !== undefined);
+  if (!valid.length) {
+    return `<div class="muted small" style="padding:18px 0;text-align:center">${t("noPulseData")}</div>`;
+  }
+  const w = 340;
+  const h = height;
+  const padX = 14;
+  const padY = 14;
+  const vals = valid.map((p) => Number(p[valueKey]));
+  const minV = Math.min(...vals);
+  const maxV = Math.max(...vals);
+  const span = maxV - minV || Math.max(1, maxV * 0.08);
+  const lo = minV - span * 0.15;
+  const hi = maxV + span * 0.15;
+
+  const coords = valid.map((pt, idx) => {
+    const x =
+      valid.length === 1
+        ? w / 2
+        : padX + (idx / (valid.length - 1)) * (w - padX * 2);
+    const y = h - padY - ((Number(pt[valueKey]) - lo) / (hi - lo || 1)) * (h - padY * 2);
+    return { x: +x.toFixed(1), y: +y.toFixed(1), val: Number(pt[valueKey]), date: pt.snapshot_date || "" };
+  });
+
+  const linePts = coords.map((c) => `${c.x},${c.y}`).join(" ");
+  const areaPts =
+    coords.length >= 2
+      ? `${coords[0].x},${h - padY} ${linePts} ${coords[coords.length - 1].x},${h - padY}`
+      : "";
+  const latest = coords[coords.length - 1];
+  const first = coords[0];
+  const chgPct =
+    coords.length >= 2 && first.val > 0
+      ? +(((latest.val - first.val) / first.val) * 100).toFixed(1)
+      : null;
+
+  return `
+    <svg viewBox="0 0 ${w} ${h}" style="width:100%;height:${h}px;display:block;overflow:visible">
+      <line x1="${padX}" y1="${padY}" x2="${w - padX}" y2="${padY}" stroke="rgba(148,163,184,0.12)" stroke-dasharray="3 3" />
+      <line x1="${padX}" y1="${h - padY}" x2="${w - padX}" y2="${h - padY}" stroke="rgba(148,163,184,0.16)" />
+      ${areaPts ? `<polygon points="${areaPts}" fill="${accentColor}" fill-opacity="0.12" />` : ""}
+      ${coords.length >= 2 ? `<polyline points="${linePts}" fill="none" stroke="${accentColor}" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />` : ""}
+      ${coords.map((c, idx) => `<circle cx="${c.x}" cy="${c.y}" r="${idx === coords.length - 1 ? 4.2 : 2.6}" fill="${idx === coords.length - 1 ? accentColor : "#94a3b8"}" />`).join("")}
+      <text x="${padX}" y="11" fill="#94a3b8" font-size="9.5">${esc(formatVal(maxV))}</text>
+      <text x="${w - padX}" y="11" text-anchor="end" fill="${accentColor}" font-size="10" font-weight="700">${esc(formatVal(latest.val))}${chgPct !== null ? ` (${chgPct > 0 ? "+" : ""}${chgPct}%)` : ""}</text>
+      <text x="${padX}" y="${h - 2}" fill="#64748b" font-size="9">${esc(first.date)}</text>
+      <text x="${w - padX}" y="${h - 2}" text-anchor="end" fill="#64748b" font-size="9">${esc(latest.date)}</text>
+    </svg>`;
+}
+
+function populateHistorySelector(pulse) {
+  const sel = $("historyDistrictSelect");
+  if (!sel || !pulse) return;
+  const curVal = state.historyTarget || "__CITY__";
+  const dists = [...(pulse.districts || [])].sort((a, b) => (b.count || 0) - (a.count || 0));
+  const zones = ["Center", "East", "South", "West", "North"];
+  const opts = [
+    `<option value="__CITY__">${esc(t("histCityAll"))}</option>`,
+    ...zones.map((z) => `<option value="__ZONE__:${z}">🧭 ${esc(z)}</option>`),
+    ...dists.map((d) => `<option value="${esc(d.district)}">📍 ${esc(d.district)} (${d.count})</option>`),
+  ];
+  sel.innerHTML = opts.join("");
+  sel.value = curVal;
+  if (sel.value !== curVal) sel.value = "__CITY__";
+
+  const cs = pulse.census_status;
+  const freshEl = $("censusFreshnessSub");
+  if (cs && freshEl) {
+    freshEl.textContent =
+      state.lang === "ru"
+        ? `Срезов в истории: ${cs.history_days} дн. · Обновлено сегодня: ${cs.districts_updated_today}/${cs.districts_total} районов`
+        : `History depth: ${cs.history_days} day(s) · Refreshed today: ${cs.districts_updated_today}/${cs.districts_total} districts`;
+  }
+}
+
+async function renderMarketHistoryView() {
+  const box = $("historyTrendChart");
+  const meta = $("historyTrendMeta");
+  if (!box) return;
+  const target = state.historyTarget || "__CITY__";
+  const metric = state.historyMetric || "median_usd";
+
+  const formatMetric = (v) => {
+    if (metric === "median_usd") return `$${fmtNum(Math.round(v))}`;
+    if (metric === "median_ppm2_usd") return `$${fmtNum(Math.round(v))}/m²`;
+    if (metric === "budget_40_55_pct") return `${Number(v).toFixed(1)}%`;
+    return `${fmtNum(Math.round(v))}`;
+  };
+
+  try {
+    let points = [];
+    let summary = null;
+    if (target === "__CITY__" || target.startsWith("__ZONE__:")) {
+      if (!state.marketHistory) {
+        state.marketHistory = await api("/api/market-history?days=90");
+      }
+      if (target === "__CITY__") {
+        points = state.marketHistory.city || [];
+      } else {
+        const z = target.split(":")[1];
+        points = (state.marketHistory.zones || {})[z] || [];
+      }
+    } else {
+      const res = await api(`/api/districts/${encodeURIComponent(target)}/history?days=90`);
+      points = res.points || [];
+      summary = res.summary || null;
+    }
+
+    const accent =
+      metric === "budget_40_55_pct"
+        ? "#10b981"
+        : metric === "total_on_tmcars"
+        ? "#38bdf8"
+        : "#f59e0b";
+    box.innerHTML = buildTrendSvg(points, metric, formatMetric, accent, 108);
+
+    if (meta) {
+      const chips = [];
+      chips.push(`<span>📅 ${points.length} ${state.lang === "ru" ? "точек" : "snapshots"}</span>`);
+      if (summary) {
+        if (summary.trend) {
+          const tl =
+            summary.trend === "cooling"
+              ? (state.lang === "ru" ? "↘ Охлаждение" : "↘ Cooling")
+              : summary.trend === "heating"
+              ? (state.lang === "ru" ? "↗ Рост" : "↗ Heating")
+              : (state.lang === "ru" ? "→ Стабильно" : "→ Stable");
+          chips.push(`<span class="trend-pill trend-${summary.trend}">${tl}</span>`);
+        }
+        if (summary.rent_yield && summary.rent_yield.gross_yield_pct) {
+          chips.push(
+            `<span>🏠 ${state.lang === "ru" ? "Аренда" : "Est. Rent"}: ~$${summary.rent_yield.est_rent_usd_mo}/mo · <b>${summary.rent_yield.gross_yield_pct}%/yr</b> (${summary.rent_yield.payback_years}y)</span>`
+          );
+        }
+      }
+      meta.innerHTML = chips.join(" ");
+    }
+  } catch (e) {
+    box.innerHTML = `<div class="muted small">${esc(e.message)}</div>`;
+  }
+}
+
+window.loadDistrictInspectorHistory = async function (districtName) {
+  const slot = $("mapInspHistorySlot");
+  if (!slot || !districtName) return;
+  slot.innerHTML = `<div class="muted small">${state.lang === "ru" ? "Загрузка истории…" : "Loading history…"}</div>`;
+  try {
+    const res = await api(`/api/districts/${encodeURIComponent(districtName)}/history?days=90`);
+    const pts = res.points || [];
+    const s = res.summary || {};
+    const svg = buildTrendSvg(pts, "median_usd", (v) => `$${fmtNum(Math.round(v))}`, "#10b981", 68);
+    const yieldHtml =
+      s.rent_yield && s.rent_yield.gross_yield_pct
+        ? `<div class="small muted" style="margin-top:4px">💹 ${state.lang === "ru" ? "Оценка аренды (2к)" : "Est. 2r Rent"}: <b>~$${s.rent_yield.est_rent_usd_mo}/mo</b> · <b style="color:#34d399">${s.rent_yield.gross_yield_pct}%/yr</b> (${s.rent_yield.payback_years} ${state.lang === "ru" ? "лет" : "yrs"})</div>`
+        : "";
+    slot.innerHTML = `
+      <div class="small" style="font-weight:700;margin-bottom:4px;color:#cbd5e1">📈 ${state.lang === "ru" ? "Динамика медианы цены" : "Median Price Trend"} (${pts.length})</div>
+      ${svg}
+      ${yieldHtml}
+    `;
+  } catch {
+    slot.innerHTML = "";
+  }
+};
+
+function buildProExpandHtml(m, isSaved) {
+  const parts = [];
+  const fv = m.fair_value;
+  const neg = m.negotiation;
+  const ec = m.economics;
+  const dup = m.duplicate_cluster;
+
+  // 1. Fair Value AVM + Negotiation Power + Turnkey ROI Mini-Grid
+  const cards = [];
+  if (fv) {
+    const sign = fv.diff_pct > 0 ? "+" : "";
+    const color = fv.diff_pct <= -5 ? "#34d399" : fv.diff_pct >= 10 ? "#fb7185" : "#e2e8f0";
+    const diffUsdStr =
+      fv.diff_usd < 0
+        ? (state.lang === "ru" ? `Выгода ~$${fmtNum(Math.abs(fv.diff_usd))}` : `Save ~$${fmtNum(Math.abs(fv.diff_usd))}`)
+        : fv.diff_usd > 0
+        ? (state.lang === "ru" ? `Выше рынка +$${fmtNum(fv.diff_usd)}` : `+$${fmtNum(fv.diff_usd)} above fair`)
+        : (state.lang === "ru" ? "По рынку" : "At fair value");
+    cards.push(`
+      <div class="pro-mini-card">
+        <div class="pro-mini-label">💎 ${t("fairValueLbl")}</div>
+        <div class="pro-mini-val" style="color:${color}">$${fmtNum(fv.fair_usd)} (${sign}${fv.diff_pct}%)</div>
+        <div class="pro-mini-sub">${esc(diffUsdStr)} · ${esc(fv.basis)}</div>
+      </div>`);
+  }
+
+  if (neg) {
+    const lvlColor = neg.level === "high" ? "#fbbf24" : neg.level === "medium" ? "#38bdf8" : "#94a3b8";
+    const offerStr =
+      neg.target_offer_low_usd && neg.target_offer_high_usd
+        ? `$${fmtNum(neg.target_offer_low_usd)} – $${fmtNum(neg.target_offer_high_usd)}`
+        : `−${neg.discount_min_pct}%..−${neg.discount_max_pct}%`;
+    cards.push(`
+      <div class="pro-mini-card">
+        <div class="pro-mini-label">🤝 ${t("negotiationLbl")}</div>
+        <div class="pro-mini-val" style="color:${lvlColor}">−${neg.discount_min_pct}%..−${neg.discount_max_pct}% (${neg.score}/95)</div>
+        <div class="pro-mini-sub">${state.lang === "ru" ? "Цель торга" : "Target offer"}: ${offerStr}</div>
+      </div>`);
+  }
+
+  if (ec) {
+    const usd = getNormalizedUsdPrice(m) || 0;
+    const activeTier = state.roiTierOverrides[m.match_id] || ec.renovation_tier || "unknown";
+    const rateMap = { euro: 0, unknown: 40, cosmetic: 65, karobka: 185 };
+    const perM2 = rateMap[activeTier] !== undefined ? rateMap[activeTier] : 40;
+    const repairEst = Math.round((ec.area_used_m2 * perM2) / 500) * 500;
+    const allIn = usd + repairEst + (ec.docs_est_usd || 600);
+    const yieldPct = ec.est_rent_usd_mo && allIn > 0 ? +(((ec.est_rent_usd_mo * 12) / allIn) * 100).toFixed(1) : null;
+    const payback = ec.est_rent_usd_mo && allIn > 0 ? +(allIn / (ec.est_rent_usd_mo * 12)).toFixed(1) : null;
+    cards.push(`
+      <div class="pro-mini-card">
+        <div class="pro-mini-label">🧮 ${t("turnkeyLbl")}</div>
+        <div class="pro-mini-val">$${fmtNum(allIn)} <span class="muted small">(+$${fmtNum(repairEst)})</span></div>
+        <div class="pro-mini-sub">${yieldPct ? `🏠 ~$${ec.est_rent_usd_mo}/mo · <b style="color:#34d399">${yieldPct}%</b> (${payback}y)` : `${ec.area_used_m2}m²`}</div>
+        <div class="roi-tier-btns">
+          <button type="button" class="roi-tier-btn ${activeTier === "euro" ? "active" : ""}" onclick="setRoiTierOverride(${m.match_id}, 'euro')">${t("roiAsIs")}</button>
+          <button type="button" class="roi-tier-btn ${activeTier === "cosmetic" || activeTier === "unknown" ? "active" : ""}" onclick="setRoiTierOverride(${m.match_id}, 'cosmetic')">${t("roiCosmetic")}</button>
+          <button type="button" class="roi-tier-btn ${activeTier === "karobka" ? "active" : ""}" onclick="setRoiTierOverride(${m.match_id}, 'karobka')">${t("roiFull")}</button>
+        </div>
+      </div>`);
+  }
+
+  if (cards.length) {
+    parts.push(`<div class="pro-panel-grid">${cards.join("")}</div>`);
+  }
+
+  // 2. Duplicate / Makler Cluster Inspector
+  if (dup && dup.cluster_size >= 2 && (dup.peers || []).length >= 2) {
+    const sav = dup.savings_vs_highest_usd > 0 ? ` · ${state.lang === "ru" ? "Разница" : "Spread"}: $${fmtNum(dup.savings_vs_highest_usd)}` : "";
+    parts.push(`
+      <div class="dup-cluster-box">
+        <div class="pro-mini-label" style="color:#c4b5fd">👥 ${t("dupClusterLbl")} (${dup.cluster_size}${sav})</div>
+        ${dup.peers
+          .map(
+            (pr) => `
+          <div class="dup-peer-row">
+            <div>
+              <strong>${pr.usd ? `$${fmtNum(pr.usd)}` : "—"}</strong>
+              ${pr.is_owner ? " 👤" : ""}${pr.is_vip ? " ⭐" : ""}
+              <span class="muted">${esc(pr.title.slice(0, 40))}</span>
+            </div>
+            <a class="btn btn-secondary btn-xs" href="${esc(pr.full_url)}" target="_blank" rel="noopener noreferrer">↗</a>
+          </div>`
+          )
+          .join("")}
+      </div>`);
+  }
+
+  // 3. Deal Pipeline Stage + 6-Point Viewing Checklist (shown when Saved)
+  if (isSaved) {
+    const cl = m.inspection_checklist || {};
+    const done = Object.values(cl).filter(Boolean).length;
+    const checks = [
+      ["docs", t("chkDocs")],
+      ["structure", t("chkStructure")],
+      ["utilities", t("chkUtilities")],
+      ["building", t("chkBuilding")],
+      ["yard", t("chkYard")],
+      ["debt", t("chkDebt")],
+    ];
+    const curStage = m.pipeline_status || "watching";
+    const curScore = m.inspection_score || "";
+    parts.push(`
+      <div class="pipeline-box">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+          <strong style="font-size:0.78rem">${t("inspectTitle")} (${done}/6)</strong>
+          <div style="display:flex;gap:6px;align-items:center">
+            <select class="input input-compact" style="width:auto;padding:4px 8px;font-size:0.76rem" onchange="setMatchPipeline(${m.match_id}, this.value)">
+              <option value="watching" ${curStage === "watching" ? "selected" : ""}>${t("pipeWatching")}</option>
+              <option value="called" ${curStage === "called" ? "selected" : ""}>${t("pipeCalled")}</option>
+              <option value="visited" ${curStage === "visited" ? "selected" : ""}>${t("pipeVisited")}</option>
+              <option value="negotiating" ${curStage === "negotiating" ? "selected" : ""}>${t("pipeNegotiating")}</option>
+              <option value="rejected" ${curStage === "rejected" ? "selected" : ""}>${t("pipeRejected")}</option>
+            </select>
+            <select class="input input-compact" style="width:auto;padding:4px 8px;font-size:0.76rem" onchange="setInspectionScore(${m.match_id}, this.value)">
+              <option value="">⭐ —/10</option>
+              ${[10, 9, 8, 7, 6, 5, 4, 3, 2, 1].map((n) => `<option value="${n}" ${Number(curScore) === n ? "selected" : ""}>⭐ ${n}/10</option>`).join("")}
+            </select>
+          </div>
+        </div>
+        <div class="checklist-grid">
+          ${checks
+            .map(
+              ([k, lbl]) => `
+            <label class="checklist-item">
+              <input type="checkbox" ${cl[k] ? "checked" : ""} onchange="toggleInspectionItem(${m.match_id}, '${k}', this.checked)" />
+              <span>${esc(lbl)}</span>
+            </label>`
+            )
+            .join("")}
+        </div>
+      </div>`);
+  }
+
+  return parts.join("");
+}
+
+window.setRoiTierOverride = function (matchId, tier) {
+  state.roiTierOverrides[matchId] = tier;
+  renderFeedView();
+  renderSavedView();
+};
+
+function _findMatchById(matchId) {
+  return (
+    (state.savedMatches || []).find((x) => x.match_id === matchId) ||
+    (state.matches || []).find((x) => x.match_id === matchId)
+  );
+}
+
+window.setMatchPipeline = async function (matchId, stage) {
+  try {
+    await api(`/api/matches/${matchId}`, {
+      method: "PATCH",
+      body: JSON.stringify({ pipeline_status: stage }),
+    });
+    for (const arr of [state.savedMatches, state.matches]) {
+      const m = (arr || []).find((x) => x.match_id === matchId);
+      if (m) m.pipeline_status = stage;
+    }
+    toast(t("toastSavedPipe"));
+    renderSavedView();
+  } catch (e) {
+    toast(e.message, "err");
+  }
+};
+
+window.toggleInspectionItem = async function (matchId, key, checked) {
+  const m = _findMatchById(matchId);
+  const next = Object.assign({}, (m && m.inspection_checklist) || {}, { [key]: !!checked });
+  try {
+    await api(`/api/matches/${matchId}`, {
+      method: "PATCH",
+      body: JSON.stringify({ inspection_checklist: next, update_inspection: true }),
+    });
+    for (const arr of [state.savedMatches, state.matches]) {
+      const item = (arr || []).find((x) => x.match_id === matchId);
+      if (item) item.inspection_checklist = next;
+    }
+    toast(t("toastSavedInspect"));
+    renderSavedView();
+  } catch (e) {
+    toast(e.message, "err");
+  }
+};
+
+window.setInspectionScore = async function (matchId, rawVal) {
+  const score = rawVal ? Number(rawVal) : null;
+  try {
+    await api(`/api/matches/${matchId}`, {
+      method: "PATCH",
+      body: JSON.stringify({ inspection_score: score, update_inspection_score: true }),
+    });
+    for (const arr of [state.savedMatches, state.matches]) {
+      const item = (arr || []).find((x) => x.match_id === matchId);
+      if (item) item.inspection_score = score;
+    }
+    renderSavedView();
+  } catch (e) {
+    toast(e.message, "err");
+  }
+};
+
+// Wire Pro History, Census Refresh, Pipeline Filter & Weekly Macro buttons
+$("historyDistrictSelect")?.addEventListener("change", (e) => {
+  state.historyTarget = e.target.value;
+  renderMarketHistoryView();
+});
+
+document.querySelectorAll("#historyMetricSwitch .lang-btn").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    state.historyMetric = btn.dataset.hmetric;
+    document.querySelectorAll("#historyMetricSwitch .lang-btn").forEach((b) => {
+      b.classList.toggle("active", b.dataset.hmetric === state.historyMetric);
+    });
+    renderMarketHistoryView();
+  });
+});
+
+$("btnRunCensusTick")?.addEventListener("click", async () => {
+  const btn = $("btnRunCensusTick");
+  if (btn) btn.disabled = true;
+  try {
+    const res = await api("/api/census/tick?batch_size=10", { method: "POST" });
+    state.marketHistory = null;
+    toast(t("toastCensusDone", { n: res.updated || 0, rem: res.remaining || 0 }));
+    await loadPulse();
+  } catch (e) {
+    toast(e.message, "err");
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+});
+
+document.querySelectorAll("#savedPipelineBar .pill-btn").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    state.savedPipelineStage = btn.dataset.stage;
+    renderSavedView();
+  });
+});
+
+$("btnSendWeeklyMacro")?.addEventListener("click", async () => {
+  try {
+    const res = await api("/api/settings/send-weekly-macro", { method: "POST" });
+    toast(res.sent ? t("toastMacroSent") : "Telegram not configured");
   } catch (e) {
     toast(e.message, "err");
   }

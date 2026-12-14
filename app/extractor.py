@@ -437,3 +437,211 @@ def compute_price_per_m2(price: Optional[int], area_m2: Optional[float]) -> Opti
     if not price or not area_m2 or area_m2 <= 0:
         return None
     return round(price / area_m2, 1)
+
+
+_FLOOR_PATTERNS = [
+    re.compile(r"(?<!\d)(\d{1,2})\s*/\s*(\d{1,2})\b"),
+    re.compile(r"(?<!\d)(\d{1,2})\s*(?:-?(?:nji|нжи)?\s*)?(?:etaj|etaž|эт(?:аж)?|gat)\b", re.IGNORECASE),
+    re.compile(r"\b(?:etaj|etaž|этаж|gat)\s*[:=\-]?\s*(\d{1,2})\b", re.IGNORECASE),
+]
+
+_EURO_RE = re.compile(
+    r"(?:ewro|yewro|ýewro|евро|dizayn|дизайн|lyuks|люкс|t[äa]ze\s*remont|свеж[а-я]*\s*ремонт|full\s*remont|super\s*remont|gowy\s*remont)",
+    re.IGNORECASE,
+)
+_COSMETIC_RE = re.compile(
+    r"(?:arassa|orta\s*remont|средн[а-я]*\s*ремонт|жил[а-я]*\s*состоян|косметик|kosmetik|ýaşamaga\s*taýyn|заходи\s*и\s*живи)",
+    re.IGNORECASE,
+)
+
+# Calibrated Ashgabat monthly rental estimates (USD/month) by zone & rooms
+_RENT_BENCH_BY_ZONE: Dict[str, Dict[int, int]] = {
+    "Center": {1: 290, 2: 410, 3: 530, 4: 680},
+    "East": {1: 300, 2: 430, 3: 560, 4: 720},
+    "South": {1: 480, 2: 720, 3: 980, 4: 1350},
+    "West": {1: 230, 2: 320, 3: 420, 4: 540},
+    "North": {1: 220, 2: 310, 3: 410, 4: 520},
+}
+
+_DEFAULT_AREA_BY_ROOMS: Dict[int, float] = {
+    1: 42.0,
+    2: 58.0,
+    3: 76.0,
+    4: 105.0,
+    5: 135.0,
+}
+
+_REPAIR_USD_PER_M2: Dict[str, int] = {
+    "karobka": 185,   # Shell/unfinished -> full turnkey finish
+    "cosmetic": 65,   # Livable / dated -> light refresh
+    "euro": 0,        # Move-in ready
+    "unknown": 40,    # Minor touch-up allowance
+}
+
+
+def extract_floor(title: str = "", description: str = "") -> Optional[int]:
+    """Extract apartment floor number (1..25) from title/description."""
+    text = f"{title or ''} {description or ''}"
+    for pat in _FLOOR_PATTERNS:
+        m = pat.search(text)
+        if m:
+            try:
+                fl = int(m.group(1))
+                if 1 <= fl <= 25:
+                    # Reject date-like tokens like "12/2026"
+                    if m.lastindex and m.lastindex >= 2:
+                        total = int(m.group(2))
+                        if total < fl or total > 25:
+                            continue
+                    return fl
+            except ValueError:
+                continue
+    return None
+
+
+def extract_renovation_tier(title: str = "", description: str = "") -> str:
+    """Classify renovation state: 'karobka' | 'euro' | 'cosmetic' | 'unknown'."""
+    text = f"{title or ''} {description or ''}"
+    if _KAROBKA_RE.search(text):
+        return "karobka"
+    if _EURO_RE.search(text):
+        return "euro"
+    if _COSMETIC_RE.search(text):
+        return "cosmetic"
+    return "unknown"
+
+
+def estimate_all_in_and_yield(
+    *,
+    usd: Optional[int],
+    area_m2: Optional[float],
+    zone: Optional[str],
+    property_type: str = "flat",
+    renovation_tier: str = "unknown",
+    rooms: Optional[int] = None,
+) -> Optional[Dict[str, Any]]:
+    """
+    Compute turnkey All-In Cost (purchase + estimated renovation + docs) and
+    estimated gross rental yield / payback years for Ashgabat real estate.
+    """
+    if not usd or usd <= 0:
+        return None
+    r_key = min(4, max(1, int(rooms or 2)))
+    assumed_area = False
+    eff_area = float(area_m2) if (area_m2 and area_m2 > 0) else _DEFAULT_AREA_BY_ROOMS.get(r_key, 60.0)
+    if not area_m2 or area_m2 <= 0:
+        assumed_area = True
+
+    tier = renovation_tier if renovation_tier in _REPAIR_USD_PER_M2 else "unknown"
+    repair_per_m2 = _REPAIR_USD_PER_M2[tier]
+    if property_type in ("house", "dacha") and tier == "karobka":
+        repair_per_m2 = 210
+    elif property_type == "land":
+        repair_per_m2 = 0
+
+    repair_est = int(round(eff_area * repair_per_m2 / 500.0) * 500)
+    docs_est = 600
+    all_in_usd = int(usd + repair_est + docs_est)
+
+    z_key = zone if zone in _RENT_BENCH_BY_ZONE else "Center"
+    base_rent = _RENT_BENCH_BY_ZONE[z_key][r_key]
+    if property_type == "elitka":
+        base_rent = int(round(base_rent * 1.25))
+    elif property_type == "house":
+        base_rent = int(round(base_rent * 1.15))
+    elif property_type == "land":
+        base_rent = 0
+
+    if base_rent > 0 and all_in_usd > 0:
+        annual_rent = base_rent * 12
+        gross_yield_pct = round((annual_rent / all_in_usd) * 100.0, 1)
+        payback_years = round(all_in_usd / annual_rent, 1)
+    else:
+        gross_yield_pct = None
+        payback_years = None
+
+    return {
+        "renovation_tier": tier,
+        "area_used_m2": round(eff_area, 1),
+        "area_assumed": assumed_area,
+        "repair_est_usd": repair_est,
+        "docs_est_usd": docs_est,
+        "all_in_usd": all_in_usd,
+        "est_rent_usd_mo": base_rent if base_rent > 0 else None,
+        "gross_yield_pct": gross_yield_pct,
+        "payback_years": payback_years,
+    }
+
+
+def compute_negotiation_power(
+    *,
+    usd: Optional[int],
+    days_on_market: Optional[int],
+    price_drops_count: int = 0,
+    is_urgent: bool = False,
+    is_owner_text: bool = False,
+    fair_diff_pct: Optional[float] = None,
+) -> Dict[str, Any]:
+    """
+    Estimate buyer negotiation leverage (0..100) and realistic target offer range
+    from seller fatigue signals (DOM, prior price cuts, urgency, overpricing).
+    """
+    power = 20
+    reasons: List[str] = []
+    dom = int(days_on_market) if days_on_market is not None else 0
+
+    if dom >= 45:
+        power += 32
+        reasons.append("sitting_45d")
+    elif dom >= 21:
+        power += 22
+        reasons.append("sitting_21d")
+    elif dom >= 10:
+        power += 10
+        reasons.append("sitting_10d")
+
+    if price_drops_count >= 2:
+        power += 24
+        reasons.append("multi_drop")
+    elif price_drops_count == 1:
+        power += 14
+        reasons.append("price_dropped")
+
+    if is_urgent:
+        power += 18
+        reasons.append("urgent")
+
+    if is_owner_text:
+        power += 8
+        reasons.append("owner_direct")
+
+    if fair_diff_pct is not None and fair_diff_pct >= 8.0:
+        power += 15
+        reasons.append("above_fair")
+    elif fair_diff_pct is not None and fair_diff_pct <= -12.0:
+        power -= 10
+        reasons.append("already_cheap")
+
+    power = max(10, min(95, power))
+    if power >= 65:
+        level = "high"
+        disc_min, disc_max = 7, 12
+    elif power >= 40:
+        level = "medium"
+        disc_min, disc_max = 4, 7
+    else:
+        level = "low"
+        disc_min, disc_max = 2, 4
+
+    target_low = int(round((usd * (1.0 - disc_max / 100.0)) / 500.0) * 500) if usd else None
+    target_high = int(round((usd * (1.0 - disc_min / 100.0)) / 500.0) * 500) if usd else None
+
+    return {
+        "score": power,
+        "level": level,
+        "discount_min_pct": disc_min,
+        "discount_max_pct": disc_max,
+        "target_offer_low_usd": target_low,
+        "target_offer_high_usd": target_high,
+        "reasons": reasons[:4],
+    }

@@ -183,6 +183,11 @@ class MatchStatusRequest(BaseModel):
     user_status: Optional[str] = None
     user_note: Optional[str] = None
     update_note: bool = False
+    pipeline_status: Optional[str] = None
+    inspection_checklist: Optional[Dict[str, bool]] = None
+    update_inspection: bool = False
+    inspection_score: Optional[int] = Field(default=None, ge=1, le=10)
+    update_inspection_score: bool = False
 
 
 class SettingsUpdateRequest(BaseModel):
@@ -202,6 +207,7 @@ class SettingsUpdateRequest(BaseModel):
     health_alert_threshold: Optional[int] = Field(default=None, ge=1, le=50)
     usd_to_tmt_rate: Optional[float] = Field(default=None, gt=0.1, le=1000.0)
     display_currency: Optional[str] = None
+    weekly_macro_enabled: Optional[bool] = None
 
 
 class TestTelegramRequest(BaseModel):
@@ -401,13 +407,59 @@ async def api_market_pulse(
         radar_pulse["scope"] = "radars"
         return radar_pulse
 
-    # Merge live radar drops & sitting/activity into the independent full-market view
+    # Merge live radar drops, sitting/activity & rolling daily district history into the full-market view
     snap["scope"] = "market"
     snap["recent_drops"] = radar_pulse.get("recent_drops") or []
     snap["longest_on_market"] = radar_pulse.get("longest_on_market") or []
     snap["daily_activity"] = radar_pulse.get("daily_activity") or []
     snap["summary"]["price_drops_count"] = (radar_pulse.get("summary") or {}).get("price_drops_count", 0)
+    snap["census_status"] = db.get_census_status()
+
+    live_hist = db.get_latest_district_snapshots_map()
+    for d in snap.get("districts") or []:
+        lh = live_hist.get(str(d.get("district") or "").lower())
+        if lh:
+            d["history_points"] = lh.get("history_points", 1)
+            d["price_change_pct"] = lh.get("price_change_pct")
+            d["ppm2_change_pct"] = lh.get("ppm2_change_pct")
+            d["supply_change_pct"] = lh.get("supply_change_pct")
+            d["trend"] = lh.get("trend", "stable")
+            d["liquidity"] = lh.get("liquidity", "medium")
+            # If rolling daily census captured newer live figures, reflect them cleanly
+            if lh.get("snapshot_date") and str(lh["snapshot_date"]) > str(snap.get("captured_at") or "")[:10]:
+                if lh.get("median_usd"):
+                    d["median_usd"] = int(lh["median_usd"])
+                    d["median_tmt"] = int(round(d["median_usd"] * usd_rate))
+                if lh.get("median_ppm2_usd"):
+                    d["median_usd_per_m2"] = float(lh["median_ppm2_usd"])
+                    d["median_tmt_per_m2"] = round(d["median_usd_per_m2"] * usd_rate, 1)
+                if lh.get("total_on_tmcars"):
+                    d["count"] = int(lh["total_on_tmcars"])
+                if lh.get("budget_40_55_pct") is not None:
+                    d["budget_40_55_pct"] = float(lh["budget_40_55_pct"])
     return snap
+
+
+@app.get("/api/districts/{district}/history", dependencies=[Depends(require_auth)])
+async def api_district_history(
+    district: str,
+    days: int = Query(default=90, ge=2, le=365),
+):
+    return db.get_district_history(district, days=days)
+
+
+@app.get("/api/market-history", dependencies=[Depends(require_auth)])
+async def api_market_history(
+    days: int = Query(default=90, ge=2, le=365),
+):
+    return db.get_market_history(days=days)
+
+
+@app.post("/api/census/tick", dependencies=[Depends(require_auth)])
+async def api_census_tick(
+    batch_size: int = Query(default=10, ge=1, le=20),
+):
+    return await scanner.run_rolling_census_batch(batch_size=batch_size)
 
 
 @app.patch("/api/matches/{match_id}", dependencies=[Depends(require_auth)])
@@ -417,12 +469,23 @@ async def api_update_match_status(match_id: int, body: MatchStatusRequest):
             match_id,
             status=body.user_status,
             user_note=body.user_note if body.update_note else ...,
+            pipeline_status=body.pipeline_status if body.pipeline_status is not None else ...,
+            inspection_checklist=body.inspection_checklist if body.update_inspection else ...,
+            inspection_score=body.inspection_score if body.update_inspection_score else ...,
         )
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
     if not ok:
         raise HTTPException(status_code=404, detail="Match not found")
-    return {"ok": True, "match_id": match_id, "user_status": body.user_status, "user_note": body.user_note}
+    return {
+        "ok": True,
+        "match_id": match_id,
+        "user_status": body.user_status,
+        "user_note": body.user_note,
+        "pipeline_status": body.pipeline_status,
+        "inspection_checklist": body.inspection_checklist,
+        "inspection_score": body.inspection_score,
+    }
 
 
 @app.get("/api/health", dependencies=[Depends(require_auth)])
@@ -491,3 +554,9 @@ async def api_register_webhook(body: RegisterWebhookRequest):
 async def api_flush_digest():
     count = await scanner.flush_morning_digest_if_ready(force=True)
     return {"sent_events": count}
+
+
+@app.post("/api/settings/send-weekly-macro", dependencies=[Depends(require_auth)])
+async def api_send_weekly_macro():
+    sent = await scanner.send_weekly_macro_if_due(force=True)
+    return {"sent": sent}

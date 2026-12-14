@@ -3,6 +3,7 @@ from __future__ import annotations
 import asyncio
 import logging
 import random
+import statistics
 import time
 from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional
@@ -12,7 +13,7 @@ try:
 except ImportError:
     ZoneInfo = None  # type: ignore
 
-from app.config import PUBLIC_APP_URL
+from app.config import PUBLIC_APP_URL, REAL_ESTATE_SALE_SUBCAT_ID
 from app.db import Database
 from app.extractor import (
     extract_district,
@@ -165,12 +166,32 @@ class RadarScanner:
         return results
 
     async def run_cron_tick(self, *, force: bool = False) -> Dict[str, Any]:
-        """Serverless-friendly single tick: scans due radars (with 10m Hobby jitter grace) and flushes Morning Digest."""
+        """Serverless-friendly single tick: scans due radars, advances daily 58-district census, flushes Morning/Weekly Digests."""
+        t0 = time.perf_counter()
         scan_results = await self._tick_due_radars(force=force, jitter_grace_seconds=600)
         digest_sent = await self.flush_morning_digest_if_ready()
+
+        # Rolling daily 58-district census (only if time budget allows within 60s Vercel limit)
+        census_batch = None
+        if (time.perf_counter() - t0) < 18.0:
+            try:
+                missing = self.db.get_districts_missing_today()
+                if missing:
+                    census_batch = await self.run_rolling_census_batch(batch_size=6)
+            except Exception as exc:
+                logger.warning("Rolling census batch skipped: %s", exc)
+
+        weekly_macro_sent = False
+        try:
+            weekly_macro_sent = await self.send_weekly_macro_if_due(force=False)
+        except Exception as exc:
+            logger.debug("Weekly macro check skipped: %s", exc)
+
         return {
             "scanned_count": len(scan_results),
             "digest_sent": digest_sent,
+            "weekly_macro_sent": weekly_macro_sent,
+            "census_batch": census_batch,
             "results": [
                 {
                     "radar_id": r["radar_id"],
@@ -185,6 +206,190 @@ class RadarScanner:
                 for r in scan_results
             ],
         }
+
+    async def run_rolling_census_batch(self, *, batch_size: int = 10) -> Dict[str, Any]:
+        """
+        Refresh up to `batch_size` Ashgabat districts not yet snapshotted today (UTC)
+        using IQR-trimmed, ipoteka-cleaned sale medians, storing into `district_snapshots`.
+        """
+        missing = self.db.get_districts_missing_today()
+        if not missing:
+            return {
+                "updated": 0,
+                "remaining": 0,
+                "errors": 0,
+                "census_status": self.db.get_census_status(),
+            }
+        batch = missing[: max(1, min(int(batch_size), 20))]
+        settings = self.db.get_settings()
+        try:
+            usd_rate = float(settings.get("usd_to_tmt_rate") or 19.5)
+        except ValueError:
+            usd_rate = 19.5
+
+        rows_to_save: List[Dict[str, Any]] = []
+        errors = 0
+        for target in batch:
+            sid = target["sub_city_id"]
+            url = (
+                "https://tmcars.info/others/all/nedvijimost/prodaja-kvartir-i-domov"
+                f"?city=AG&subCityIds={sid}"
+            )
+            try:
+                feed = await fetch_tmcars_feed(
+                    url,
+                    subcategory_id=REAL_ESTATE_SALE_SUBCAT_ID,
+                    timeout_seconds=12.0,
+                    max_retries=1,
+                )
+                items = feed.get("items") or []
+                total_on_tmcars = int(feed.get("total_count") or len(items))
+                clean_usd: List[int] = []
+                clean_ppm2: List[float] = []
+                owner_cnt = 0
+                dom_vals: List[int] = []
+                for it in items:
+                    title_s = it.get("title") or ""
+                    desc_s = it.get("description") or ""
+                    tags = extract_listing_tags(title_s, desc_s)
+                    if tags.get("is_owner_text"):
+                        owner_cnt += 1
+                    dom = parse_days_on_market(it.get("elapsed_time") or "")
+                    if dom is not None:
+                        dom_vals.append(dom)
+                    np_info = normalize_price_usd_tmt(
+                        it.get("effective_price"),
+                        subcategory_id=REAL_ESTATE_SALE_SUBCAT_ID,
+                        usd_to_tmt_rate=usd_rate,
+                        area_m2=it.get("area_m2"),
+                        text_hint=f"{title_s} {desc_s}",
+                    )
+                    usd = np_info.get("usd")
+                    if not usd or usd < 8_000 or usd > 1_500_000:
+                        continue
+                    if tags.get("is_ipoteka") and usd < 38_000:
+                        continue
+                    clean_usd.append(int(usd))
+                    ppm2 = np_info.get("usd_per_m2")
+                    if ppm2 and 280.0 <= float(ppm2) <= 4200.0:
+                        clean_ppm2.append(float(ppm2))
+
+                # IQR trimming for outlier resistance
+                if len(clean_usd) >= 6:
+                    s_u = sorted(clean_usd)
+                    q1 = s_u[len(s_u) // 4]
+                    q3 = s_u[(len(s_u) * 3) // 4]
+                    iqr = max(5_000, q3 - q1)
+                    lo, hi = q1 - 2.2 * iqr, q3 + 2.2 * iqr
+                    trimmed = [x for x in s_u if lo <= x <= hi]
+                    if len(trimmed) >= 3:
+                        clean_usd = trimmed
+
+                med_usd = int(round(statistics.median(clean_usd))) if clean_usd else None
+                s_u = sorted(clean_usd)
+                p25 = s_u[len(s_u) // 4] if len(s_u) >= 4 else (s_u[0] if s_u else None)
+                p75 = s_u[(len(s_u) * 3) // 4] if len(s_u) >= 4 else (s_u[-1] if s_u else None)
+                med_ppm2 = round(statistics.median(clean_ppm2), 1) if clean_ppm2 else None
+                b40 = (
+                    round((sum(1 for x in clean_usd if 40_000 <= x <= 55_000) / len(clean_usd)) * 100.0, 1)
+                    if clean_usd
+                    else 0.0
+                )
+                rows_to_save.append(
+                    {
+                        "district": target["district"],
+                        "zone": target["zone"],
+                        "sub_city_id": sid,
+                        "total_on_tmcars": total_on_tmcars,
+                        "sample_size": len(items),
+                        "median_usd": med_usd,
+                        "p25_usd": p25,
+                        "p75_usd": p75,
+                        "median_ppm2_usd": med_ppm2,
+                        "budget_40_55_pct": b40,
+                        "owner_pct": round((owner_cnt / len(items)) * 100.0, 1) if items else 0.0,
+                        "avg_days_on_market": round(statistics.mean(dom_vals), 1) if dom_vals else None,
+                    }
+                )
+            except Exception as exc:
+                errors += 1
+                logger.debug("Census fetch failed for %s: %s", target["district"], exc)
+            await asyncio.sleep(0.45)
+
+        updated = 0
+        if rows_to_save:
+            with self.db.batch_writes():
+                updated = self.db.upsert_district_snapshots(rows_to_save)
+
+        status = self.db.get_census_status()
+        remaining = max(0, status["districts_total"] - status["districts_updated_today"])
+        return {
+            "updated": updated,
+            "remaining": remaining,
+            "errors": errors,
+            "census_status": status,
+        }
+
+    def format_weekly_macro_message(self) -> str:
+        m = self.db.get_weekly_macro_summary()
+        med_s = f"${m['city_median_usd']:,}" if m.get("city_median_usd") else "—"
+        ppm2_s = f"${m['city_median_ppm2']:,.0f}/m²" if m.get("city_median_ppm2") else "—"
+        cs = m.get("census_status") or {}
+        lines = [
+            "📈 <b>Ashgabat Real Estate Macro Briefing</b>",
+            f"• Tracked districts: <b>{m['districts_tracked']}</b> ({cs.get('history_days', 1)}d history)",
+            f"• City median: <b>{med_s}</b> · <b>{ppm2_s}</b>",
+        ]
+        m30 = m.get("mkr30")
+        if m30 and m30.get("median_usd"):
+            chg = m30.get("price_change_pct")
+            chg_s = f" ({chg:+.1f}%)" if chg is not None else ""
+            lines.append(
+                f"• 30 mkr: <b>${m30['median_usd']:,}</b>{chg_s} · "
+                f"{m30.get('budget_40_55_pct', 0):.0f}% in $40k–$55k"
+            )
+        cooling = m.get("cooling_districts") or []
+        if cooling:
+            lines.append("\n📉 <b>Cooling Districts (Buyer Leverage):</b>")
+            for d in cooling[:4]:
+                lines.append(f"• {d['district']}: <b>${d['median_usd']:,}</b> ({d['price_change_pct']:+.1f}%)")
+        bargains = m.get("top_avm_bargains") or []
+        if bargains:
+            lines.append("\n💎 <b>Top Fair-Value Bargains:</b>")
+            for b in bargains[:3]:
+                u = (b.get("normalized_price") or {}).get("usd")
+                fv = b.get("fair_value") or {}
+                lines.append(
+                    f"• <a href=\"{b['full_url']}\">{str(b.get('title') or '')[:46]}</a> — "
+                    f"<b>${u:,}</b> vs fair ${fv.get('fair_usd', 0):,} ({fv.get('diff_pct', 0):+.1f}%)"
+                )
+        lines.append(
+            f"\n🤝 Sitting 21+ days: <b>{m.get('sitting_21d_count', 0)}</b> · "
+            f"Duplicate clusters: <b>{m.get('duplicate_clusters_count', 0)}</b>"
+        )
+        return "\n".join(lines)
+
+    async def send_weekly_macro_if_due(self, *, force: bool = False) -> bool:
+        settings = self.db.get_settings()
+        if not self.notifier.is_configured():
+            return False
+        if not force:
+            if settings.get("weekly_macro_enabled", "true") != "true":
+                return False
+            if is_in_quiet_hours(settings):
+                return False
+            now_utc = datetime.now(timezone.utc)
+            # Sunday (weekday == 6) morning
+            if now_utc.weekday() != 6:
+                return False
+            today_str = now_utc.date().isoformat()
+            if settings.get("weekly_macro_last_sent") == today_str:
+                return False
+        msg = self.format_weekly_macro_message()
+        sent = await self.notifier.send_text(msg)
+        if sent:
+            self.db.update_settings({"weekly_macro_last_sent": datetime.now(timezone.utc).date().isoformat()})
+        return sent
 
     async def flush_morning_digest_if_ready(self, *, force: bool = False) -> int:
         settings = self.db.get_settings()
@@ -488,6 +693,7 @@ class RadarScanner:
                 "• <code>/status</code> — scanner health & quiet hours\n"
                 "• <code>/radars</code> — list your radars\n"
                 "• <code>/pulse</code> — market median & district $/m² pulse\n"
+                "• <code>/macro</code> — weekly Ashgabat trend & fair-value briefing\n"
                 "• <code>/deals</code> — top 5 underpriced deals right now\n"
                 "• <code>/alerts [smart|deals|all]</code> — control Telegram alert quality\n"
                 "• <code>/scan</code> — trigger scan of all active radars\n"
@@ -601,6 +807,9 @@ class RadarScanner:
                 "Switch anytime:\n"
                 "<code>/alerts smart</code> • <code>/alerts deals</code> • <code>/alerts all</code>"
             )
+
+        if cmd == "/macro":
+            return self.format_weekly_macro_message()
 
         if cmd == "/digest":
             count = await self.flush_morning_digest_if_ready(force=True)

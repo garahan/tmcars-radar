@@ -345,8 +345,32 @@
         </div>
       </div>
 
-      <!-- SUB-VIEW 3: 📈 MARKET DATA (Zones, Price Histogram, Scatter Plot, Rooms/Type, Signals & Supply) -->
+      <!-- SUB-VIEW 3: 📈 MARKET DATA (Price History, Zones, Price Histogram, Scatter Plot, Rooms/Type, Signals & Supply) -->
       <div class="pulse-subview" id="pview-analytics">
+        <div class="card" id="pulseHistoryCard" style="margin-bottom:16px">
+          <div class="card-header-row" style="flex-wrap:wrap;gap:8px;margin-bottom:8px">
+            <div>
+              <h3 style="margin:0" data-i18n="histTrendTitle">📈 District Price History &amp; Trends</h3>
+              <p class="muted small" style="margin:2px 0 0" id="censusFreshnessSub" data-i18n="histTrendSub">Daily snapshots tracked automatically across all 58 Ashgabat districts.</p>
+            </div>
+            <button type="button" class="btn btn-secondary btn-xs" id="btnRunCensusTick" data-i18n="btnUpdateCensus">🔄 Refresh Census</button>
+          </div>
+          <div class="history-controls">
+            <select id="historyDistrictSelect" class="input input-compact" style="flex:1;min-width:170px">
+              <option value="__CITY__" data-i18n="histCityAll">🌍 All Ashgabat (City Median)</option>
+              <option value="30 mkr">📍 30 mkr</option>
+            </select>
+            <div class="lang-switch" id="historyMetricSwitch">
+              <button type="button" class="lang-btn active" data-hmetric="median_usd" data-i18n="sortMedian">Price</button>
+              <button type="button" class="lang-btn" data-hmetric="median_ppm2_usd">$/m²</button>
+              <button type="button" class="lang-btn" data-hmetric="total_on_tmcars" data-i18n="sortCount">Supply</button>
+              <button type="button" class="lang-btn" data-hmetric="budget_40_55_pct">40–55k%</button>
+            </div>
+          </div>
+          <div id="historyTrendChart" class="history-chart-box"></div>
+          <div id="historyTrendMeta" class="history-meta-strip"></div>
+        </div>
+
         <div class="card" id="pulseZonesCard" style="margin-bottom:16px">
           <h3 style="margin:0 0 3px" data-i18n="zonesMatrixTitle">🧭 Ashgabat 5-Zone True Price Comparison</h3>
           <p class="muted small" style="margin:0 0 10px" data-i18n="zonesMatrixSub">True full-market median price, $/m² &amp; $40k–$55k availability across all 5 zones.</p>
@@ -416,6 +440,15 @@
             <option value="newest" data-i18n="sortNewest">🕒 Newest</option>
           </select>
         </div>
+      </div>
+      <!-- Pipeline Stage Filter Pills (Deal Funnel) -->
+      <div class="pipeline-bar" id="savedPipelineBar">
+        <button type="button" class="pill-btn active" data-stage="all" data-i18n="pipeAll">All</button>
+        <button type="button" class="pill-btn" data-stage="watching" data-i18n="pipeWatching">👀 Watching</button>
+        <button type="button" class="pill-btn" data-stage="called" data-i18n="pipeCalled">📞 Called</button>
+        <button type="button" class="pill-btn" data-stage="visited" data-i18n="pipeVisited">🏠 Visited</button>
+        <button type="button" class="pill-btn" data-stage="negotiating" data-i18n="pipeNegotiating">🤝 Negotiating</button>
+        <button type="button" class="pill-btn" data-stage="rejected" data-i18n="pipeRejected">❌ Rejected</button>
       </div>
       <!-- Side-by-Side Comparison Matrix (auto-appears when 2+ properties are saved) -->
       <div id="savedCompareCard" class="card compare-card hidden" style="margin-bottom:14px">
@@ -517,6 +550,7 @@
 
           <div class="btn-row" style="margin-top:10px;margin-bottom:12px">
             <button class="btn btn-secondary btn-sm" id="btnTestTelegram" data-i18n="sendTestAlert">✈️ Send Test Alert</button>
+            <button class="btn btn-secondary btn-sm" id="btnSendWeeklyMacro" data-i18n="sendWeeklyMacro">📈 Macro Briefing</button>
             <button class="btn btn-secondary btn-sm" id="btnRegisterWebhook" data-i18n="registerWebhook">🔗 Sync Webhook</button>
             <a class="btn btn-secondary btn-sm" href="https://t.me/BotFather" target="_blank" rel="noopener noreferrer" data-i18n="openBot">BotFather ↗</a>
           </div>
