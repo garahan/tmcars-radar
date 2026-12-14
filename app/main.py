@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Any, Dict, Optional
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request, Response
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
@@ -132,22 +133,38 @@ async def lifespan(_app: FastAPI):
             await scanner.stop()
 
 
-app = FastAPI(title="TmCars Real Estate Radar", version="1.2.0", lifespan=lifespan)
+app = FastAPI(title="TmCars Real Estate Radar", version="1.3.0", lifespan=lifespan)
+app.add_middleware(GZipMiddleware, minimum_size=500)
 app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
 
 
 @app.middleware("http")
-async def sync_blob_db_before_api(request: Request, call_next):
-    # Ensure every serverless request sees the latest SQLite snapshot from Private Vercel Blob
-    if db.is_blob_backed and request.url.path.startswith("/api/") and request.url.path not in (
+async def sync_blob_and_cache_headers(request: Request, call_next):
+    path = request.url.path
+    # Ensure serverless requests see the latest SQLite snapshot from Private Vercel Blob.
+    # Read-only GET requests share a short 4s TTL to eliminate redundant Blob pulls during bursts;
+    # write/cron requests ALWAYS pull fresh!
+    if db.is_blob_backed and path.startswith("/api/") and path not in (
         "/api/catalog",
         "/api/preview-url",
         "/api/auth/status",
         "/api/auth/login",
         "/api/auth/logout",
     ):
-        db.sync_pull()
-    return await call_next(request)
+        ttl = 4.0 if request.method == "GET" else 0.0
+        db.sync_pull(min_age_seconds=ttl)
+
+    response = await call_next(request)
+
+    # Smart Edge CDN caching for static assets & immutable catalog
+    if path.startswith("/static/"):
+        if "v" in request.query_params:
+            response.headers["Cache-Control"] = "public, max-age=31536000, immutable"
+        else:
+            response.headers["Cache-Control"] = "public, max-age=3600, stale-while-revalidate=86400"
+    elif path == "/api/catalog" and response.status_code == 200:
+        response.headers["Cache-Control"] = "public, max-age=86400, stale-while-revalidate=604800"
+    return response
 
 
 # ---------- Pydantic Models (Python 3.9 compatible) ----------
@@ -229,6 +246,15 @@ async def serve_dashboard():
 @app.get("/manifest.json", include_in_schema=False)
 async def serve_manifest():
     return FileResponse(str(STATIC_DIR / "manifest.json"), media_type="application/manifest+json")
+
+
+@app.get("/sw.js", include_in_schema=False)
+async def serve_service_worker():
+    return FileResponse(
+        str(STATIC_DIR / "sw.js"),
+        media_type="application/javascript",
+        headers={"Cache-Control": "no-cache", "Service-Worker-Allowed": "/"},
+    )
 
 
 @app.get("/apple-touch-icon.png", include_in_schema=False)
@@ -391,28 +417,53 @@ async def api_list_matches(
     return {"matches": matches, "count": len(matches)}
 
 
-@app.get("/api/market-pulse", dependencies=[Depends(require_auth)])
-async def api_market_pulse(
-    radar_id: Optional[int] = Query(default=None),
-    scope: str = Query(default="market"),
-):
-    radar_pulse = db.get_market_pulse(radar_id=radar_id)
+def _build_health_payload(settings: Optional[Dict[str, str]] = None, radars: Optional[list] = None) -> Dict[str, Any]:
+    s = settings if settings is not None else db.get_settings()
+    rads = radars if radars is not None else db.list_radars()
+    return {
+        "deployment_mode": "vercel" if IS_VERCEL else "local",
+        "db_backend": db.backend_name,
+        "blob_last_error": db.last_blob_error,
+        "blob_last_synced_at": db.last_blob_synced_at,
+        "ephemeral_db_warning": IS_VERCEL and db.backend_name == "sqlite",
+        "password_enabled": bool(APP_PASSWORD),
+        "cron_secret_configured": bool(CRON_SECRET),
+        "scanner_running": True if IS_VERCEL else scanner.is_running,
+        "telegram_configured": notifier.is_configured(),
+        "quiet_hours_active": is_in_quiet_hours(s),
+        "dnd_window": f"{s.get('dnd_start')}–{s.get('dnd_end')} ({s.get('timezone')})",
+        "queued_notifications": len(db.get_unsent_notifications()),
+        "radars_total": len(rads),
+        "radars_enabled": sum(1 for r in rads if r["enabled"]),
+        "radars_unhealthy": sum(1 for r in rads if r["consecutive_failures"] > 0),
+        "recent_runs": db.list_scan_runs(limit=40),
+    }
+
+
+def _build_market_pulse_payload(
+    *,
+    radar_id: Optional[int] = None,
+    scope: str = "market",
+    preloaded_matches: Optional[list] = None,
+) -> Dict[str, Any]:
     if radar_id is not None or scope == "radars":
+        radar_pulse = db.get_market_pulse(radar_id=radar_id)
         radar_pulse["scope"] = "radars"
         return radar_pulse
 
-    usd_rate = float((radar_pulse.get("summary") or {}).get("usd_to_tmt_rate") or 19.5)
+    overlay = db.get_market_pulse_overlay(matches=preloaded_matches)
+    usd_rate = float(overlay.get("usd_to_tmt_rate") or 19.5)
     snap = _load_market_snapshot(usd_rate)
     if not snap:
+        radar_pulse = db.get_market_pulse(radar_id=radar_id)
         radar_pulse["scope"] = "radars"
         return radar_pulse
 
-    # Merge live radar drops, sitting/activity & rolling daily district history into the full-market view
     snap["scope"] = "market"
-    snap["recent_drops"] = radar_pulse.get("recent_drops") or []
-    snap["longest_on_market"] = radar_pulse.get("longest_on_market") or []
-    snap["daily_activity"] = radar_pulse.get("daily_activity") or []
-    snap["summary"]["price_drops_count"] = (radar_pulse.get("summary") or {}).get("price_drops_count", 0)
+    snap["recent_drops"] = overlay.get("recent_drops") or []
+    snap["longest_on_market"] = overlay.get("longest_on_market") or []
+    snap["daily_activity"] = overlay.get("daily_activity") or []
+    snap["summary"]["price_drops_count"] = int(overlay.get("price_drops_count") or 0)
     snap["census_status"] = db.get_census_status()
 
     live_hist = db.get_latest_district_snapshots_map()
@@ -425,7 +476,6 @@ async def api_market_pulse(
             d["supply_change_pct"] = lh.get("supply_change_pct")
             d["trend"] = lh.get("trend", "stable")
             d["liquidity"] = lh.get("liquidity", "medium")
-            # If rolling daily census captured newer live figures, reflect them cleanly
             if lh.get("snapshot_date") and str(lh["snapshot_date"]) > str(snap.get("captured_at") or "")[:10]:
                 if lh.get("median_usd"):
                     d["median_usd"] = int(lh["median_usd"])
@@ -438,6 +488,41 @@ async def api_market_pulse(
                 if lh.get("budget_40_55_pct") is not None:
                     d["budget_40_55_pct"] = float(lh["budget_40_55_pct"])
     return snap
+
+
+@app.get("/api/bootstrap", dependencies=[Depends(require_auth)])
+async def api_bootstrap(
+    scope: str = Query(default="market"),
+    lite: bool = Query(default=False),
+):
+    """Single-round-trip dashboard state hydration (replaces 6-7 sequential/parallel API calls on load)."""
+    settings = db.get_settings()
+    radars = db.list_radars()
+    matches = db.list_matches(include_baseline=True, status_filter="all", limit=120)
+    saved_matches = [m for m in matches if m.get("user_status") == "saved"]
+    if len(saved_matches) < 20:
+        # Ensure older saved items beyond the newest 120 matches are also included
+        saved_matches = db.list_matches(include_baseline=True, status_filter="saved", limit=120)
+    health = _build_health_payload(settings=settings, radars=radars)
+    payload: Dict[str, Any] = {
+        "radars": radars,
+        "matches": matches,
+        "saved_matches": saved_matches,
+        "health": health,
+    }
+    if not lite:
+        payload["settings"] = settings
+        payload["pulse"] = _build_market_pulse_payload(scope=scope, preloaded_matches=matches)
+        payload["market_history"] = db.get_market_history(days=90)
+    return payload
+
+
+@app.get("/api/market-pulse", dependencies=[Depends(require_auth)])
+async def api_market_pulse(
+    radar_id: Optional[int] = Query(default=None),
+    scope: str = Query(default="market"),
+):
+    return _build_market_pulse_payload(radar_id=radar_id, scope=scope)
 
 
 @app.get("/api/districts/{district}/history", dependencies=[Depends(require_auth)])
@@ -490,26 +575,7 @@ async def api_update_match_status(match_id: int, body: MatchStatusRequest):
 
 @app.get("/api/health", dependencies=[Depends(require_auth)])
 async def api_health():
-    settings = db.get_settings()
-    radars = db.list_radars()
-    return {
-        "deployment_mode": "vercel" if IS_VERCEL else "local",
-        "db_backend": db.backend_name,
-        "blob_last_error": db.last_blob_error,
-        "blob_last_synced_at": db.last_blob_synced_at,
-        "ephemeral_db_warning": IS_VERCEL and db.backend_name == "sqlite",
-        "password_enabled": bool(APP_PASSWORD),
-        "cron_secret_configured": bool(CRON_SECRET),
-        "scanner_running": True if IS_VERCEL else scanner.is_running,
-        "telegram_configured": notifier.is_configured(),
-        "quiet_hours_active": is_in_quiet_hours(settings),
-        "dnd_window": f"{settings.get('dnd_start')}–{settings.get('dnd_end')} ({settings.get('timezone')})",
-        "queued_notifications": len(db.get_unsent_notifications()),
-        "radars_total": len(radars),
-        "radars_enabled": sum(1 for r in radars if r["enabled"]),
-        "radars_unhealthy": sum(1 for r in radars if r["consecutive_failures"] > 0),
-        "recent_runs": db.list_scan_runs(limit=40),
-    }
+    return _build_health_payload()
 
 
 @app.get("/api/settings", dependencies=[Depends(require_auth)])

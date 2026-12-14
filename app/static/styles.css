@@ -2328,3 +2328,15 @@ select.input {
   width: 15px;
   height: 15px;
 }
+
+
+/* ========== Rendering Performance (Off-Screen Virtualization) ========== */
+.compact-row-wrap {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 76px;
+}
+
+.match-card {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 290px;
+}

@@ -626,3 +626,33 @@ def test_pro_avm_duplicates_negotiation_roi_and_pipeline(tmp_path: Path):
     assert reloaded["pipeline_status"] == "visited"
     assert reloaded["inspection_checklist"]["docs"] is True
     assert reloaded["inspection_score"] == 8
+
+
+def test_bootstrap_endpoint_service_worker_and_cache_headers():
+    from fastapi.testclient import TestClient
+    from app.main import app
+
+    client = TestClient(app)
+
+    sw = client.get("/sw.js")
+    assert sw.status_code == 200
+    assert "tmcars-radar-shell" in sw.text
+
+    css = client.get("/static/styles.css?v=20261214p")
+    assert css.status_code == 200
+    assert "immutable" in css.headers.get("cache-control", "")
+
+    cat = client.get("/api/catalog")
+    assert cat.status_code == 200
+    assert "max-age=86400" in cat.headers.get("cache-control", "")
+
+    boot = client.get("/api/bootstrap?scope=market")
+    assert boot.status_code == 200
+    data = boot.json()
+    for key in ("radars", "matches", "saved_matches", "pulse", "market_history", "health", "settings"):
+        assert key in data
+
+    lite = client.get("/api/bootstrap?lite=1")
+    assert lite.status_code == 200
+    ldata = lite.json()
+    assert "radars" in ldata and "matches" in ldata and "pulse" not in ldata

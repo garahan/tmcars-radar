@@ -437,11 +437,17 @@
     const svg = document.getElementById("ashgabatSvg");
     if (svg) {
       let lastTap = 0;
+      let rafId = 0;
+      let wheelTimer = 0;
 
       const applyLiveViewBox = () => {
-        const vb = computeViewBox();
-        svg.setAttribute("viewBox", `${vb.vbX.toFixed(1)} ${vb.vbY.toFixed(1)} ${vb.vbW.toFixed(1)} ${vb.vbH.toFixed(1)}`);
-        updateHudReadout();
+        if (rafId) return;
+        rafId = requestAnimationFrame(() => {
+          rafId = 0;
+          const vb = computeViewBox();
+          svg.setAttribute("viewBox", `${vb.vbX.toFixed(1)} ${vb.vbY.toFixed(1)} ${vb.vbW.toFixed(1)} ${vb.vbH.toFixed(1)}`);
+          updateHudReadout();
+        });
       };
 
       svg.onpointerdown = (e) => {
@@ -524,7 +530,9 @@
         const delta = e.deltaY < 0 ? 0.35 : -0.35;
         mapState.preset = "";
         mapState.zoom = Math.max(1.0, Math.min(4.2, +(mapState.zoom + delta).toFixed(2)));
-        renderAshgabatMap(opts);
+        applyLiveViewBox();
+        clearTimeout(wheelTimer);
+        wheelTimer = setTimeout(() => renderAshgabatMap(opts), 160);
       };
     }
 

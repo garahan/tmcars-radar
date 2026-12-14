@@ -6,6 +6,7 @@ import json
 import logging
 import os
 import re
+import time
 import urllib.request
 from typing import Any, Dict, List, Optional
 
@@ -179,31 +180,40 @@ async def _fetch_via_vercel_edge(url: str, timeout_seconds: float = 22.0) -> str
         return resp.text
 
 
+_PREFER_EDGE_UNTIL: float = 0.0
+
+
 async def fetch_tmcars_feed(
     url: str,
     subcategory_id: Optional[int] = None,
     *,
-    timeout_seconds: float = 20.0,
+    timeout_seconds: float = 16.0,
     max_retries: int = 3,
 ) -> Dict[str, Any]:
     """
-    Fetch a tmcars.info feed URL reliably across both cloud serverless and local networks:
-    - Attempt 1: direct httpx HTTP/1.1 (`tmcars.info`)
-    - Attempt 2 (on Vercel): instant failover to our own `/api/edge_fetch` (Vercel Edge Network IP!)
+    Fetch a tmcars.info feed URL reliably and fast across cloud serverless & local networks:
+    - If this container recently hit direct NAT refusal on Vercel, skip straight to EU Edge (`/api/edge_fetch`)!
+    - Otherwise Attempt 1: fast direct httpx HTTP/1.1 (`connect=4.5s`, fails fast)
+    - Attempt 2 (on Vercel): instant failover to our own EU `/api/edge_fetch` (Vercel Edge Network!)
     - Attempt 3: fresh httpx HTTP/1.1 (`www.tmcars.info`, Connection: close)
     - Attempt 4: pure-stdlib urllib HTTP/1.1 fallback
     """
+    global _PREFER_EDGE_UNTIL
     last_exc: Optional[Exception] = None
-    backoffs = (0.8, 1.5, 2.5)
+    backoffs = (0.25, 0.7, 1.4)
+    edge_ready = IS_VERCEL and bool(CRON_SECRET)
+    prefer_edge_now = edge_ready and (time.monotonic() < _PREFER_EDGE_UNTIL)
 
     for attempt in range(max_retries + 1):
         target_url = url
         if attempt == 2 and "://tmcars.info/" in url:
             target_url = url.replace("://tmcars.info/", "://www.tmcars.info/", 1)
         try:
-            # On Vercel, if direct AWS Lambda connect fails on attempt 0, immediately try Vercel Edge Network!
-            if attempt == 1 and IS_VERCEL and CRON_SECRET:
+            use_edge = edge_ready and ((attempt == 0 and prefer_edge_now) or (attempt == 1 and not prefer_edge_now))
+            if use_edge:
                 html_text = await _fetch_via_vercel_edge(url, timeout_seconds=timeout_seconds)
+                if not prefer_edge_now:
+                    _PREFER_EDGE_UNTIL = time.monotonic() + 300.0
                 return parse_feed_html(html_text, subcategory_id=subcategory_id)
 
             if attempt == max_retries:
@@ -214,12 +224,12 @@ async def fetch_tmcars_feed(
             if attempt > 0:
                 req_headers["Connection"] = "close"
 
+            connect_t = 4.5 if (attempt == 0 and edge_ready) else 7.0
             client_kwargs: Dict[str, Any] = {
                 "headers": req_headers,
                 "http2": False,
-                "timeout": httpx.Timeout(timeout_seconds, connect=9.0),
+                "timeout": httpx.Timeout(timeout_seconds, connect=connect_t),
                 "follow_redirects": True,
-                "transport": httpx.AsyncHTTPTransport(retries=1),
             }
 
             async with httpx.AsyncClient(**client_kwargs) as client:

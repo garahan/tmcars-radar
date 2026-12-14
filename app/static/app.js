@@ -1322,6 +1322,7 @@ const state = {
   historyTarget: "__CITY__",
   historyMetric: "median_usd",
   marketHistory: null,
+  districtHistoryCache: new Map(),
   roiTierOverrides: {},
   expandedMatchIds: new Set(),
   feedFilters: {
@@ -1534,28 +1535,110 @@ function checkIosInstallHint() {
 
 // ---------- Boot & Auth ----------
 let dashboardBooted = false;
+const SWR_CACHE_KEY = "tmcars_radar_swr_v1";
+const CATALOG_CACHE_KEY = "tmcars_radar_catalog_v1";
+
+function saveSwrSnapshot(data) {
+  try {
+    const lean = {
+      ts: Date.now(),
+      radars: data.radars,
+      matches: (data.matches || []).slice(0, 80),
+      saved_matches: (data.saved_matches || []).slice(0, 60),
+      pulse: data.pulse,
+      market_history: data.market_history,
+      health: data.health,
+      settings: data.settings,
+    };
+    localStorage.setItem(SWR_CACHE_KEY, JSON.stringify(lean));
+  } catch {
+    // Ignore quota errors in private browsing
+  }
+}
+
+function applyBootstrapPayload(data, { isInitial = false } = {}) {
+  if (!data) return;
+  if (Array.isArray(data.radars)) state.radars = data.radars;
+  if (Array.isArray(data.matches)) state.matches = data.matches;
+  if (Array.isArray(data.saved_matches)) state.savedMatches = data.saved_matches;
+  if (data.pulse) state.pulse = data.pulse;
+  if (data.market_history) state.marketHistory = data.market_history;
+  if (data.health) state.health = data.health;
+  if (data.settings) applySettingsToUi(data.settings);
+
+  updateBadges();
+  renderRadars();
+  syncFeedRadarDropdown();
+  renderStatusStrip();
+  renderHealthTable();
+  renderFeedView();
+  renderSavedView();
+  if (data.pulse) renderPulse();
+
+  if (isInitial && state.radars.length > 0 && state.activeTab === "radars") {
+    switchTab("feed");
+  }
+}
+
+async function loadCatalogCached() {
+  try {
+    const raw = localStorage.getItem(CATALOG_CACHE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && parsed.ts && Date.now() - parsed.ts < 86400 * 1000 && parsed.data) {
+        state.catalog = parsed.data;
+        populateModalCatalogSelectors();
+        return;
+      }
+    }
+  } catch {}
+  state.catalog = await api("/api/catalog");
+  populateModalCatalogSelectors();
+  try {
+    localStorage.setItem(CATALOG_CACHE_KEY, JSON.stringify({ ts: Date.now(), data: state.catalog }));
+  } catch {}
+}
 
 async function bootDashboard() {
   if (dashboardBooted) return;
   dashboardBooted = true;
   checkIosInstallHint();
-  state.catalog = await api("/api/catalog");
-  populateModalCatalogSelectors();
-  await Promise.all([loadRadars(), loadMatches(), loadSaved(), loadPulse(), loadHealth(), loadSettings()]);
-  // If user already has radars armed, land straight on Feed (showing baseline if no brand-new alerts yet)
-  if (state.radars.length > 0) {
-    const unread = state.radars.reduce((acc, r) => acc + (r.unread_count || 0), 0);
-    if (unread === 0) setFeedMode("baseline");
-    switchTab("feed");
+
+  // Register lightweight PWA Service Worker for instant offline-capable shell boot
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.register("/sw.js").catch(() => {});
   }
+
+  // 1. Instant 0ms Stale-While-Revalidate paint from localStorage cache (zero blank screen!)
+  let hydratedFromCache = false;
+  try {
+    const raw = localStorage.getItem(SWR_CACHE_KEY);
+    if (raw) {
+      const cached = JSON.parse(raw);
+      if (cached && cached.ts && Date.now() - cached.ts < 6 * 3600 * 1000) {
+        applyBootstrapPayload(cached, { isInitial: true });
+        hydratedFromCache = true;
+      }
+    }
+  } catch {}
+
+  // 2. Single-request live bootstrap + cached catalog in parallel (replaces 7 separate API calls!)
+  const [, bootData] = await Promise.all([
+    loadCatalogCached(),
+    api(`/api/bootstrap?scope=${encodeURIComponent(state.pulseScope || "market")}`),
+  ]);
+  applyBootstrapPayload(bootData, { isInitial: !hydratedFromCache });
+  saveSwrSnapshot(bootData);
+
+  // 3. Lightweight background sync every 3 minutes (1 single lite call instead of 4 calls / 45s!)
   setInterval(() => {
     if (document.hidden || !$("loginScreen").classList.contains("hidden")) return;
-    loadRadars().catch(() => {});
-    loadHealth().catch(() => {});
-    if (state.activeTab === "feed") loadMatches().catch(() => {});
-    if (state.activeTab === "pulse") loadPulse().catch(() => {});
-    if (state.activeTab === "saved") loadSaved().catch(() => {});
-  }, 45000);
+    api("/api/bootstrap?lite=1")
+      .then((liteData) => {
+        applyBootstrapPayload(liteData, { isInitial: false });
+      })
+      .catch(() => {});
+  }, 180000);
 }
 
 async function init() {
@@ -1686,9 +1769,8 @@ async function loadHealth() {
   renderHealthTable();
 }
 
-async function loadSettings() {
-  const data = await api("/api/settings");
-  state.settings = data.settings || {};
+function applySettingsToUi(settingsObj) {
+  state.settings = settingsObj || {};
   const tgEnabled = state.settings.telegram_enabled === "true";
   const tgChat = state.settings.telegram_chat_id || "";
   $("setTelegramEnabled").checked = tgEnabled;
@@ -1721,6 +1803,11 @@ async function loadSettings() {
     state.pulseCurrency = state.settings.display_currency === "TMT" ? "TMT" : "USD";
     syncCurrencyButtons();
   }
+}
+
+async function loadSettings() {
+  const data = await api("/api/settings");
+  applySettingsToUi(data.settings || {});
 }
 
 // ---------- Rendering: Status Strip & Live Dot ----------
@@ -3076,25 +3163,48 @@ function renderCompactList(container, list, isSavedView, groupBy) {
     .join("");
 }
 
+function patchCompactRowInPlace(matchId) {
+  const el = document.getElementById(`crow-${matchId}`);
+  if (!el) return false;
+  const list = state.activeTab === "saved" ? state.savedMatches : state.matches;
+  const m = (list || []).find((x) => x.match_id === matchId);
+  if (!m) return false;
+  const rankEl = el.querySelector(".compact-rank");
+  const rankNum = rankEl ? Number(rankEl.textContent.replace("#", "")) || 1 : 1;
+  el.outerHTML = buildCompactRowHtml(m, rankNum);
+  return true;
+}
+
 window.toggleCompactRow = (matchId) => {
   if (state.expandedMatchIds.has(matchId)) state.expandedMatchIds.delete(matchId);
   else state.expandedMatchIds.add(matchId);
-  if (state.activeTab === "saved") renderSavedView();
-  else renderFeedView();
+  if (!patchCompactRowInPlace(matchId)) {
+    if (state.activeTab === "saved") renderSavedView();
+    else renderFeedView();
+  }
 };
 
 window.editMatchNote = async (matchId, existingNote) => {
   const next = prompt(t("notePrompt"), existingNote || "");
   if (next === null) return;
+  const cleanNote = next.trim() || null;
+  for (const arr of [state.matches, state.savedMatches]) {
+    const m = (arr || []).find((x) => x.match_id === matchId);
+    if (m) m.user_note = cleanNote;
+  }
+  if (!patchCompactRowInPlace(matchId)) {
+    if (state.activeTab === "saved") renderSavedView();
+    else renderFeedView();
+  }
   try {
     await api(`/api/matches/${matchId}`, {
       method: "PATCH",
       body: JSON.stringify({ update_note: true, user_note: next }),
     });
     toast(t("noteSaved"));
-    await Promise.all([loadMatches(), loadSaved()]);
   } catch (e) {
     toast(e.message, "err");
+    await Promise.all([loadMatches(), loadSaved()]);
   }
 };
 
@@ -3320,13 +3430,46 @@ window.viewRadarFeed = (id) => {
 };
 
 window.setMatchStatus = async (matchId, user_status) => {
+  // Optimistic 0ms UI update (eliminates 4-request reload stall on star/hide clicks!)
+  const prevMatches = state.matches;
+  const prevSaved = state.savedMatches;
+  const target =
+    (state.matches || []).find((x) => x.match_id === matchId) ||
+    (state.savedMatches || []).find((x) => x.match_id === matchId);
+
+  if (target) {
+    const updated = { ...target, user_status };
+    if (user_status === "hidden") {
+      state.matches = (state.matches || []).filter((x) => x.match_id !== matchId);
+      state.savedMatches = (state.savedMatches || []).filter((x) => x.match_id !== matchId);
+    } else {
+      state.matches = (state.matches || []).map((x) => (x.match_id === matchId ? updated : x));
+      if (user_status === "saved") {
+        const exists = (state.savedMatches || []).some((x) => x.match_id === matchId);
+        state.savedMatches = exists
+          ? state.savedMatches.map((x) => (x.match_id === matchId ? updated : x))
+          : [updated, ...(state.savedMatches || [])];
+      } else {
+        state.savedMatches = (state.savedMatches || []).filter((x) => x.match_id !== matchId);
+      }
+    }
+    updateBadges();
+    if (state.activeTab === "saved") renderSavedView();
+    else if (user_status === "hidden" || !patchCompactRowInPlace(matchId)) renderFeedView();
+    else renderSavedView();
+  }
+
   try {
     await api(`/api/matches/${matchId}`, {
       method: "PATCH",
       body: JSON.stringify({ user_status }),
     });
-    await Promise.all([loadMatches(), loadSaved(), loadRadars(), loadPulse()]);
   } catch (e) {
+    state.matches = prevMatches;
+    state.savedMatches = prevSaved;
+    updateBadges();
+    renderFeedView();
+    renderSavedView();
     toast(e.message, "err");
   }
 };
@@ -3812,17 +3955,22 @@ document.querySelectorAll("#savedViewSwitch .lang-btn").forEach((btn) => {
 $("btnToggleFeedFilters").addEventListener("click", () => {
   $("feedFilterDrawer").classList.toggle("hidden");
 });
+let _feedFilterTimer = 0;
+function scheduleFeedRender() {
+  clearTimeout(_feedFilterTimer);
+  _feedFilterTimer = setTimeout(() => renderFeedView(), 140);
+}
 $("feedSearch").addEventListener("input", () => {
   state.feedFilters.q = $("feedSearch").value;
-  renderFeedView();
+  scheduleFeedRender();
 });
 $("feedPriceMin").addEventListener("input", () => {
   state.feedFilters.minPrice = $("feedPriceMin").value ? Number($("feedPriceMin").value) : null;
-  renderFeedView();
+  scheduleFeedRender();
 });
 $("feedPriceMax").addEventListener("input", () => {
   state.feedFilters.maxPrice = $("feedPriceMax").value ? Number($("feedPriceMax").value) : null;
-  renderFeedView();
+  scheduleFeedRender();
 });
 $("btnFeedBudget4055").addEventListener("click", () => {
   const isAlready = state.feedFilters.minPrice === 40000 && state.feedFilters.maxPrice === 55000;
@@ -4154,7 +4302,12 @@ async function renderMarketHistoryView() {
         points = (state.marketHistory.zones || {})[z] || [];
       }
     } else {
-      const res = await api(`/api/districts/${encodeURIComponent(target)}/history?days=90`);
+      const ck = target.toLowerCase();
+      let res = state.districtHistoryCache.get(ck);
+      if (!res) {
+        res = await api(`/api/districts/${encodeURIComponent(target)}/history?days=90`);
+        state.districtHistoryCache.set(ck, res);
+      }
       points = res.points || [];
       summary = res.summary || null;
     }
@@ -4197,9 +4350,14 @@ async function renderMarketHistoryView() {
 window.loadDistrictInspectorHistory = async function (districtName) {
   const slot = $("mapInspHistorySlot");
   if (!slot || !districtName) return;
-  slot.innerHTML = `<div class="muted small">${state.lang === "ru" ? "Загрузка истории…" : state.lang === "tm" ? "Taryh ýüklenýär…" : "Loading history…"}</div>`;
+  const ck = districtName.toLowerCase();
+  const cached = state.districtHistoryCache.get(ck);
+  if (!cached) {
+    slot.innerHTML = `<div class="muted small">${state.lang === "ru" ? "Загрузка истории…" : state.lang === "tm" ? "Taryh ýüklenýär…" : "Loading history…"}</div>`;
+  }
   try {
-    const res = await api(`/api/districts/${encodeURIComponent(districtName)}/history?days=90`);
+    const res = cached || (await api(`/api/districts/${encodeURIComponent(districtName)}/history?days=90`));
+    if (!cached) state.districtHistoryCache.set(ck, res);
     const pts = res.points || [];
     const s = res.summary || {};
     const svg = buildTrendSvg(pts, "median_usd", (v) => `$${fmtNum(Math.round(v))}`, "#10b981", 68);
@@ -4359,8 +4517,10 @@ function buildProExpandHtml(m, isSaved) {
 
 window.setRoiTierOverride = function (matchId, tier) {
   state.roiTierOverrides[matchId] = tier;
-  renderFeedView();
-  renderSavedView();
+  if (!patchCompactRowInPlace(matchId)) {
+    if (state.activeTab === "saved") renderSavedView();
+    else renderFeedView();
+  }
 };
 
 function _findMatchById(matchId) {

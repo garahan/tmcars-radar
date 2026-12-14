@@ -4,6 +4,7 @@ import json
 import logging
 import sqlite3
 import statistics
+import time
 from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
@@ -126,6 +127,7 @@ class Database:
         self._batch_depth = 0
         self._batch_dirty = False
         self._last_blob_url: Optional[str] = None
+        self._last_blob_pull_mono: float = 0.0
         self.last_blob_error: Optional[str] = None
         self.last_blob_synced_at: Optional[str] = None
 
@@ -147,13 +149,20 @@ class Database:
             return "sqlite+blob"
         return "sqlite"
 
-    def sync_pull(self) -> bool:
+    def sync_pull(self, *, min_age_seconds: float = 0.0) -> bool:
         """
         Strongly consistent pull from Private Vercel Blob using immutable timestamped
-        snapshots (`tmcars-radar/snap-*.sqlite`) so CDN caching can NEVER return stale data!
+        snapshots (`tmcars-radar/snap-*.sqlite`) with optional short read TTL.
         """
         if not self.is_blob_backed or vercel_blob_sync is None:
             return False
+        if (
+            min_age_seconds > 0.0
+            and self._last_blob_pull_mono > 0.0
+            and self.db_path.exists()
+            and (time.monotonic() - self._last_blob_pull_mono) < min_age_seconds
+        ):
+            return True
         try:
             snaps = list(vercel_blob_sync.query_blobs(prefix="tmcars-radar/snap-"))
             target_url: Optional[str] = None
@@ -169,6 +178,7 @@ class Database:
                 target_url = BLOB_DB_PATHNAME
 
             if target_url and target_url == self._last_blob_url and self.db_path.exists():
+                self._last_blob_pull_mono = time.monotonic()
                 return True
 
             res = vercel_blob_sync.get_blob(target_url, access="private")
@@ -178,6 +188,7 @@ class Database:
                 tmp_file.write_bytes(body)
                 tmp_file.replace(self.db_path)
                 self._last_blob_url = target_url
+                self._last_blob_pull_mono = time.monotonic()
                 self.last_blob_error = None
                 self.last_blob_synced_at = utc_now_iso()
                 # Ensure additive schema migrations exist on freshly pulled snapshots
@@ -488,42 +499,43 @@ class Database:
             """,
         ]
 
-        with self.connect() as conn:
-            for stmt in statements:
-                self._exec(conn, stmt)
-            # Safe additive migrations for existing SQLite/Postgres DBs
+        with self.batch_writes():
+            with self.connect() as conn:
+                for stmt in statements:
+                    self._exec(conn, stmt)
+                # Safe additive migrations for existing SQLite/Postgres DBs
+                try:
+                    if self.is_postgres:
+                        self._exec(conn, "ALTER TABLE radar_matches ADD COLUMN IF NOT EXISTS user_note TEXT")
+                        self._exec(conn, "ALTER TABLE radar_matches ADD COLUMN IF NOT EXISTS pipeline_status TEXT NOT NULL DEFAULT 'watching'")
+                        self._exec(conn, "ALTER TABLE radar_matches ADD COLUMN IF NOT EXISTS inspection_json TEXT")
+                        self._exec(conn, "ALTER TABLE radar_matches ADD COLUMN IF NOT EXISTS inspection_score INTEGER")
+                    else:
+                        cols = {r["name"] for r in self._fetchall(conn, "PRAGMA table_info(radar_matches)")}
+                        if "user_note" not in cols:
+                            self._exec(conn, "ALTER TABLE radar_matches ADD COLUMN user_note TEXT")
+                        if "pipeline_status" not in cols:
+                            self._exec(conn, "ALTER TABLE radar_matches ADD COLUMN pipeline_status TEXT NOT NULL DEFAULT 'watching'")
+                        if "inspection_json" not in cols:
+                            self._exec(conn, "ALTER TABLE radar_matches ADD COLUMN inspection_json TEXT")
+                        if "inspection_score" not in cols:
+                            self._exec(conn, "ALTER TABLE radar_matches ADD COLUMN inspection_score INTEGER")
+                except Exception:
+                    pass
+                for k, v in DEFAULT_SETTINGS.items():
+                    self._exec(
+                        conn,
+                        "INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO NOTHING",
+                        (k, v),
+                    )
             try:
-                if self.is_postgres:
-                    self._exec(conn, "ALTER TABLE radar_matches ADD COLUMN IF NOT EXISTS user_note TEXT")
-                    self._exec(conn, "ALTER TABLE radar_matches ADD COLUMN IF NOT EXISTS pipeline_status TEXT NOT NULL DEFAULT 'watching'")
-                    self._exec(conn, "ALTER TABLE radar_matches ADD COLUMN IF NOT EXISTS inspection_json TEXT")
-                    self._exec(conn, "ALTER TABLE radar_matches ADD COLUMN IF NOT EXISTS inspection_score INTEGER")
-                else:
-                    cols = {r["name"] for r in self._fetchall(conn, "PRAGMA table_info(radar_matches)")}
-                    if "user_note" not in cols:
-                        self._exec(conn, "ALTER TABLE radar_matches ADD COLUMN user_note TEXT")
-                    if "pipeline_status" not in cols:
-                        self._exec(conn, "ALTER TABLE radar_matches ADD COLUMN pipeline_status TEXT NOT NULL DEFAULT 'watching'")
-                    if "inspection_json" not in cols:
-                        self._exec(conn, "ALTER TABLE radar_matches ADD COLUMN inspection_json TEXT")
-                    if "inspection_score" not in cols:
-                        self._exec(conn, "ALTER TABLE radar_matches ADD COLUMN inspection_score INTEGER")
-            except Exception:
-                pass
-            for k, v in DEFAULT_SETTINGS.items():
-                self._exec(
-                    conn,
-                    "INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO NOTHING",
-                    (k, v),
-                )
-        try:
-            self.seed_district_snapshots_from_census()
-        except Exception as exc:
-            logger.debug("Census snapshot seed skipped: %s", exc)
+                self.seed_district_snapshots_from_census()
+            except Exception as exc:
+                logger.debug("Census snapshot seed skipped: %s", exc)
 
     # ---------- Settings ----------
     def get_settings(self) -> Dict[str, str]:
-        with self.connect() as conn:
+        with self.connect(write=False) as conn:
             rows = self._fetchall(conn, "SELECT key, value FROM settings")
         out = dict(DEFAULT_SETTINGS)
         for row in rows:
@@ -561,27 +573,59 @@ class Database:
         return d
 
     def list_radars(self) -> List[Dict[str, Any]]:
-        with self.connect() as conn:
+        with self.connect(write=False) as conn:
             rows = self._fetchall(conn, "SELECT * FROM radars ORDER BY id DESC")
+            if not rows:
+                return []
+            # Single batched query for all radar match counts (eliminates N+1 queries)
+            count_rows = self._fetchall(
+                conn,
+                """
+                SELECT
+                    radar_id,
+                    SUM(CASE WHEN is_baseline = 0 THEN 1 ELSE 0 END) AS new_total,
+                    SUM(CASE WHEN is_baseline = 0 AND user_status = 'new' THEN 1 ELSE 0 END) AS unread_count,
+                    COUNT(*) AS total_tracked
+                FROM radar_matches
+                GROUP BY radar_id
+                """,
+            )
+            counts_by_radar = {int(c["radar_id"]): c for c in count_rows}
+
+            # Single batched query for all radar medians
+            med_rows = self._fetchall(
+                conn,
+                """
+                SELECT rm.radar_id, l.effective_price, l.price_per_m2
+                FROM radar_matches rm
+                JOIN listings l ON l.id = rm.listing_id
+                WHERE l.effective_price IS NOT NULL
+                  AND l.effective_price >= 1000
+                """,
+            )
+            prices_by_radar: Dict[int, List[int]] = {}
+            ppm2_by_radar: Dict[int, List[float]] = {}
+            for mr in med_rows:
+                rid = int(mr["radar_id"])
+                prices_by_radar.setdefault(rid, []).append(int(mr["effective_price"]))
+                if mr["price_per_m2"] and float(mr["price_per_m2"]) >= 20.0:
+                    ppm2_by_radar.setdefault(rid, []).append(float(mr["price_per_m2"]))
+
             radars: List[Dict[str, Any]] = []
             for row in rows:
                 r = self._row_to_radar(row)
-                counts = self._fetchone(
-                    conn,
-                    """
-                    SELECT
-                        SUM(CASE WHEN is_baseline = 0 THEN 1 ELSE 0 END) AS new_total,
-                        SUM(CASE WHEN is_baseline = 0 AND user_status = 'new' THEN 1 ELSE 0 END) AS unread_count,
-                        COUNT(*) AS total_tracked
-                    FROM radar_matches
-                    WHERE radar_id = ?
-                    """,
-                    (r["id"],),
-                ) or {}
+                rid = r["id"]
+                counts = counts_by_radar.get(rid) or {}
                 r["new_total"] = int(counts.get("new_total") or 0)
                 r["unread_count"] = int(counts.get("unread_count") or 0)
                 r["total_tracked"] = int(counts.get("total_tracked") or 0)
-                r["median_stats"] = self._compute_radar_median_conn(conn, r["id"])
+                ps = prices_by_radar.get(rid) or []
+                pms = ppm2_by_radar.get(rid) or []
+                r["median_stats"] = {
+                    "sample_size": len(ps),
+                    "median_price": int(round(statistics.median(ps))) if len(ps) >= 5 else None,
+                    "median_price_per_m2": round(statistics.median(pms), 1) if len(pms) >= 5 else None,
+                }
                 radars.append(r)
             return radars
 
@@ -1096,8 +1140,29 @@ class Database:
         except ValueError:
             usd_rate = 19.5
 
-        with self.connect() as conn:
+        with self.connect(write=False) as conn:
             rows = self._fetchall(conn, query, params)
+            if not rows:
+                return []
+            # Batch-fetch ALL price_history rows in 1 query (eliminates N+1 queries!)
+            listing_ids = list({int(r["id"]) for r in rows})
+            ph_by_listing: Dict[int, List[Dict[str, Any]]] = {}
+            if listing_ids:
+                placeholders = ",".join("?" for _ in listing_ids)
+                all_ph = self._fetchall(
+                    conn,
+                    f"""
+                    SELECT listing_id, price, previous_price, delta, delta_pct, recorded_at
+                    FROM price_history
+                    WHERE listing_id IN ({placeholders})
+                    ORDER BY recorded_at ASC, id ASC
+                    """,
+                    listing_ids,
+                )
+                for ph in all_ph:
+                    lid = int(ph.pop("listing_id"))
+                    ph_by_listing.setdefault(lid, []).append(ph)
+
             medians_cache: Dict[int, Dict[str, Any]] = {}
             results: List[Dict[str, Any]] = []
             for d in rows:
@@ -1147,16 +1212,7 @@ class Database:
                     text_hint=f"{title_s} {desc_s}",
                 )
 
-                ph_rows = self._fetchall(
-                    conn,
-                    """
-                    SELECT price, previous_price, delta, delta_pct, recorded_at
-                    FROM price_history
-                    WHERE listing_id = ?
-                    ORDER BY recorded_at ASC, id ASC
-                    """,
-                    (d["id"],),
-                )
+                ph_rows = ph_by_listing.get(int(d["id"])) or []
                 d["price_history"] = ph_rows
                 drops_count = sum(1 for p in ph_rows if p["delta"] is not None and p["delta"] < 0)
                 latest_drop = next(
@@ -1566,8 +1622,43 @@ class Database:
             "longest_on_market": sitting[:8],
         }
 
+    def get_market_pulse_overlay(self, matches: Optional[List[Dict[str, Any]]] = None) -> Dict[str, Any]:
+        """Lightweight overlay (recent drops, sitting >3d, 7d activity) for full-market pulse without re-running full radar stats."""
+        settings = self.get_settings()
+        try:
+            usd_rate = float(settings.get("usd_to_tmt_rate") or 19.5)
+        except ValueError:
+            usd_rate = 19.5
+        items = matches if matches is not None else self.list_matches(include_baseline=True, status_filter="all", limit=150)
+        seen_ids: set[int] = set()
+        drops: List[Dict[str, Any]] = []
+        sitting: List[Dict[str, Any]] = []
+        day_counts: Dict[str, int] = {}
+        for it in items:
+            lid = int(it["id"])
+            if lid in seen_ids:
+                continue
+            seen_ids.add(lid)
+            if it.get("latest_price_drop"):
+                drops.append(it)
+            if it.get("days_on_market") is not None and int(it["days_on_market"]) >= 3:
+                sitting.append(it)
+            day_key = str(it.get("first_seen_at") or it.get("matched_at") or "")[:10]
+            if len(day_key) == 10:
+                day_counts[day_key] = day_counts.get(day_key, 0) + 1
+        drops.sort(key=lambda x: str((x.get("latest_price_drop") or {}).get("recorded_at") or ""), reverse=True)
+        sitting.sort(key=lambda x: int(x.get("days_on_market") or 0), reverse=True)
+        daily_activity = [{"date": d, "count": day_counts[d]} for d in sorted(day_counts.keys())[-7:]]
+        return {
+            "usd_to_tmt_rate": usd_rate,
+            "recent_drops": drops[:8],
+            "longest_on_market": sitting[:8],
+            "daily_activity": daily_activity,
+            "price_drops_count": len(drops),
+        }
+
     def list_scan_runs(self, limit: int = 50) -> List[Dict[str, Any]]:
-        with self.connect() as conn:
+        with self.connect(write=False) as conn:
             return self._fetchall(
                 conn,
                 """
@@ -1599,7 +1690,7 @@ class Database:
             )
 
     def get_unsent_notifications(self) -> List[Dict[str, Any]]:
-        with self.connect() as conn:
+        with self.connect(write=False) as conn:
             rows = self._fetchall(
                 conn,
                 """
