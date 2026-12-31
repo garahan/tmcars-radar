@@ -1,0 +1,28 @@
+name: TmCars Radar Scheduled Scan
+
+on:
+  schedule:
+    # Runs every 5 minutes (GitHub Actions minimum schedule interval).
+    # For faster 1-3 min scans, you can also point free cron-job.org at POST <RADAR_URL>/api/cron/scan
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+
+jobs:
+  trigger-scan:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger Vercel Radar Scan
+        env:
+          RADAR_URL: ${{ secrets.RADAR_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          if [ -z "$RADAR_URL" ] || [ -z "$CRON_SECRET" ]; then
+            echo "Set RADAR_URL and CRON_SECRET in GitHub Repo Settings -> Secrets -> Actions."
+            exit 1
+          fi
+          BASE_URL="${RADAR_URL%/}"
+          echo "Triggering scan on ${BASE_URL}/api/cron/scan ..."
+          curl -fsS -m 55 -X POST \
+            -H "X-Cron-Secret: ${CRON_SECRET}" \
+            "${BASE_URL}/api/cron/scan"
+          echo ""
